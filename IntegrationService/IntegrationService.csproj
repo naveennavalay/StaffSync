@@ -166,6 +166,7 @@
     </Compile>
     <Compile Include="Infrastructure\GridColumnMetadataProvider.cs" />
     <Compile Include="Infrastructure\TrustedTimeBootstrap.cs" />
+    <Compile Include="Models\MyAttendanceViewModel.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -233,10 +234,10 @@
     <Content Include="Views\Home\Index.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\MyAttendance\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
-    <Folder Include="Models\" />
     <Folder Include="Views\EmployeeAttendance\" />
   </ItemGroup>
   <ItemGroup>
