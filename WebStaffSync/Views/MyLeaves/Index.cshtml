@@ -41,6 +41,58 @@
         </div>
     </div>
 
+    <section class="leave-panel upcoming-timeline-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-hourglass-half mr-2"></i>Pending Leave Approvals
+                    <span class="timeline-count-badge" id="pendingLeaveCount">0</span>
+                </h5>
+                <div class="panel-subtitle">Leave applications awaiting approval, with days remaining until the leave date</div>
+            </div>
+            <div class="timeline-toolbar">
+                <button type="button" class="timeline-refresh" id="refreshPendingTimeline" title="Refresh pending leave approvals" aria-label="Refresh pending leave approvals">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <label for="exportPendingTimeline">Export Data to:</label>
+                <select id="exportPendingTimeline" class="form-control form-control-sm timeline-export">
+                    <option value="">Export</option>
+                    <option value="png">PNG</option>
+                    <option value="csv">CSV</option>
+                </select>
+            </div>
+        </div>
+        <div class="leave-timeline-host">
+            <div id="pendingLeaveTimeline" role="img" aria-label="Timeline chart of pending leave approvals showing days until leave dates"></div>
+            <div id="pendingLeaveTimelineMessage" class="leave-chart-message" style="display:none;"></div>
+        </div>
+    </section>
+
+    <section class="leave-panel upcoming-timeline-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-calendar-check mr-2"></i>Upcoming Leaves
+                    <span class="timeline-count-badge approved" id="upcomingApprovedCount">0</span>
+                </h5>
+                <div class="panel-subtitle">Your approved upcoming leaves and the days remaining until each leave date</div>
+            </div>
+            <div class="timeline-toolbar">
+                <button type="button" class="timeline-refresh" id="refreshApprovedTimeline" title="Refresh upcoming leaves" aria-label="Refresh upcoming leaves">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <label for="exportApprovedTimeline">Export Data to:</label>
+                <select id="exportApprovedTimeline" class="form-control form-control-sm timeline-export">
+                    <option value="">Export</option>
+                    <option value="png">PNG</option>
+                    <option value="csv">CSV</option>
+                </select>
+            </div>
+        </div>
+        <div class="leave-timeline-host">
+            <div id="approvedLeaveTimeline" role="img" aria-label="Timeline chart of approved upcoming leaves showing days until leave dates"></div>
+            <div id="approvedLeaveTimelineMessage" class="leave-chart-message" style="display:none;"></div>
+        </div>
+    </section>
+
     <section class="leave-panel leave-chart-panel mb-4">
         <div class="panel-heading">
             <div>
@@ -152,6 +204,36 @@
 .my-leaves-page .leave-chart-message {
     padding:18px; text-align:center; color:#7b8794; font-size:.9rem;
 }
+
+.my-leaves-page .timeline-count-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:25px; height:25px; margin-left:5px; padding:0 7px;
+    border-radius:50px; background:#286b99; color:#fff;
+    font-size:.78rem; font-weight:700; vertical-align:middle;
+}
+.my-leaves-page .timeline-count-badge.approved { background:#2e9b70; }
+.my-leaves-page .timeline-toolbar {
+    display:flex; align-items:center; gap:7px; flex:0 0 auto;
+}
+.my-leaves-page .timeline-toolbar label {
+    margin:0; color:#61758a; font-size:.72rem; white-space:nowrap;
+}
+.my-leaves-page .timeline-refresh {
+    width:30px; height:30px; display:inline-flex; align-items:center;
+    justify-content:center; border:1px solid #d8e3ee; border-radius:6px;
+    background:#fff; color:#3979ad; cursor:pointer;
+}
+.my-leaves-page .timeline-refresh:hover { background:#f0f6fc; }
+.my-leaves-page .timeline-export { width:82px; min-width:82px; }
+.my-leaves-page .leave-timeline-host { padding:8px 14px 12px; }
+.my-leaves-page #pendingLeaveTimeline,
+.my-leaves-page #approvedLeaveTimeline {
+    width:100%; height:235px; min-height:190px;
+}
+.my-leaves-page .timeline-empty {
+    height:190px; display:flex; align-items:center; justify-content:center;
+    color:#8795a4; font-size:.88rem; text-align:center;
+}
 @@media (max-width: 991.98px) {
     .my-leaves-page .leave-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
@@ -160,6 +242,9 @@
     .my-leaves-page .leave-summary-grid { grid-template-columns:1fr; }
     .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
     .my-leaves-page .leave-month-filter { width:100%; }
+    .my-leaves-page .timeline-toolbar { width:100%; justify-content:flex-end; }
+    .my-leaves-page #pendingLeaveTimeline,
+    .my-leaves-page #approvedLeaveTimeline { height:220px; }
     .my-leaves-page #myLeaveStatisticsChart { height:300px; }
 }
 </style>
@@ -187,6 +272,8 @@
     var registerGrid = null;
     var leaveStatisticsChart = null;
     var yearlyLeaveSummaryChart = null;
+    var pendingLeaveTimelineChart = null;
+    var approvedLeaveTimelineChart = null;
     var yearlyLeaveSummaryValues = @Html.Raw(yearlyLeaveSummary);
 
     function getMonthlyLeaveTotals(year) {
@@ -360,9 +447,241 @@
 
     function parseDate(value) {
         if (!value) return null;
-        var date = value instanceof Date ? value : new Date(value);
-        return isNaN(date.getTime()) ? null : new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        if (value instanceof Date) {
+            return isNaN(value.getTime())
+                ? null
+                : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        }
+
+        // Parse ISO date/date-time values as local calendar dates. This avoids
+        // UTC timezone conversion moving a date-only value to the previous day.
+        var text = String(value).trim();
+        var match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            var year = Number(match[1]);
+            var month = Number(match[2]) - 1;
+            var day = Number(match[3]);
+            var localDate = new Date(year, month, day);
+            return localDate.getFullYear() === year &&
+                   localDate.getMonth() === month &&
+                   localDate.getDate() === day ? localDate : null;
+        }
+
+        var date = new Date(value);
+        return isNaN(date.getTime())
+            ? null
+            : new Date(date.getFullYear(), date.getMonth(), date.getDate());
     }
+
+    function getShortStatus(item) {
+        if (item.Canceled) return "Cancelled";
+        var status = String(item.Status || "").trim().toLowerCase();
+        if (status.indexOf("approved") === 0) return "Approved";
+        if (status.indexOf("pending") === 0) return "Pending";
+        if (status.indexOf("rejected") === 0) return "Rejected";
+
+        var approval = String(item.LeaveApprovalComments || "").trim().toLowerCase();
+        var rejection = String(item.LeaveRejectionComments || "").trim().toLowerCase();
+        if (approval.indexOf("approved") === 0) return "Approved";
+        if (rejection.indexOf("rejected") === 0) return "Rejected";
+        return "Pending";
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatLeaveDate(date) {
+        return date.toLocaleDateString("en-GB", {
+            day: "2-digit", month: "short", year: "numeric"
+        });
+    }
+
+    function getUpcomingTimelineItems(statusToShow) {
+        var today = new Date();
+        today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var items = [];
+
+        (leaveTransactions || []).forEach(function (item) {
+            if (!item || item.Canceled) return;
+            if (getShortStatus(item) !== statusToShow) return;
+
+            var from = parseDate(item.LeaveFrom);
+            var to = parseDate(item.LeaveTo) || from;
+            if (!from || !to || to < from || from < today) return;
+
+            items.push({
+                title: item.LeaveType || "Leave",
+                from: from,
+                to: to,
+                mode: item.LeaveMode || "",
+                duration: Number(item.LeaveDuration || 0),
+                status: statusToShow,
+                daysToGo: Math.round((from - today) / 86400000)
+            });
+        });
+
+        items.sort(function (a, b) {
+            return a.daysToGo - b.daysToGo || a.from - b.from;
+        });
+        return items;
+    }
+
+    function renderLeaveTimeline(chartId, messageId, countId, status, chartRefName) {
+        var chartElement = document.getElementById(chartId);
+        var messageElement = document.getElementById(messageId);
+        var countElement = document.getElementById(countId);
+        if (!chartElement) return;
+
+        var items = getUpcomingTimelineItems(status);
+        if (countElement) countElement.textContent = items.length;
+
+        if (!window.echarts) {
+            if (messageElement) {
+                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                messageElement.style.display = "block";
+            }
+            return;
+        }
+
+        if (messageElement) {
+            messageElement.style.display = "none";
+            messageElement.textContent = "";
+        }
+
+        var chart = window.echarts.getInstanceByDom(chartElement);
+        if (!chart) chart = window.echarts.init(chartElement);
+        if (chartRefName === "pending") pendingLeaveTimelineChart = chart;
+        else approvedLeaveTimelineChart = chart;
+
+        if (!items.length) {
+            chart.clear();
+            chartElement.style.height = "190px";
+            if (messageElement) {
+                messageElement.textContent = status === "Pending"
+                    ? "No pending leave approvals found."
+                    : "No approved upcoming leaves found.";
+                messageElement.style.display = "block";
+            }
+            return;
+        }
+
+        chartElement.style.height = Math.max(210, Math.min(420, 105 + items.length * 68)) + "px";
+        var categories = items.map(function (item) { return formatLeaveDate(item.from); });
+        var maxDays = Math.max(7, Math.ceil(Math.max.apply(null, items.map(function (x) { return x.daysToGo; })) + 1));
+
+        chart.setOption({
+            animation: true,
+            animationDuration: 650,
+            grid: { left: 150, right: 210, top: 18, bottom: 32, containLabel: false },
+            tooltip: {
+                trigger: "item",
+                formatter: function (params) {
+                    var item = items[params.dataIndex];
+                    var range = formatLeaveDate(item.from) +
+                        (item.to.getTime() !== item.from.getTime() ? " – " + formatLeaveDate(item.to) : "");
+                    return "<strong>" + escapeHtml(item.title) + "</strong><br/>" +
+                        "Leave date: " + escapeHtml(range) + "<br/>" +
+                        "Duration: " + item.duration.toFixed(2) + " day(s)<br/>" +
+                        "Status: " + status + "<br/>" +
+                        (item.daysToGo === 0 ? "Leave starts today" :
+                            item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go"));
+                }
+            },
+            xAxis: {
+                type: "value", min: 0, max: maxDays,
+                interval: maxDays <= 10 ? 1 : Math.ceil(maxDays / 7),
+                name: "Days from Today", nameLocation: "end",
+                nameTextStyle: { color: "#52677b", fontSize: 10, padding: [8, 0, 0, 0] },
+                axisLabel: { color: "#52677b", fontSize: 10 },
+                axisLine: { lineStyle: { color: "#cbd6e1" } },
+                splitLine: { show: true, lineStyle: { color: "#dce6f0", type: "dashed" } }
+            },
+            yAxis: {
+                type: "category", inverse: true, data: categories,
+                axisLabel: { color: "#394b5c", fontSize: 11, fontWeight: 600 },
+                axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false }
+            },
+            series: [{
+                name: status, type: "bar",
+                data: items.map(function (item) {
+                    return {
+                        value: item.daysToGo,
+                        itemStyle: {
+                            color: new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                { offset: 0, color: status === "Pending" ? "#4f79a7" : "#3186a5" },
+                                { offset: 1, color: status === "Pending" ? "#70b8d0" : "#62c0d4" }
+                            ]),
+                            borderRadius: [0, 14, 14, 0]
+                        }
+                    };
+                }),
+                barWidth: 24,
+                showBackground: true,
+                backgroundStyle: { color: "#edf2f7", borderRadius: [0, 14, 14, 0] },
+                label: {
+                    show: true, position: "right", distance: 8,
+                    formatter: function (params) {
+                        var item = items[params.dataIndex];
+                        var countdown = item.daysToGo === 0 ? "Today" :
+                            item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go");
+                        return "{title|" + item.title + "}  {days|" + countdown + "}";
+                    },
+                    rich: {
+                        title: { color: "#394b5c", fontSize: 10, fontWeight: 700 },
+                        days: { color: status === "Pending" ? "#5b7894" : "#2d8a9d", fontSize: 10, fontWeight: 600 }
+                    }
+                },
+                emphasis: { focus: "series" }
+            }]
+        }, true);
+        chart.resize();
+    }
+
+    function renderUpcomingLeaveTimelines() {
+        renderLeaveTimeline("pendingLeaveTimeline", "pendingLeaveTimelineMessage",
+            "pendingLeaveCount", "Pending", "pending");
+        renderLeaveTimeline("approvedLeaveTimeline", "approvedLeaveTimelineMessage",
+            "upcomingApprovedCount", "Approved", "approved");
+    }
+
+    function exportTimeline(chartType, chartRefName, status) {
+        var chart = chartRefName === "pending" ? pendingLeaveTimelineChart : approvedLeaveTimelineChart;
+        var items = getUpcomingTimelineItems(status);
+        if (!chartType || !items.length) return;
+
+        var fileBase = status === "Pending" ? "Pending_Leave_Approvals" : "Upcoming_Approved_Leaves";
+        if (chartType === "png" && chart) {
+            var link = document.createElement("a");
+            link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
+            link.download = fileBase + ".png";
+            link.click();
+        } else if (chartType === "csv") {
+            var rows = [["Leave Date", "Leave Title", "Leave Mode", "Duration", "Status", "Days To Go"]];
+            items.forEach(function (item) {
+                rows.push([formatLeaveDate(item.from), item.title, item.mode,
+                    item.duration.toFixed(2), item.status, item.daysToGo]);
+            });
+            var csv = rows.map(function (row) {
+                return row.map(function (value) {
+                    return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+                }).join(",");
+            }).join("\\r\\n");
+            var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var download = document.createElement("a");
+            download.href = url;
+            download.download = fileBase + ".csv";
+            download.click();
+            URL.revokeObjectURL(url);
+        }
+    }
+
 
     // A leave transaction may cover a date range. The register is date-wise,
     // so expand that existing transaction into one row per calendar date.
@@ -477,6 +796,24 @@
 
     function initializePage() {
         initializeGrids();
+        renderUpcomingLeaveTimelines();
+
+        var pendingRefresh = document.getElementById("refreshPendingTimeline");
+        if (pendingRefresh) pendingRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
+        var approvedRefresh = document.getElementById("refreshApprovedTimeline");
+        if (approvedRefresh) approvedRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
+
+        var pendingExport = document.getElementById("exportPendingTimeline");
+        if (pendingExport) pendingExport.addEventListener("change", function () {
+            exportTimeline(this.value, "pending", "Pending");
+            this.value = "";
+        });
+        var approvedExport = document.getElementById("exportApprovedTimeline");
+        if (approvedExport) approvedExport.addEventListener("change", function () {
+            exportTimeline(this.value, "approved", "Approved");
+            this.value = "";
+        });
+
         var yearInput = document.getElementById("leaveStatisticsYear");
         if (yearInput) {
             yearInput.value = new Date().getFullYear();
@@ -494,6 +831,8 @@
     window.addEventListener("resize", function () {
         if (leaveStatisticsChart) leaveStatisticsChart.resize();
         if (yearlyLeaveSummaryChart) yearlyLeaveSummaryChart.resize();
+        if (pendingLeaveTimelineChart) pendingLeaveTimelineChart.resize();
+        if (approvedLeaveTimelineChart) approvedLeaveTimelineChart.resize();
     });
 })();
 </script>
