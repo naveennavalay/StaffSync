@@ -80,7 +80,9 @@ namespace WebStaffSync.Controllers
                     {
                         model.Entitlements.Add(new LeaveEntitlementRow
                         {
+                            LeaveTypeID = ReadInt(item, "leaveTypeId"),
                             LeaveType = ReadString(item, "leaveType"),
+                            IsPaid = ReadBool(item, "isPaid"),
                             TotalLeaves = ReadDecimal(item, "totalLeaves"),
                             UsedLeaves = ReadDecimal(item, "usedLeaves"),
                             BalanceLeaves = ReadDecimal(item, "balanceLeaves")
@@ -126,6 +128,78 @@ namespace WebStaffSync.Controllers
             }
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestLeave(string? client, [FromBody] LeaveRequestInput input)
+        {
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out var clientSlug, out var redirect) || redirect)
+                return BadRequest(new { success = false, message = "Invalid client context. Please reload the page." });
+
+            var employeeIdText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(employeeIdText, out var employeeId) || employeeId <= 0)
+                return Forbid();
+
+            if (input == null || input.LeaveTypeId <= 0 || input.LeaveFrom == DateTime.MinValue ||
+                input.LeaveTo == DateTime.MinValue || input.LeaveTo.Date < input.LeaveFrom.Date ||
+                string.IsNullOrWhiteSpace(input.LeaveMode))
+                return BadRequest(new { success = false, message = "Please provide valid leave details." });
+
+            try
+            {
+                var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+                if (string.IsNullOrWhiteSpace(apiKey))
+                    throw new InvalidOperationException("IntegrationService:ProfileApiKey is not configured.");
+
+                var http = _httpClientFactory.CreateClient("IntegrationService");
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"api/employee-leaves/{employeeId}/request");
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+                request.Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    leaveTypeId = input.LeaveTypeId,
+                    leaveFrom = input.LeaveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    leaveTo = input.LeaveTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    leaveMode = input.LeaveMode,
+                    leaveNote = input.LeaveNote ?? string.Empty,
+                    allowBackDated = input.AllowBackDated
+                }), System.Text.Encoding.UTF8, "application/json");
+
+                using var response = await http.SendAsync(request);
+                var responseText = await response.Content.ReadAsStringAsync();
+                if (!response.IsSuccessStatusCode)
+                {
+                    using var errorDocument = JsonDocument.Parse(responseText);
+                    var errorRoot = errorDocument.RootElement;
+                    var errorMessage = errorRoot.TryGetProperty("message", out var message)
+                        ? message.ToString() : "The leave request could not be submitted.";
+                    return StatusCode((int)response.StatusCode, new { success = false, message = errorMessage });
+                }
+
+                using var document = JsonDocument.Parse(responseText);
+                var root = document.RootElement;
+                return Ok(new
+                {
+                    success = true,
+                    message = root.TryGetProperty("message", out var successMessage)
+                        ? successMessage.ToString() : "Leave request submitted successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Leave request submission failed for employee {EmployeeId}.", employeeId);
+                return StatusCode(500, new { success = false, message = "Unable to submit the leave request at this time." });
+            }
+        }
+
+        public sealed class LeaveRequestInput
+        {
+            public int LeaveTypeId { get; set; }
+            public DateTime LeaveFrom { get; set; }
+            public DateTime LeaveTo { get; set; }
+            public string LeaveMode { get; set; } = "Full Day";
+            public string? LeaveNote { get; set; }
+            public bool AllowBackDated { get; set; }
         }
 
         private async Task<System.Collections.Generic.List<PublicHolidayRowViewModel>> LoadPublicHolidaysAsync(int year)

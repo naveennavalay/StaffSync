@@ -16,6 +16,8 @@ namespace WebStaffSync.Models
 
     public sealed class LeaveEntitlementRow
     {
+        public int LeaveTypeID { get; set; }
+        public bool IsPaid { get; set; }
         public string LeaveType { get; set; }
         public decimal TotalLeaves { get; set; }
         public decimal UsedLeaves { get; set; }

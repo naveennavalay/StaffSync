@@ -98,6 +98,13 @@ app.MapControllerRoute(
     pattern: "{client}/myprofile",
     defaults: new { controller = "MyProfile", action = "Index" });
 
+// Explicit POST endpoint for the employee leave-request form.
+// Keep this before tenant-default so the form always resolves to this action.
+app.MapControllerRoute(
+    name: "tenant-my-leaves-request",
+    pattern: "{client}/MyLeaves/RequestLeave",
+    defaults: new { controller = "MyLeaves", action = "RequestLeave" });
+
 // Keep other controller actions available under the tenant prefix.
 app.MapControllerRoute(
     name: "tenant-default",

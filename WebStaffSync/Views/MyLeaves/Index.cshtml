@@ -9,12 +9,17 @@
 }
 
 <div class="container-fluid my-leaves-page">
-    <div class="d-flex align-items-center mb-4">
-        <div class="leave-heading-icon"><i class="fas fa-calendar-check"></i></div>
-        <div>
-            <h2 class="mb-1">My Leaves</h2>
-            <div class="text-muted">Your leave balance, entitlement and application history</div>
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap my-leaves-title-row">
+        <div class="d-flex align-items-center">
+            <div class="leave-heading-icon"><i class="fas fa-calendar-check"></i></div>
+            <div>
+                <h2 class="mb-1">My Leaves</h2>
+                <div class="text-muted">Your leave balance, entitlement and application history</div>
+            </div>
         </div>
+        <button type="button" class="btn btn-primary request-leave-trigger" id="openLeaveRequest">
+            <i class="fas fa-plus-circle mr-2"></i>Request Leave
+        </button>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
@@ -40,6 +45,80 @@
             <div class="summary-value">@Model.TotalBalance.ToString("0.00")</div>
         </div>
     </div>
+
+    <section class="leave-panel leave-request-panel mb-4" id="leaveRequestPanel" hidden>
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-edit mr-2"></i>Leave Request</h5>
+                <div class="panel-subtitle">Enter the leave details below and review your existing leave history</div>
+            </div>
+        </div>
+
+        <div class="leave-request-body">
+            @Html.AntiForgeryToken()
+            <div id="leaveRequestMessage" class="alert" role="alert" style="display:none;"></div>
+            <div class="leave-request-fields">
+                <div class="leave-request-field">
+                    <label for="requestLeaveType">Leave Type</label>
+                    <select id="requestLeaveType" class="form-control" required>
+                        <option value="">Select Leave Type</option>
+                        @foreach (var entitlement in Model.Entitlements)
+                        {
+                            <option value="@entitlement.LeaveTypeID"
+                                    data-balance="@entitlement.BalanceLeaves.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                    data-paid="@entitlement.IsPaid.ToString().ToLowerInvariant()">@entitlement.LeaveType</option>
+                        }
+                    </select>
+                </div>
+                <div class="leave-request-field">
+                    <label for="requestBalanceLeave">Balance Leaves</label>
+                    <input id="requestBalanceLeave" class="form-control" type="text"
+                           value="0.00" readonly />
+                </div>
+                <div class="leave-request-field">
+                    <label for="requestAvailableLeave">Available Leave</label>
+                    <input id="requestAvailableLeave" class="form-control" type="text"
+                           value="@Model.AvailableLeave.ToString("0.00")" readonly />
+                </div>
+                <div class="leave-request-field">
+                    <label for="requestLeaveFrom">From</label>
+                    <input id="requestLeaveFrom" class="form-control" type="date"
+                           value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="leave-request-field">
+                    <label for="requestLeaveTo">To</label>
+                    <input id="requestLeaveTo" class="form-control" type="date"
+                           value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="leave-request-field">
+                    <label for="requestLeaveMode">Duration</label>
+                    <select id="requestLeaveMode" class="form-control">
+                        <option value="Full Day">Full Day</option>
+                        <option value="First Half">First Half</option>
+                        <option value="Second Half">Second Half</option>
+                    </select>
+                    <input id="requestLeaveDuration" class="form-control mt-2" type="text" value="1.00" readonly aria-label="Calculated leave duration" />
+                </div>
+                <div class="leave-request-field leave-request-note">
+                    <label for="requestLeaveNote">Leave Note</label>
+                    <textarea id="requestLeaveNote" class="form-control" rows="3"
+                              placeholder="Enter the reason / note for your leave">Leave Request</textarea>
+                </div>
+                <div class="leave-request-field leave-request-backdated">
+                    <label class="leave-backdated-label" for="allowBackDatedLeave">
+                        <input id="allowBackDatedLeave" type="checkbox" />
+                        Allow Back Dated
+                    </label>
+                </div>
+            </div>
+            <div class="leave-request-actions">
+                <button type="button" class="btn btn-outline-secondary" id="cancelLeaveRequest">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveLeaveRequest">
+                    <i class="fas fa-paper-plane mr-1"></i>Submit Leave Request
+                </button>
+            </div>
+        </div>
+    </section>
 
     @{
         var yearlyHolidays = ViewBag.YearlyHolidays as System.Collections.Generic.IEnumerable<WebStaffSync.Models.PublicHolidayRowViewModel>
@@ -287,6 +366,55 @@
     padding:18px; text-align:center; color:#7b8794; font-size:.9rem;
 }
 
+.my-leaves-page .request-leave-trigger {
+    border-radius:8px; padding:9px 16px; font-weight:600;
+    box-shadow:0 2px 5px rgba(40,105,165,.14);
+}
+.my-leaves-page .leave-request-body { padding:16px 18px 18px; background:#eaf3fb; }
+.my-leaves-page .leave-request-fields {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px 18px; align-items:end;
+}
+.my-leaves-page .leave-request-field { min-width:0; display:flex; flex-direction:column; gap:5px; }
+.my-leaves-page .leave-request-field label {
+    color:#304e6b; font-size:.82rem; font-weight:650; margin:0;
+}
+.my-leaves-page .leave-request-field .form-control {
+    min-height:36px; border:1px solid #cbd9e7; border-radius:4px;
+    background:#fff; color:#344e68; font-size:.86rem;
+}
+.my-leaves-page .leave-request-field .form-control[readonly] { background:#f7f9fb; }
+.my-leaves-page .leave-request-field:nth-child(1) { grid-column:1 / -1; }
+.my-leaves-page .leave-request-field:nth-child(2) { grid-column:1; }
+.my-leaves-page .leave-request-field:nth-child(3) { grid-column:2; }
+.my-leaves-page .leave-request-field:nth-child(4) { grid-column:1; }
+.my-leaves-page .leave-request-field:nth-child(5) { grid-column:2; }
+.my-leaves-page .leave-request-field:nth-child(6) { grid-column:3; }
+.my-leaves-page .leave-request-note { grid-column:1 / -1; }
+.my-leaves-page .leave-request-note textarea { min-height:76px; resize:vertical; }
+.my-leaves-page .leave-request-backdated { grid-column:1 / -1; }
+.my-leaves-page .leave-request-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+.my-leaves-page .leave-request-actions .btn { min-width:112px; }
+.my-leaves-page .leave-backdated-label {
+    display:flex !important; align-items:center; gap:8px; min-height:36px;
+    color:#58718b !important; font-weight:400 !important;
+}
+.my-leaves-page .leave-backdated-label input { width:15px; height:15px; }
+.my-leaves-page .leave-history-heading {
+    display:flex; align-items:baseline; gap:12px; margin:16px 0 9px;
+    color:#304e6b; font-size:.9rem;
+}
+.my-leaves-page .leave-history-heading .text-muted { font-size:.76rem; }
+.my-leaves-page .leave-request-history {
+    max-height:260px; overflow:auto; background:#fff;
+    border:1px solid #cbd9e7;
+}
+.my-leaves-page .leave-request-history table { min-width:950px; font-size:.78rem; }
+.my-leaves-page .leave-request-history thead th {
+    position:sticky; top:0; z-index:1; background:#f4f8fc;
+    color:#405b76; white-space:nowrap;
+}
+.my-leaves-page .leave-request-history td { color:#40556b; vertical-align:middle; }
 .my-leaves-page .yearly-holiday-panel .panel-heading { padding:14px 18px; }
 .my-leaves-page .holiday-count-badge {
     display:inline-flex; align-items:center; justify-content:center;
@@ -371,6 +499,12 @@
     .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
     .my-leaves-page .leave-month-filter { width:100%; }
     .my-leaves-page .timeline-toolbar { width:100%; justify-content:flex-end; }
+    .my-leaves-page .leave-request-fields { grid-template-columns:1fr; }
+    .my-leaves-page .leave-request-field,
+    .my-leaves-page .leave-request-note,
+    .my-leaves-page .leave-request-backdated { grid-column:1; }
+    .my-leaves-page .my-leaves-title-row { align-items:flex-start !important; gap:12px; }
+
     .my-leaves-page .yearly-holiday-list {
         grid-auto-flow:row; grid-template-columns:1fr;
         grid-template-rows:none !important; padding:10px;
@@ -927,8 +1061,136 @@
         });
     }
 
+    function initializeLeaveRequestForm() {
+        var panel = document.getElementById("leaveRequestPanel");
+        var openButton = document.getElementById("openLeaveRequest");
+        var fromInput = document.getElementById("requestLeaveFrom");
+        var toInput = document.getElementById("requestLeaveTo");
+        var modeInput = document.getElementById("requestLeaveMode");
+        var durationInput = document.getElementById("requestLeaveDuration");
+        var availableInput = document.getElementById("requestAvailableLeave");
+        var balanceInput = document.getElementById("requestBalanceLeave");
+        var backdatedInput = document.getElementById("allowBackDatedLeave");
+        var leaveTypeInput = document.getElementById("requestLeaveType");
+        var noteInput = document.getElementById("requestLeaveNote");
+        var saveButton = document.getElementById("saveLeaveRequest");
+        var cancelButton = document.getElementById("cancelLeaveRequest");
+        var messageBox = document.getElementById("leaveRequestMessage");
+
+        if (!panel || !openButton) return;
+
+        function updateRequestPreview() {
+            if (!fromInput || !toInput || !durationInput || !availableInput || !balanceInput) return;
+
+            var from = fromInput.value ? new Date(fromInput.value + "T00:00:00") : null;
+            var to = toInput.value ? new Date(toInput.value + "T00:00:00") : null;
+            var duration = 0;
+
+            if (from && to && !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime()) && to >= from) {
+                var calendarDays = Math.floor((to - from) / 86400000) + 1;
+                duration = modeInput && modeInput.value !== "Full Day" ? calendarDays * 0.5 : calendarDays;
+            }
+
+            var selectedOption = leaveTypeInput && leaveTypeInput.selectedOptions.length
+                ? leaveTypeInput.selectedOptions[0] : null;
+            var available = selectedOption
+                ? (Number(selectedOption.dataset.balance) || 0)
+                : (Number(String(availableInput.value).replace(/,/g, "")) || 0);
+            availableInput.value = available.toFixed(2);
+            durationInput.value = duration.toFixed(2);
+            balanceInput.value = (available - duration).toFixed(2);
+            balanceInput.classList.toggle("text-danger", duration > available);
+        }
+
+        function updateBackDateRule() {
+            if (!fromInput || !toInput || !backdatedInput) return;
+            var today = new Date();
+            var todayText = today.getFullYear() + "-" +
+                String(today.getMonth() + 1).padStart(2, "0") + "-" +
+                String(today.getDate()).padStart(2, "0");
+            fromInput.min = backdatedInput.checked ? "" : todayText;
+            toInput.min = backdatedInput.checked ? (fromInput.value || "") : todayText;
+            if (!backdatedInput.checked) {
+                if (fromInput.value && fromInput.value < todayText) fromInput.value = todayText;
+                if (toInput.value && toInput.value < (fromInput.value || todayText)) toInput.value = fromInput.value || todayText;
+            }
+            updateRequestPreview();
+        }
+
+        openButton.addEventListener("click", function () {
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            updateBackDateRule();
+        });
+
+        if (fromInput) fromInput.addEventListener("change", function () {
+            if (toInput && (!toInput.value || toInput.value < fromInput.value)) toInput.value = fromInput.value;
+            updateBackDateRule();
+        });
+        if (toInput) toInput.addEventListener("change", updateRequestPreview);
+        if (modeInput) modeInput.addEventListener("change", updateRequestPreview);
+        if (leaveTypeInput) leaveTypeInput.addEventListener("change", updateRequestPreview);
+        if (backdatedInput) backdatedInput.addEventListener("change", updateBackDateRule);
+        if (cancelButton) cancelButton.addEventListener("click", function () {
+            panel.hidden = true;
+            openButton.focus();
+        });
+        if (saveButton) saveButton.addEventListener("click", async function () {
+            if (messageBox) { messageBox.style.display = "none"; messageBox.textContent = ""; }
+            if (!leaveTypeInput.value || !fromInput.value || !toInput.value) {
+                showRequestMessage("Please select a leave type and valid From/To dates.", false); return;
+            }
+            if (toInput.value < fromInput.value) {
+                showRequestMessage("The To date cannot be earlier than the From date.", false); return;
+            }
+            var selected = leaveTypeInput.selectedOptions[0];
+            var requestedDuration = Number(durationInput.value) || 0;
+            var availableBalance = Number(selected.dataset.balance) || 0;
+            if (selected.dataset.paid === "true" && requestedDuration > availableBalance) {
+                showRequestMessage("The selected leave type does not have sufficient balance.", false); return;
+            }
+            var token = panel.querySelector('input[name="__RequestVerificationToken"]');
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Submitting...';
+            try {
+                var response = await fetch('@Url.Content("~/" + ViewBag.ClientSlug + "/MyLeaves/RequestLeave")', {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
+                    body: JSON.stringify({
+                        leaveTypeId: Number(leaveTypeInput.value),
+                        leaveFrom: fromInput.value,
+                        leaveTo: toInput.value,
+                        leaveMode: modeInput.value,
+                        leaveNote: noteInput.value,
+                        allowBackDated: !!backdatedInput.checked
+                    })
+                });
+                var result = await response.json();
+                if (!response.ok || !result.success) {
+                    showRequestMessage(result.message || "The leave request could not be submitted.", false);
+                } else {
+                    showRequestMessage(result.message || "Leave request submitted successfully.", true);
+                    window.setTimeout(function () { window.location.reload(); }, 900);
+                }
+            } catch (error) {
+                showRequestMessage("Unable to submit the leave request. Please try again.", false);
+            } finally {
+                saveButton.disabled = false;
+                saveButton.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Submit Leave Request';
+            }
+        });
+        function showRequestMessage(message, success) {
+            if (!messageBox) return;
+            messageBox.className = "alert " + (success ? "alert-success" : "alert-danger");
+            messageBox.textContent = message;
+            messageBox.style.display = "block";
+        }
+        updateRequestPreview();
+    }
+
     function initializePage() {
         initializeGrids();
+        initializeLeaveRequestForm();
         renderUpcomingLeaveTimelines();
 
         var pendingRefresh = document.getElementById("refreshPendingTimeline");
