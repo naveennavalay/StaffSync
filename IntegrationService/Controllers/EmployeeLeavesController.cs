@@ -48,7 +48,20 @@ namespace IntegrationService.Controllers
                     }).ToList();
 
                 decimal totalAllotted = entitlementRows.Sum(x => Convert.ToDecimal(x.totalLeaves));
-                decimal totalUsed = entitlementRows.Sum(x => Convert.ToDecimal(x.usedLeaves));
+
+                // Use approved, non-cancelled leave transactions as the source of truth
+                // for utilisation. This matches the Monthly Leave Statistics chart and
+                // the desktop Leave History status rules.
+                decimal totalUsed = history
+                    .Where(x =>
+                        !x.Canceled &&
+                        GetDesktopStatus(
+                            x.LeaveApprovalComments,
+                            x.LeaveRejectionComments,
+                            x.Canceled).StartsWith("Approved", StringComparison.Ordinal))
+                    .Sum(x => Convert.ToDecimal(x.LeaveDuration));
+
+                // Keep the entitlement DAL's balance calculation unchanged.
                 decimal totalBalance = entitlementRows.Sum(x => Convert.ToDecimal(x.balanceLeaves));
 
                 var historyRows = history.Select(x => new

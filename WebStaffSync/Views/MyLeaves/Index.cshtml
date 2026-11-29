@@ -1,9 +1,11 @@
 @model WebStaffSync.Models.MyLeavesViewModel
 @using System.Text.Json
+@using System.Linq
 @{
     ViewData["Title"] = "My Leaves";
     var entitlementGridData = JsonSerializer.Serialize(Model.Entitlements);
     var leaveRegisterSource = JsonSerializer.Serialize(Model.History);
+    var yearlyLeaveSummary = JsonSerializer.Serialize(new[] { Model.TotalAllotted, Model.TotalUsed, Model.TotalBalance });
 }
 
 <div class="container-fluid my-leaves-page">
@@ -38,6 +40,39 @@
             <div class="summary-value">@Model.TotalBalance.ToString("0.00")</div>
         </div>
     </div>
+
+    <section class="leave-panel leave-chart-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h5>Monthly Leave Statistics</h5>
+                <div class="panel-subtitle">Month-wise approved leave utilisation and approval-pending leave days</div>
+            </div>
+            <div class="leave-chart-year-filter">
+                <label for="leaveStatisticsYear">Year</label>
+                <input type="number" id="leaveStatisticsYear" class="form-control form-control-sm"
+                       min="2000" max="2100" step="1" aria-label="Select chart year" />
+            </div>
+        </div>
+        <div class="leave-chart-host">
+            <div id="myLeaveStatisticsChart" role="img"
+                 aria-label="Monthly chart showing approved leave utilisation and approval-pending leave days from January to December"></div>
+            <div id="myLeaveStatisticsChartMessage" class="leave-chart-message" style="display:none;"></div>
+        </div>
+    </section>
+
+    <section class="leave-panel leave-chart-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h5>Yearly Leave Summary</h5>
+                <div class="panel-subtitle">Overall allotted, utilised and balance leave for the current entitlement summary</div>
+            </div>
+        </div>
+        <div class="leave-chart-host">
+            <div id="myYearlyLeaveSummaryChart" role="img"
+                 aria-label="Yearly leave summary chart showing allotted, utilised and balance leave"></div>
+            <div id="myYearlyLeaveSummaryChartMessage" class="leave-chart-message" style="display:none;"></div>
+        </div>
+    </section>
 
     <section class="leave-panel mb-4">
         <div class="panel-heading">
@@ -107,7 +142,16 @@
 .my-leaves-page .k-grid td { padding-top:11px; padding-bottom:11px; }
 .my-leaves-page .k-grid .k-pager-wrap { border-top:1px solid #edf0f4; }
 .my-leaves-page .leave-month-filter { display:flex; align-items:center; gap:8px; min-width:190px; }
+.my-leaves-page .leave-chart-year-filter { display:flex; align-items:center; gap:8px; min-width:145px; }
+.my-leaves-page .leave-chart-year-filter label { color:#61758a; font-size:.82rem; white-space:nowrap; }
+.my-leaves-page .leave-chart-year-filter input { width:90px; }
 .my-leaves-page .leave-month-filter label { color:#61758a; font-size:.82rem; white-space:nowrap; }
+.my-leaves-page .leave-chart-host { padding:10px 16px 16px; }
+.my-leaves-page #myLeaveStatisticsChart,
+.my-leaves-page #myYearlyLeaveSummaryChart { width:100%; height:340px; min-height:300px; }
+.my-leaves-page .leave-chart-message {
+    padding:18px; text-align:center; color:#7b8794; font-size:.9rem;
+}
 @@media (max-width: 991.98px) {
     .my-leaves-page .leave-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
@@ -116,6 +160,7 @@
     .my-leaves-page .leave-summary-grid { grid-template-columns:1fr; }
     .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
     .my-leaves-page .leave-month-filter { width:100%; }
+    .my-leaves-page #myLeaveStatisticsChart { height:300px; }
 }
 </style>
 
@@ -130,6 +175,7 @@
     <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
     <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 
 <script>
 (function () {
@@ -139,6 +185,178 @@
     var leaveTransactions = @Html.Raw(leaveRegisterSource);
     var summaryGrid = null;
     var registerGrid = null;
+    var leaveStatisticsChart = null;
+    var yearlyLeaveSummaryChart = null;
+    var yearlyLeaveSummaryValues = @Html.Raw(yearlyLeaveSummary);
+
+    function getMonthlyLeaveTotals(year) {
+        var utilised = Array(12).fill(0);
+        var pending = Array(12).fill(0);
+
+        (leaveTransactions || []).forEach(function (item) {
+            if (item.Canceled) return;
+
+            var status = String(item.Status || "").trim().toLowerCase();
+            var target = status === "pending" ? pending :
+                (status.indexOf("approved") === 0 ? utilised : null);
+            if (!target) return;
+
+            var from = parseDate(item.LeaveFrom);
+            var to = parseDate(item.LeaveTo) || from;
+            if (!from || !to || to < from) return;
+
+            var dayCount = Math.floor((to - from) / 86400000) + 1;
+            var totalDuration = Number(item.LeaveDuration || 0);
+            if (!Number.isFinite(totalDuration) || dayCount <= 0) return;
+            var durationPerDate = totalDuration / dayCount;
+
+            // Allocate each transaction across its actual calendar months.
+            // This also handles a leave request that spans two different months.
+            for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+                if (day.getFullYear() === year) {
+                    target[day.getMonth()] += durationPerDate;
+                }
+            }
+        });
+
+        return {
+            utilised: utilised.map(function (value) { return Number(value.toFixed(2)); }),
+            pending: pending.map(function (value) { return Number(value.toFixed(2)); })
+        };
+    }
+
+    function renderLeaveStatisticsChart() {
+        var chartElement = document.getElementById("myLeaveStatisticsChart");
+        var messageElement = document.getElementById("myLeaveStatisticsChartMessage");
+        if (!chartElement) {
+            console.error("My Leave Statistics chart container was not found.");
+            return;
+        }
+        if (!window.echarts) {
+            if (messageElement) {
+                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                messageElement.style.display = "block";
+            }
+            console.error("ECharts is unavailable. Check the ECharts script reference.");
+            return;
+        }
+        if (messageElement) {
+            messageElement.style.display = "none";
+            messageElement.textContent = "";
+        }
+        leaveStatisticsChart = window.echarts.getInstanceByDom(chartElement);
+        if (!leaveStatisticsChart) leaveStatisticsChart = window.echarts.init(chartElement);
+
+        var yearInput = document.getElementById("leaveStatisticsYear");
+        var selectedYear = Number(yearInput && yearInput.value);
+        if (!Number.isInteger(selectedYear) || selectedYear < 2000 || selectedYear > 2100) {
+            selectedYear = new Date().getFullYear();
+            if (yearInput) yearInput.value = selectedYear;
+        }
+        var monthlyTotals = getMonthlyLeaveTotals(selectedYear);
+        var categories = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"];
+
+        leaveStatisticsChart.setOption({
+            animation: true,
+            animationDuration: 800,
+            legend: { top: 4, data: ["Leaves Utilised", "Approval Pending"], textStyle: { color: "#52677b" } },
+            tooltip: {
+                trigger: "axis",
+                axisPointer: { type: "shadow" },
+                valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
+            },
+            grid: { left: 55, right: 25, top: 48, bottom: 42, containLabel: true },
+            xAxis: {
+                type: "category", data: categories,
+                axisLabel: { interval: 0, rotate: 0, fontSize: 10, color: "#52677b" },
+                axisTick: { alignWithLabel: true }
+            },
+            yAxis: {
+                type: "value", name: "Leave Days", min: 0, minInterval: 1,
+                axisLabel: { fontSize: 10 },
+                splitLine: { lineStyle: { color: "#e8edf3" } }
+            },
+            series: [
+                {
+                    name: "Leaves Utilised", type: "bar", data: monthlyTotals.utilised,
+                    barMaxWidth: 30, itemStyle: { color: "#4387d8", borderRadius: [5, 5, 0, 0] },
+                    emphasis: { focus: "series" }
+                },
+                {
+                    name: "Approval Pending", type: "bar", data: monthlyTotals.pending,
+                    barMaxWidth: 30, itemStyle: { color: "#e4a13b", borderRadius: [5, 5, 0, 0] },
+                    emphasis: { focus: "series" }
+                }
+            ]
+        }, true);
+        leaveStatisticsChart.resize();
+    }
+
+    function renderYearlyLeaveSummaryChart() {
+        var chartElement = document.getElementById("myYearlyLeaveSummaryChart");
+        var messageElement = document.getElementById("myYearlyLeaveSummaryChartMessage");
+        if (!chartElement) return;
+
+        if (!window.echarts) {
+            if (messageElement) {
+                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                messageElement.style.display = "block";
+            }
+            return;
+        }
+        if (messageElement) {
+            messageElement.style.display = "none";
+            messageElement.textContent = "";
+        }
+
+        yearlyLeaveSummaryChart = window.echarts.getInstanceByDom(chartElement);
+        if (!yearlyLeaveSummaryChart) yearlyLeaveSummaryChart = window.echarts.init(chartElement);
+
+        var values = (yearlyLeaveSummaryValues || []).map(function (value) {
+            var number = Number(value);
+            return Number.isFinite(number) ? Number(number.toFixed(2)) : 0;
+        });
+
+        yearlyLeaveSummaryChart.setOption({
+            animation: true,
+            animationDuration: 800,
+            tooltip: {
+                trigger: "axis",
+                axisPointer: { type: "shadow" },
+                valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
+            },
+            grid: { left: 55, right: 25, top: 30, bottom: 42, containLabel: true },
+            xAxis: {
+                type: "category",
+                data: ["Allotted", "Utilised", "Balance"],
+                axisLabel: { color: "#52677b", fontSize: 11 },
+                axisTick: { alignWithLabel: true }
+            },
+            yAxis: {
+                type: "value", name: "Leave Days", min: 0, minInterval: 1,
+                axisLabel: { fontSize: 10 },
+                splitLine: { lineStyle: { color: "#e8edf3" } }
+            },
+            series: [{
+                name: "Leave Days",
+                type: "bar",
+                data: values.map(function (value, index) {
+                    return {
+                        value: value,
+                        itemStyle: {
+                            color: ["#4387d8", "#e4a13b", "#36a269"][index],
+                            borderRadius: [5, 5, 0, 0]
+                        }
+                    };
+                }),
+                barMaxWidth: 65,
+                label: { show: true, position: "top", formatter: function (params) { return Number(params.value).toFixed(2); }, color: "#52677b", fontWeight: 600 },
+                emphasis: { focus: "series" }
+            }]
+        }, true);
+        yearlyLeaveSummaryChart.resize();
+    }
 
     function parseDate(value) {
         if (!value) return null;
@@ -216,7 +434,7 @@
                     pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
                     sortable:true, filterable:true, groupable:false,
                     noRecords:{ template:"No leave summary information found." },
-                    height: 450
+                    height:450
                 }
             }
         );
@@ -239,7 +457,7 @@
                     pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
                     sortable:true, filterable:true, groupable:false,
                     noRecords:{ template:"No leave records found for the selected month." },
-                    height: 450
+                    height:450
                 }
             }
         );
@@ -255,10 +473,26 @@
         });
     }
 
-    if (document.readyState === "loading")
-        document.addEventListener("DOMContentLoaded", initializeGrids);
-    else
+    function initializePage() {
         initializeGrids();
+        var yearInput = document.getElementById("leaveStatisticsYear");
+        if (yearInput) {
+            yearInput.value = new Date().getFullYear();
+            yearInput.addEventListener("change", renderLeaveStatisticsChart);
+        }
+        renderLeaveStatisticsChart();
+        renderYearlyLeaveSummaryChart();
+    }
+
+    if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", initializePage);
+    else
+        initializePage();
+
+    window.addEventListener("resize", function () {
+        if (leaveStatisticsChart) leaveStatisticsChart.resize();
+        if (yearlyLeaveSummaryChart) yearlyLeaveSummaryChart.resize();
+    });
 })();
 </script>
 }

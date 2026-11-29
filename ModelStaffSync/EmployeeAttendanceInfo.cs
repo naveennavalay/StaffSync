@@ -120,7 +120,7 @@ namespace ModelStaffSync
     {
         public string LeaveMode { get; set; }
         public decimal LeaveDuration { get; set; }
-        public decimal LeaveDuration1 { get; set; }
+        public decimal? LeaveDuration1 { get; set; }
     }
 
     public class MonthlyAttendanceSummaryInfo
