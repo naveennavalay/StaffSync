@@ -1,292 +1,264 @@
+@model WebStaffSync.Models.MyLeavesViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "My Leaves";
-    ViewData["PageTitle"] = "My Leaves";
-    ViewData["PageDescription"] = "View your leave balances, entitlement details and leave history.";
+    var entitlementGridData = JsonSerializer.Serialize(Model.Entitlements);
+    var leaveRegisterSource = JsonSerializer.Serialize(Model.History);
 }
 
-<style>
-    .leaves-page {
-        color: #183153;
-    }
-
-    .leaves-page .page-eyebrow {
-        color: #3978ef;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        margin-bottom: 7px;
-    }
-
-    .leaves-page .page-title {
-        color: #183153;
-        font-size: 27px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .leaves-page .page-description {
-        color: #8292aa;
-        font-size: 13px;
-        margin: 0;
-    }
-
-    .leaves-page .page-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 13px;
-        border: 1px solid #d9eee6;
-        border-radius: 9px;
-        background: #f3fbf7;
-        color: #218b6d;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .leaves-page .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #27ad85;
-    }
-
-    .leaves-page .leave-panel {
-        background: #fff;
-        border: 1px solid #e4eaf3;
-        border-radius: 12px;
-        box-shadow: 0 5px 18px rgba(26, 52, 89, .035);
-        overflow: hidden;
-    }
-
-    .leaves-page .panel-heading {
-        color: #24466f;
-        font-size: 15px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .leaves-page .panel-subtitle {
-        color: #8a9ab1;
-        font-size: 11px;
-        margin: 0;
-    }
-
-    .leaves-page .leave-summary-card {
-        height: 100%;
-        padding: 18px 20px;
-        background: #fff;
-        border: 1px solid #e4eaf3;
-        border-radius: 11px;
-        box-shadow: 0 4px 14px rgba(26, 52, 89, .025);
-    }
-
-    .leaves-page .summary-label {
-        color: #8292aa;
-        font-size: 11px;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
-
-    .leaves-page .summary-value {
-        color: #24466f;
-        font-size: 25px;
-        font-weight: 700;
-        line-height: 1.1;
-    }
-
-    .leaves-page .summary-note {
-        color: #9aa8ba;
-        font-size: 10px;
-        margin-top: 7px;
-    }
-
-    .leaves-page .summary-icon {
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 11px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 17px;
-    }
-
-    .leaves-page .data-placeholder {
-        min-height: 190px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 26px;
-    }
-
-    .leaves-page .placeholder-icon {
-        width: 54px;
-        height: 54px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 15px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 23px;
-        margin-bottom: 13px;
-    }
-
-    .leaves-page .placeholder-title {
-        color: #24466f;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 6px;
-    }
-
-    .leaves-page .placeholder-text {
-        color: #8797ad;
-        font-size: 12px;
-        max-width: 470px;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    .leaves-page .weekly-off-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 13px 18px;
-        background: #f8fafd;
-        border-top: 1px solid #edf1f6;
-        color: #536983;
-        font-size: 12px;
-    }
-
-    .leaves-page .weekly-off-value {
-        color: #24466f;
-        font-weight: 600;
-    }
-
-    @@media (max-width: 767px) {
-        .leaves-page .page-heading {
-            align-items: flex-start !important;
-            flex-direction: column;
-            gap: 14px;
-        }
-    }
-</style>
-
-<div class="leaves-page">
-    <div class="d-flex justify-content-between align-items-center page-heading mb-4">
+<div class="container-fluid my-leaves-page">
+    <div class="d-flex align-items-center mb-4">
+        <div class="leave-heading-icon"><i class="fas fa-calendar-check"></i></div>
         <div>
-            <div class="page-eyebrow">Employee Self-Service</div>
-            <h1 class="page-title">My Leaves</h1>
-            <p class="page-description">
-                View your leave balances, entitlement details and leave history.
-            </p>
-        </div>
-
-        <div class="page-status">
-            <span class="status-dot"></span>
-            Leave overview
+            <h2 class="mb-1">My Leaves</h2>
+            <div class="text-muted">Your leave balance, entitlement and application history</div>
         </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="leave-summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Total Leaves Allotted</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">For the applicable leave period</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">▤</div>
-                </div>
-            </div>
-        </div>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning">@Model.ErrorMessage</div>
+    }
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="leave-summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Available Balance</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Leaves currently available</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">◷</div>
-                </div>
-            </div>
+    <div class="leave-summary-grid mb-4">
+        <div class="leave-summary-card leave-card-allotted">
+            <div class="summary-label">Total Leaves Allotted</div>
+            <div class="summary-value">@Model.TotalAllotted.ToString("0.00")</div>
         </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="leave-summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Used Leaves</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Leaves already utilised</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">✓</div>
-                </div>
-            </div>
+        <div class="leave-summary-card leave-card-available">
+            <div class="summary-label">Available Balance</div>
+            <div class="summary-value">@Model.AvailableLeave.ToString("0.00")</div>
         </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="leave-summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Pending Requests</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Awaiting approval</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">◷</div>
-                </div>
-            </div>
+        <div class="leave-summary-card leave-card-used">
+            <div class="summary-label">Leaves Utilised</div>
+            <div class="summary-value">@Model.TotalUsed.ToString("0.00")</div>
+        </div>
+        <div class="leave-summary-card leave-card-entitlement">
+            <div class="summary-label">Entitlement Balance</div>
+            <div class="summary-value">@Model.TotalBalance.ToString("0.00")</div>
         </div>
     </div>
 
     <section class="leave-panel mb-4">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Leave Balance</h2>
-            <p class="panel-subtitle">
-                Leave entitlement and balance by leave type.
-            </p>
+        <div class="panel-heading">
+            <div>
+                <h5>Leave Summary</h5>
+                <div class="panel-subtitle">Allotted, used and balance leave by leave title</div>
+            </div>
         </div>
-
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▦</div>
-            <div class="placeholder-title">Leave balances will appear here</div>
-            <p class="placeholder-text">
-                The leave balance grid will display Leave Type, Total Leaves Allotted,
-                Balance Leaves and Used Leaves using the employee-specific leave data.
-            </p>
-        </div>
-
-        <div class="weekly-off-row">
-            <span>Weekly Off</span>
-            <span class="weekly-off-value">—</span>
+        <div class="grid-host">
+            <div id="leaveSummaryGrid"></div>
         </div>
     </section>
 
     <section class="leave-panel">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Leave History</h2>
-            <p class="panel-subtitle">
-                Your submitted leave requests and their current status.
-            </p>
+        <div class="panel-heading leave-register-heading">
+            <div>
+                <h5>Leave Register – Month-wise</h5>
+                <div class="panel-subtitle">Leave dates and durations for the selected month</div>
+            </div>
+            <div class="leave-month-filter">
+                <label for="leaveRegisterMonth">Month</label>
+                <input type="month" id="leaveRegisterMonth" class="form-control form-control-sm" />
+            </div>
         </div>
-
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▤</div>
-            <div class="placeholder-title">Leave history will appear here</div>
-            <p class="placeholder-text">
-                Your leave transactions will be displayed here with leave dates,
-                leave type, duration and approval status once connected to the
-                existing StaffSync leave APIs.
-            </p>
+        <div class="grid-host">
+            <div id="leaveRegisterGrid"></div>
         </div>
     </section>
 </div>
+
+<style>
+.my-leaves-page { padding: 1.25rem; }
+.my-leaves-page .leave-heading-icon {
+    width: 48px; height: 48px; border-radius: 12px; display:flex;
+    align-items:center; justify-content:center; margin-right:14px;
+    background:#e8f2ff; color:#3478bd; font-size:21px;
+}
+.my-leaves-page h2 { color:#315d87; font-size:1.45rem; font-weight:650; }
+.my-leaves-page .leave-summary-grid {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
+}
+.my-leaves-page .leave-summary-card {
+    min-width:0; min-height:112px; padding:18px 20px;
+    border:1px solid rgba(55,85,120,.10); border-radius:12px;
+    box-shadow:0 2px 8px rgba(30,55,80,.045);
+}
+.my-leaves-page .leave-card-allotted { background:#eaf3ff; border-left:4px solid #4387d8; }
+.my-leaves-page .leave-card-available { background:#e9f7ef; border-left:4px solid #36a269; }
+.my-leaves-page .leave-card-used { background:#fff4e5; border-left:4px solid #e4a13b; }
+.my-leaves-page .leave-card-entitlement { background:#f1edff; border-left:4px solid #8870ce; }
+.my-leaves-page .summary-label { color:#61758a; font-size:.88rem; }
+.my-leaves-page .summary-value { color:#284f75; font-size:1.7rem; font-weight:650; margin-top:7px; }
+.my-leaves-page .leave-panel {
+    overflow:hidden; background:#fff; border:1px solid #e8edf3;
+    border-radius:12px; box-shadow:0 2px 8px rgba(30,55,80,.04);
+}
+.my-leaves-page .panel-heading {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:16px 20px; border-bottom:1px solid #edf0f4;
+}
+.my-leaves-page .panel-heading h5 { margin:0; color:#315d87; font-size:1rem; font-weight:650; }
+.my-leaves-page .panel-subtitle { color:#8795a4; font-size:.8rem; margin-top:4px; }
+.my-leaves-page .grid-host { padding:12px 16px 16px; }
+.my-leaves-page .k-grid { border:0; font-size:.9rem; }
+.my-leaves-page .k-grid .k-grid-header { background:#f4f8fc; }
+.my-leaves-page .k-grid .k-header { color:#52677b; font-weight:650; }
+.my-leaves-page .k-grid td { padding-top:11px; padding-bottom:11px; }
+.my-leaves-page .k-grid .k-pager-wrap { border-top:1px solid #edf0f4; }
+.my-leaves-page .leave-month-filter { display:flex; align-items:center; gap:8px; min-width:190px; }
+.my-leaves-page .leave-month-filter label { color:#61758a; font-size:.82rem; white-space:nowrap; }
+@@media (max-width: 991.98px) {
+    .my-leaves-page .leave-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@@media (max-width: 575.98px) {
+    .my-leaves-page { padding:.75rem; }
+    .my-leaves-page .leave-summary-grid { grid-template-columns:1fr; }
+    .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
+    .my-leaves-page .leave-month-filter { width:100%; }
+}
+</style>
+
+@section Scripts {
+    @* Match the proven CDN dependency sequence used by MyAttendance/Index.cshtml. *@
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
+    <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+
+<script>
+(function () {
+    "use strict";
+
+    var entitlementData = @Html.Raw(entitlementGridData);
+    var leaveTransactions = @Html.Raw(leaveRegisterSource);
+    var summaryGrid = null;
+    var registerGrid = null;
+
+    function parseDate(value) {
+        if (!value) return null;
+        var date = value instanceof Date ? value : new Date(value);
+        return isNaN(date.getTime()) ? null : new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    // A leave transaction may cover a date range. The register is date-wise,
+    // so expand that existing transaction into one row per calendar date.
+    // The desktop form calculates duration as total days or total days / 2.
+    function buildDailyRegisterRows() {
+        var rows = [];
+        (leaveTransactions || []).forEach(function (item) {
+            var from = parseDate(item.LeaveFrom);
+            var to = parseDate(item.LeaveTo) || from;
+            if (!from || !to || to < from) return;
+
+            var dayCount = Math.floor((to - from) / 86400000) + 1;
+            var totalDuration = Number(item.LeaveDuration || 0);
+            var durationPerDate = dayCount > 0 ? totalDuration / dayCount : totalDuration;
+
+            for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+                rows.push({
+                    Date: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
+                    LeaveTitle: item.LeaveType || "",
+                    LeaveMode: item.LeaveMode || "",
+                    Duration: durationPerDate
+                });
+            }
+        });
+
+        rows.sort(function (a, b) { return a.Date - b.Date || a.LeaveTitle.localeCompare(b.LeaveTitle); });
+        return rows;
+    }
+
+    var allRegisterRows = buildDailyRegisterRows();
+
+    function selectedMonthFilter() {
+        var input = document.getElementById("leaveRegisterMonth");
+        var value = input.value;
+        if (!value) return allRegisterRows;
+
+        var parts = value.split("-");
+        var year = Number(parts[0]);
+        var month = Number(parts[1]) - 1;
+        if (!Number.isFinite(year) || !Number.isFinite(month)) return allRegisterRows;
+
+        return allRegisterRows.filter(function (row) {
+            return row.Date.getFullYear() === year && row.Date.getMonth() === month;
+        });
+    }
+
+    function initializeGrids() {
+        if (!window.StaffSyncKendoGrid ||
+            typeof window.StaffSyncKendoGrid.initialize !== "function") {
+            console.error("StaffSync Kendo Grid framework is not loaded.");
+            return;
+        }
+
+        summaryGrid = window.StaffSyncKendoGrid.initialize(
+            document.getElementById("leaveSummaryGrid"),
+            {
+                payload: {
+                    data: entitlementData,
+                    columns: ["LeaveType", "TotalLeaves", "UsedLeaves", "BalanceLeaves"],
+                    columnMetadata: [
+                        { field:"LeaveType", sourceName:"LeaveType", title:"Leave Title", width:300, dataType:"string", alignment:"left", order:0 },
+                        { field:"TotalLeaves", sourceName:"TotalLeaves", title:"Allotted Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:1 },
+                        { field:"UsedLeaves", sourceName:"UsedLeaves", title:"Usage Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:2 },
+                        { field:"BalanceLeaves", sourceName:"BalanceLeaves", title:"Balance Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:3 }
+                    ]
+                },
+                gridOptions: {
+                    dataSource: { pageSize:50 },
+                    pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
+                    sortable:true, filterable:true, groupable:false,
+                    noRecords:{ template:"No leave summary information found." },
+                    height: 450
+                }
+            }
+        );
+
+        registerGrid = window.StaffSyncKendoGrid.initialize(
+            document.getElementById("leaveRegisterGrid"),
+            {
+                payload: {
+                    data: selectedMonthFilter(),
+                    columns: ["Date", "LeaveTitle", "LeaveMode", "Duration"],
+                    columnMetadata: [
+                        { field:"Date", sourceName:"Date", title:"Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                        { field:"LeaveTitle", sourceName:"LeaveTitle", title:"Leave Title", width:240, dataType:"string", alignment:"left", order:1 },
+                        { field:"LeaveMode", sourceName:"LeaveMode", title:"Leave Mode", width:170, dataType:"string", alignment:"left", order:2 },
+                        { field:"Duration", sourceName:"Duration", title:"Duration", width:130, dataType:"number", format:"0.00", alignment:"right", order:3 }
+                    ]
+                },
+                gridOptions: {
+                    dataSource: { pageSize:50 },
+                    pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
+                    sortable:true, filterable:true, groupable:false,
+                    noRecords:{ template:"No leave records found for the selected month." },
+                    height: 450
+                }
+            }
+        );
+
+        var monthInput = document.getElementById("leaveRegisterMonth");
+        var now = new Date();
+        monthInput.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+        monthInput.addEventListener("change", function () {
+            if (registerGrid) {
+                registerGrid.dataSource.data(selectedMonthFilter());
+                registerGrid.dataSource.page(1);
+            }
+        });
+    }
+
+    if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", initializeGrids);
+    else
+        initializeGrids();
+})();
+</script>
+}

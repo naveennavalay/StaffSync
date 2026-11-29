@@ -224,10 +224,14 @@ namespace IntegrationService.Controllers
             }
         }
 
-        // Read-only monthly attendance history for the authenticated employee.
+
+        /// <summary>
+        /// Read-only monthly attendance data used by the My Attendance self-service page.
+        /// Existing clock endpoints and their trusted-time workflow are intentionally unchanged.
+        /// </summary>
         [HttpGet]
         [Route("{employeeId:int}/month")]
-        public IHttpActionResult GetMonthlyHistory(int employeeId, DateTime? month = null)
+        public IHttpActionResult GetMonthlyAttendance(int employeeId, DateTime month)
         {
             if (employeeId <= 0)
                 return BadRequest("A valid employee identity is required.");
@@ -237,33 +241,32 @@ namespace IntegrationService.Controllers
 
             try
             {
-                DateTime selectedMonth = month.HasValue
-                    ? new DateTime(month.Value.Year, month.Value.Month, 1)
-                    : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-                DateTime dateFrom = selectedMonth.Date;
-                // DAL GetEmployeeMonthlyAttendanceTotals uses an exclusive end date.
-                // Pass the first day of the following month to include every calendar day.
-                DateTime dateTo = selectedMonth.AddMonths(1).Date;
+                DateTime monthStart = new DateTime(month.Year, month.Month, 1);
+                DateTime monthEnd = monthStart.AddMonths(1).AddTicks(-1);
 
                 var dal = new clsAttendanceMas();
-                var monthlyRegister = dal.EmployeeSpecificMonthlyAttendanceInfo(employeeId, selectedMonth)
-                    ?? new List<MonthlyAttendanceInfo>();
 
-                // Return the actual day-level attendance rows for this specific month.
-                // The yearly WebStaffSync register calls this endpoint once per month
-                // and uses AttDate + AttStatus to populate each calendar day.
-                // MonthlyAttendanceInfo is retained for employee metadata and compatibility.
-                var dailyAttendance = dal.GetDefaultEmployeeAttendanceInfo(employeeId, selectedMonth)
-                    ?? new List<EmployeeAttendanceInfo>();
+                // Keep the desktop DAL as the source of truth for monthly attendance.
+                var monthlyRegister = dal.EmployeeSpecificMonthlyAttendanceInfo(
+                    employeeId, monthStart) ?? new List<MonthlyAttendanceInfo>();
 
-                var workingDays = dal.GetEmployeeMonthlyWorkingDays(employeeId, dateFrom, dateTo);
-                var presentDays = dal.getTotalPresentDays(employeeId, dateFrom, dateTo);
-                var paidLeaveDays = dal.getTotalPaidLeave(employeeId, dateFrom, dateTo);
-                var lossOfPayDays = dal.getTotalLossOfPayDays(employeeId, dateFrom, dateTo);
-                // Weekly-off lookup must not break the existing attendance response.
-                // Return the lookup result alongside the monthly data and log failures.
+                var dailyAttendance = dal.GetDefaultEmployeeAttendanceInfo(
+                    employeeId, monthStart) ?? new List<EmployeeAttendanceInfo>();
+
+                var workingInfo = dal.GetEmployeeMonthlyWorkingDays(
+                    employeeId, monthStart, monthEnd);
+
+                var presentInfo = dal.getTotalPresentDays(
+                    employeeId, monthStart, monthEnd);
+
+                var paidLeaveInfo = dal.getTotalPaidLeave(
+                    employeeId, monthStart, monthEnd);
+
+                var lossOfPayInfo = dal.getTotalLossOfPayDays(
+                    employeeId, monthStart, monthEnd);
+
                 List<int> weeklyOffDays = new List<int>();
-                string weeklyOffError = null;
+                string weeklyOffError = string.Empty;
                 try
                 {
                     weeklyOffDays = dal.GetEmployeeWeeklyOffDays(employeeId)
@@ -271,9 +274,9 @@ namespace IntegrationService.Controllers
                 }
                 catch (Exception weeklyOffException)
                 {
-                    weeklyOffError = "Weekly-off records could not be read from EmpWeeklyOff.";
-                    System.Diagnostics.Trace.TraceError(
-                        "Weekly-off lookup failed in monthly attendance API for EmpID {0}: {1}",
+                    weeklyOffError = "Unable to retrieve the employee's configured weekly-off days.";
+                    System.Diagnostics.Trace.TraceWarning(
+                        "Weekly-off retrieval failed for EmpID {0}: {1}",
                         employeeId, weeklyOffException);
                 }
 
@@ -281,61 +284,67 @@ namespace IntegrationService.Controllers
                 {
                     success = true,
                     employeeId = employeeId,
-                    month = selectedMonth.ToString("yyyy-MM"),
-                    weeklyOffDays = weeklyOffDays,
-                    weeklyOffError = weeklyOffError,
+                    month = monthStart,
                     summary = new
                     {
-                        workingDays = workingDays,
-                        presentDays = presentDays,
-                        paidLeaveDays = paidLeaveDays,
-                        lossOfPayDays = lossOfPayDays
+                        presentDays = presentInfo,
+                        paidLeaveDays = paidLeaveInfo,
+                        lossOfPayDays = lossOfPayInfo,
+                        workingDays = workingInfo
                     },
                     monthlyRegister = monthlyRegister,
-                    dailyAttendance = dailyAttendance
+                    dailyAttendance = dailyAttendance,
+                    weeklyOffDays = weeklyOffDays,
+                    weeklyOffError = weeklyOffError
                 });
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError(
-                    "Monthly attendance retrieval failed for EmpID {0}: {1}", employeeId, ex);
+                    "Monthly attendance retrieval failed for EmpID {0}, Month {1:yyyy-MM}: {2}",
+                    employeeId, month, ex);
                 return InternalServerError();
             }
         }
 
-
-        // Read-only daily attendance details. This endpoint never updates attendance.
+        /// <summary>
+        /// Read-only daily attendance and shift-clock details for one employee/date.
+        /// </summary>
         [HttpGet]
         [Route("{employeeId:int}/day")]
-        public IHttpActionResult GetDailyHistory(int employeeId, DateTime? date = null)
+        public IHttpActionResult GetDailyAttendance(int employeeId, DateTime date)
         {
             if (employeeId <= 0)
                 return BadRequest("A valid employee identity is required.");
-            if (!date.HasValue)
-                return BadRequest("An attendance date is required.");
+
             if (!IsTrustedWebStaffSyncRequest())
                 return UnauthorizedResponse();
 
             try
             {
-                DateTime selectedDate = date.Value.Date;
+                DateTime attendanceDate = date.Date;
                 var dal = new clsAttendanceMas();
 
-                // Read the recorded clock values directly from the attendance row.
-                // Shift metadata is supplementary and must not hide saved timings.
-                var clock = dal.GetEmployeeDailyAttendanceClockInfo(employeeId, selectedDate);
-                var attendance = dal.GetEmployeeSpecificDailyAttendanceInfo(employeeId, selectedDate);
-                var leaveInformation = dal.IsEmployeeOnLeave(employeeId, selectedDate);
+                EmployeeAttendanceInfo attendance =
+                    dal.GetEmployeeSpecificDailyAttendanceInfo(employeeId, attendanceDate);
 
-                bool recordFound =
-                    (attendance != null && attendance.AttID > 0) ||
-                    (clock != null && clock.AttID > 0);
+                EmployeeAttendanceClockInfo clock =
+                    dal.GetEmployeeDailyAttendanceClockInfo(employeeId, attendanceDate);
+
+                IsEmployeeOnLeave leaveInfo =
+                    dal.IsEmployeeOnLeave(employeeId, attendanceDate);
+
+                bool recordFound = attendance != null && attendance.AttID > 0;
+
+                var leaveInformation = leaveInfo == null
+                    ? new List<IsEmployeeOnLeave>()
+                    : new List<IsEmployeeOnLeave> { leaveInfo };
 
                 return Ok(new
                 {
                     success = true,
                     employeeId = employeeId,
-                    attendanceDate = selectedDate,
+                    attendanceDate = attendanceDate,
                     recordFound = recordFound,
                     attendance = attendance,
                     clock = clock,
@@ -345,8 +354,8 @@ namespace IntegrationService.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError(
-                    "Daily attendance retrieval failed for EmpID {0}, Date {1}: {2}",
-                    employeeId, date.Value, ex);
+                    "Daily attendance retrieval failed for EmpID {0}, Date {1:dd-MMM-yyyy}: {2}",
+                    employeeId, date, ex);
                 return InternalServerError();
             }
         }
