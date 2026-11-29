@@ -38,30 +38,50 @@ namespace IntegrationService.Controllers
                 var history = leaveTR.getEmployeeLeaveTRList(employeeId)
                     ?? new System.Collections.Generic.List<ModelStaffSync.EmployeeLeaveTRList>();
 
-                var entitlementRows = (entitlements ?? new System.Collections.Generic.List<ModelStaffSync.LeaveEntitlementInfo>())
-                    .Select(x => new
-                    {
-                        leaveType = x.LeaveTypeTitle,
-                        totalLeaves = x.TotalLeaves,
-                        usedLeaves = x.UsedLeaves,
-                        balanceLeaves = x.BalanceLeaves
-                    }).ToList();
-
-                decimal totalAllotted = entitlementRows.Sum(x => Convert.ToDecimal(x.totalLeaves));
-
-                // Use approved, non-cancelled leave transactions as the source of truth
-                // for utilisation. This matches the Monthly Leave Statistics chart and
-                // the desktop Leave History status rules.
-                decimal totalUsed = history
+                // Calculate leave utilisation from approved, non-cancelled transactions,
+                // grouped by leave type. Do not use the entitlement table's UsedLeaves
+                // or BalanceLeaves values here because they can be stale/inconsistent
+                // with the actual approved transaction history.
+                var approvedUsageByLeaveType = history
                     .Where(x =>
                         !x.Canceled &&
                         GetDesktopStatus(
                             x.LeaveApprovalComments,
                             x.LeaveRejectionComments,
                             x.Canceled).StartsWith("Approved", StringComparison.Ordinal))
-                    .Sum(x => Convert.ToDecimal(x.LeaveDuration));
+                    .GroupBy(
+                        x => (x.LeaveTypeTitle ?? string.Empty).Trim(),
+                        StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Sum(x => Convert.ToDecimal(x.LeaveDuration)),
+                        StringComparer.OrdinalIgnoreCase);
 
-                // Keep the entitlement DAL's balance calculation unchanged.
+                var entitlementRows = (entitlements ?? new System.Collections.Generic.List<ModelStaffSync.LeaveEntitlementInfo>())
+                    .Select(x =>
+                    {
+                        string leaveType = (x.LeaveTypeTitle ?? string.Empty).Trim();
+                        decimal allotted = Convert.ToDecimal(x.TotalLeaves);
+                        decimal used = 0m;
+
+                        if (!string.IsNullOrWhiteSpace(leaveType))
+                            approvedUsageByLeaveType.TryGetValue(leaveType, out used);
+
+                        // Prevent a negative balance if historical transactions exceed
+                        // the current entitlement allocation.
+                        decimal balance = Math.Max(0m, allotted - used);
+
+                        return new
+                        {
+                            leaveType = x.LeaveTypeTitle,
+                            totalLeaves = allotted,
+                            usedLeaves = used,
+                            balanceLeaves = balance
+                        };
+                    }).ToList();
+
+                decimal totalAllotted = entitlementRows.Sum(x => Convert.ToDecimal(x.totalLeaves));
+                decimal totalUsed = entitlementRows.Sum(x => Convert.ToDecimal(x.usedLeaves));
                 decimal totalBalance = entitlementRows.Sum(x => Convert.ToDecimal(x.balanceLeaves));
 
                 var historyRows = history.Select(x => new
@@ -121,18 +141,25 @@ namespace IntegrationService.Controllers
             approvalComments = approvalComments ?? string.Empty;
             rejectionComments = rejectionComments ?? string.Empty;
 
-            // This follows frmCurrentUserLeaveMaster.RefreshLeavesHistoryList.
+            // Cancellation takes precedence over the approval/rejection comments.
+            if (canceled)
+                return "Cancelled";
+
+            // Keep the same decision order as the desktop Leave History,
+            // but expose concise, consistent status labels to WebStaffSync.
             if (approvalComments == "Not yet Approved" ||
                 approvalComments == "Not yet Rejected")
                 return "Pending";
 
-            if (approvalComments.StartsWith("Approved", StringComparison.Ordinal))
-                return approvalComments;
+            if (approvalComments.StartsWith("Approved", StringComparison.OrdinalIgnoreCase))
+                return "Approved";
 
-            if (rejectionComments.StartsWith("Rejected", StringComparison.Ordinal))
-                return rejectionComments;
+            if (rejectionComments.StartsWith("Rejected", StringComparison.OrdinalIgnoreCase))
+                return "Rejected";
 
-            return string.Empty;
+            // A transaction without a completed approval/rejection decision
+            // remains pending in the employee-facing register.
+            return "Pending";
         }
 
         private bool IsTrustedWebStaffSyncRequest()

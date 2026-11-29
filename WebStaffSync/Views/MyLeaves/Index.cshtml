@@ -383,7 +383,8 @@
                     Date: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
                     LeaveTitle: item.LeaveType || "",
                     LeaveMode: item.LeaveMode || "",
-                    Duration: durationPerDate
+                    Duration: durationPerDate,
+                    Status: item.Status || (item.Canceled ? "Cancelled" : "Pending")
                 });
             }
         });
@@ -444,12 +445,13 @@
             {
                 payload: {
                     data: selectedMonthFilter(),
-                    columns: ["Date", "LeaveTitle", "LeaveMode", "Duration"],
+                    columns: ["Date", "LeaveTitle", "LeaveMode", "Duration", "Status"],
                     columnMetadata: [
-                        { field:"Date", sourceName:"Date", title:"Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                        { field:"LeaveTitle", sourceName:"LeaveTitle", title:"Leave Title", width:240, dataType:"string", alignment:"left", order:1 },
-                        { field:"LeaveMode", sourceName:"LeaveMode", title:"Leave Mode", width:170, dataType:"string", alignment:"left", order:2 },
-                        { field:"Duration", sourceName:"Duration", title:"Duration", width:130, dataType:"number", format:"0.00", alignment:"right", order:3 }
+                        { field:"Date", sourceName:"Date", title:"Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                        { field:"LeaveTitle", sourceName:"LeaveTitle", title:"Leave Title", width:220, dataType:"string", alignment:"left", order:1 },
+                        { field:"LeaveMode", sourceName:"LeaveMode", title:"Leave Mode", width:160, dataType:"string", alignment:"left", order:2 },
+                        { field:"Duration", sourceName:"Duration", title:"Duration", width:110, dataType:"number", format:"0.00", alignment:"right", order:3 },
+                        { field:"Status", sourceName:"Status", title:"Status", width:140, dataType:"string", alignment:"left", order:4 }
                     ]
                 },
                 gridOptions: {
