@@ -41,6 +41,88 @@
         </div>
     </div>
 
+    @{
+        var yearlyHolidays = ViewBag.YearlyHolidays as System.Collections.Generic.IEnumerable<WebStaffSync.Models.PublicHolidayRowViewModel>
+            ?? System.Linq.Enumerable.Empty<WebStaffSync.Models.PublicHolidayRowViewModel>();
+        var holidayYear = ViewBag.HolidayYear is int selectedHolidayYear
+            ? selectedHolidayYear : DateTime.Today.Year;
+        var holidayGridRows = (int)Math.Ceiling(yearlyHolidays.Count() / 2.0);
+
+        string GetHolidayIcon(string holidayTitle, bool isFestival)
+        {
+            var title = (holidayTitle ?? string.Empty).ToLowerInvariant();
+
+            if (title.Contains("sankranti") || title.Contains("pongal")) return "🪁";
+            if (title.Contains("republic")) return "🇮🇳";
+            if (title.Contains("independence")) return "🇮🇳";
+            if (title.Contains("ugadi") || title.Contains("gudi padwa")) return "🌿";
+            if (title.Contains("bakrid") || title.Contains("eid")) return "🌙";
+            if (title.Contains("ganesh")) return "🐘";
+            if (title.Contains("labour") || title.Contains("labor")) return "⚒️";
+            if (title.Contains("vijayadashami") || title.Contains("dussehra")) return "🏹";
+            if (title.Contains("rajyotsava")) return "🚩";
+            if (title.Contains("deepavali") || title.Contains("diwali")) return "🪔";
+            if (title.Contains("christmas")) return "🎄";
+            if (title.Contains("holi")) return "🎨";
+            if (title.Contains("good friday")) return "✝️";
+            if (title.Contains("buddha")) return "☸️";
+            if (title.Contains("muharram")) return "🌙";
+            return isFestival ? "🎉" : "📅";
+        }
+    }
+
+    <section class="leave-panel yearly-holiday-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h5>Yearly Holiday <span class="holiday-count-badge">@yearlyHolidays.Count()</span></h5>
+                <div class="panel-subtitle">Public holidays for @holidayYear</div>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(ViewBag.HolidayError as string))
+        {
+            <div class="alert alert-warning m-3">@ViewBag.HolidayError</div>
+        }
+        else if (!yearlyHolidays.Any())
+        {
+            <div class="yearly-holiday-empty">No holidays are configured for @holidayYear.</div>
+        }
+        else
+        {
+            <div class="yearly-holiday-list" style="grid-template-rows:repeat(@holidayGridRows, auto);">
+                @foreach (var holiday in yearlyHolidays.OrderBy(x => x.HolidayDate))
+                {
+                    var daysToGo = (holiday.HolidayDate.Date - DateTime.Today).Days;
+                    var passed = daysToGo < 0;
+                    <article class="yearly-holiday-card">
+                        <div class="yearly-holiday-icon @(holiday.IsFestival ? "festival" : "regular")"
+                             aria-hidden="true" title="@holiday.HolidayTitle">
+                            <span class="yearly-holiday-emoji">@GetHolidayIcon(holiday.HolidayTitle, holiday.IsFestival)</span>
+                        </div>
+                        <div class="yearly-holiday-details">
+                            <div class="yearly-holiday-title">@holiday.HolidayTitle</div>
+                            <div class="yearly-holiday-meta">
+                                (@holiday.HolidayDate.ToString("dd-MMM-yyyy")) &nbsp;|&nbsp;
+                                @holiday.DayName &nbsp;|&nbsp;
+                                @if (passed)
+                                {
+                                    <span class="holiday-passed">Passed</span>
+                                }
+                                else if (daysToGo == 0)
+                                {
+                                    <span class="holiday-upcoming">Today</span>
+                                }
+                                else
+                                {
+                                    <span class="holiday-upcoming">@daysToGo @(daysToGo == 1 ? "day" : "days") to go</span>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
     <section class="leave-panel upcoming-timeline-panel mb-4">
         <div class="panel-heading">
             <div>
@@ -205,6 +287,52 @@
     padding:18px; text-align:center; color:#7b8794; font-size:.9rem;
 }
 
+.my-leaves-page .yearly-holiday-panel .panel-heading { padding:14px 18px; }
+.my-leaves-page .holiday-count-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:25px; height:25px; margin-left:5px; padding:0 7px;
+    border-radius:50px; background:#286b99; color:#fff;
+    font-size:.78rem; font-weight:700; vertical-align:middle;
+}
+.my-leaves-page .yearly-holiday-list {
+    display:grid; grid-auto-flow:column;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px 12px; padding:12px 16px 16px;
+    max-height:440px; overflow-y:auto;
+}
+.my-leaves-page .yearly-holiday-card {
+    display:flex; align-items:center; gap:10px; min-width:0;
+    min-height:58px; padding:9px 12px; background:#fff;
+    border:1px solid #dce7f1; border-left:4px solid #4b9ac0;
+    border-radius:9px; box-shadow:0 2px 5px rgba(30,55,80,.035);
+}
+.my-leaves-page .yearly-holiday-card:nth-child(4n+2) { border-left-color:#55a6bb; }
+.my-leaves-page .yearly-holiday-card:nth-child(4n+3) { border-left-color:#71a77a; }
+.my-leaves-page .yearly-holiday-card:nth-child(4n+4) { border-left-color:#d3a64c; }
+.my-leaves-page .yearly-holiday-icon {
+    width:36px; height:36px; flex:0 0 36px; display:flex;
+    align-items:center; justify-content:center; border-radius:50%;
+    color:#d28b2f; background:#fff2d9;
+}
+.my-leaves-page .yearly-holiday-emoji {
+    display:block; font-size:20px; line-height:1;
+    font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif;
+}
+.my-leaves-page .yearly-holiday-icon.festival { color:#c96d3e; background:#fff0e8; }
+.my-leaves-page .yearly-holiday-icon.regular { color:#4387b9; background:#edf5fc; }
+.my-leaves-page .yearly-holiday-details { min-width:0; }
+.my-leaves-page .yearly-holiday-title {
+    color:#315d87; font-size:.86rem; font-weight:650;
+    overflow-wrap:anywhere;
+}
+.my-leaves-page .yearly-holiday-meta {
+    color:#718195; font-size:.72rem; margin-top:3px;
+}
+.my-leaves-page .holiday-passed { color:#a0a8b1; }
+.my-leaves-page .holiday-upcoming { color:#2e9b70; font-weight:650; }
+.my-leaves-page .yearly-holiday-empty {
+    padding:24px; text-align:center; color:#8795a4; font-size:.88rem;
+}
 .my-leaves-page .timeline-count-badge {
     display:inline-flex; align-items:center; justify-content:center;
     min-width:25px; height:25px; margin-left:5px; padding:0 7px;
@@ -243,6 +371,11 @@
     .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
     .my-leaves-page .leave-month-filter { width:100%; }
     .my-leaves-page .timeline-toolbar { width:100%; justify-content:flex-end; }
+    .my-leaves-page .yearly-holiday-list {
+        grid-auto-flow:row; grid-template-columns:1fr;
+        grid-template-rows:none !important; padding:10px;
+    }
+    .my-leaves-page .yearly-holiday-panel .panel-heading { align-items:center; }
     .my-leaves-page #pendingLeaveTimeline,
     .my-leaves-page #approvedLeaveTimeline { height:220px; }
     .my-leaves-page #myLeaveStatisticsChart { height:300px; }

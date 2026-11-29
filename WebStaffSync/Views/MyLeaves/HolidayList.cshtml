@@ -1,0 +1,92 @@
+@model IReadOnlyList<WebStaffSync.Models.PublicHolidayRowViewModel>
+@{
+    ViewData["Title"] = "Yearly Holiday List";
+    int holidayYear = ViewBag.HolidayYear is int selectedYear ? selectedYear : DateTime.Today.Year;
+}
+<div class="container-fluid holiday-list-page">
+    <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
+        <div>
+            <h2 class="mb-1">Yearly Holiday List</h2>
+            <div class="text-muted">Complete public holiday calendar for @holidayYear</div>
+        </div>
+        <a class="btn btn-outline-primary btn-sm"
+           asp-controller="MyLeaves" asp-action="Index" asp-route-client="@ViewBag.ClientSlug">
+            <i class="fas fa-arrow-left mr-1"></i> Back to My Leaves
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(ViewBag.HolidayError as string))
+    {
+        <div class="alert alert-warning">@ViewBag.HolidayError</div>
+    }
+
+    <section class="holiday-list-panel">
+        <div class="holiday-list-toolbar">
+            <div class="font-weight-semibold">@(Model?.Count ?? 0) Holidays</div>
+            <form method="get" asp-controller="MyLeaves" asp-action="HolidayList" class="holiday-year-form">
+                <input type="hidden" name="client" value="@ViewBag.ClientSlug" />
+                <label for="holidayYear">Year</label>
+                <input id="holidayYear" name="year" type="number" min="2000" max="2100"
+                       value="@holidayYear" class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-primary btn-sm">View</button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:70px;">#</th>
+                        <th>Holiday</th>
+                        <th style="width:170px;">Date</th>
+                        <th style="width:150px;">Day</th>
+                        <th style="width:180px;">Holiday Type</th>
+                        <th style="width:120px;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model != null && Model.Count > 0)
+                {
+                    var index = 1;
+                    foreach (var holiday in Model.OrderBy(x => x.HolidayDate))
+                    {
+                        var passed = holiday.HolidayDate.Date < DateTime.Today;
+                        <tr>
+                            <td>@index</td>
+                            <td class="font-weight-semibold">@holiday.HolidayTitle</td>
+                            <td>@holiday.HolidayDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@holiday.DayName</td>
+                            <td>@(string.IsNullOrWhiteSpace(holiday.HolidayType) ? (holiday.IsFestival ? "Festival" : "Public Holiday") : holiday.HolidayType)</td>
+                            <td><span class="holiday-status @(passed ? "passed" : "upcoming")">@(passed ? "Passed" : "Upcoming")</span></td>
+                        </tr>
+                        index++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No holidays found for @holidayYear.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<style>
+.holiday-list-page { padding:1.25rem; }
+.holiday-list-page h2 { color:#315d87; font-size:1.45rem; font-weight:650; }
+.holiday-list-panel { background:#fff; border:1px solid #e7edf4; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(30,55,80,.04); }
+.holiday-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #edf0f4; color:#315d87; }
+.holiday-year-form { display:flex; align-items:center; gap:8px; }
+.holiday-year-form label { margin:0; color:#61758a; font-size:.82rem; }
+.holiday-year-form input { width:100px; }
+.holiday-list-page thead th { background:#f4f8fc; color:#52677b; font-weight:650; border-top:0; }
+.holiday-list-page tbody td { color:#425a70; vertical-align:middle; }
+.holiday-status { display:inline-block; padding:4px 9px; border-radius:14px; font-size:.74rem; font-weight:650; }
+.holiday-status.passed { background:#f0f2f4; color:#7d8994; }
+.holiday-status.upcoming { background:#e8f6ef; color:#27865d; }
+@@media(max-width:575.98px) {
+    .holiday-list-page { padding:.75rem; }
+    .holiday-list-toolbar { align-items:flex-start; flex-direction:column; }
+}
+</style>

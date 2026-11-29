@@ -48,6 +48,9 @@ namespace WebStaffSync.Controllers
                 return Forbid();
 
             var model = new MyLeavesViewModel();
+            ViewBag.HolidayYear = DateTime.Today.Year;
+            ViewBag.YearlyHolidays = new System.Collections.Generic.List<PublicHolidayRowViewModel>();
+
             try
             {
                 using var response = await SendLeavesRequest(employeeId);
@@ -97,7 +100,6 @@ namespace WebStaffSync.Controllers
                             LeaveFrom = ReadDate(item, "leaveFrom"),
                             LeaveTo = ReadDate(item, "leaveTo"),
                             LeaveDuration = ReadDecimal(item, "leaveDuration"),
-                            LeaveMode = ReadString(item, "leaveMode"),
                             Comments = ReadString(item, "comments"),
                             Status = ReadString(item, "status"),
                             Canceled = ReadBool(item, "canceled")
@@ -111,7 +113,67 @@ namespace WebStaffSync.Controllers
                 model.ErrorMessage = "Unable to load leave information at this time.";
             }
 
+            // Holidays are loaded separately. A holiday-service failure must not
+            // prevent the employee from viewing their leave balances and history.
+            try
+            {
+                ViewBag.YearlyHolidays = await LoadPublicHolidaysAsync(DateTime.Today.Year);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Unable to load public holidays for year {Year}.", DateTime.Today.Year);
+                ViewBag.HolidayError = "Yearly holiday information is temporarily unavailable.";
+            }
+
             return View(model);
+        }
+
+        private async Task<System.Collections.Generic.List<PublicHolidayRowViewModel>> LoadPublicHolidaysAsync(int year)
+        {
+            using var response = await SendPublicHolidayRequest(year);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException($"Public holiday API returned HTTP {(int)response.StatusCode}.");
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = document.RootElement;
+            var result = new System.Collections.Generic.List<PublicHolidayRowViewModel>();
+
+            if (root.TryGetProperty("holidays", out var holidays) &&
+                holidays.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in holidays.EnumerateArray())
+                {
+                    var dateText = ReadString(item, "holidayDate");
+                    DateTime.TryParse(dateText, CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeLocal, out var holidayDate);
+
+                    result.Add(new PublicHolidayRowViewModel
+                    {
+                        HolidayTitle = ReadString(item, "holidayTitle"),
+                        HolidayDate = holidayDate,
+                        DayName = ReadString(item, "dayName"),
+                        HolidayType = ReadString(item, "holidayType"),
+                        IsFestival = ReadBool(item, "isFestival")
+                    });
+                }
+            }
+
+            return result
+                .Where(x => x.HolidayDate != DateTime.MinValue)
+                .OrderBy(x => x.HolidayDate)
+                .ToList();
+        }
+
+        private async Task<HttpResponseMessage> SendPublicHolidayRequest(int year)
+        {
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                throw new InvalidOperationException("IntegrationService:ProfileApiKey is not configured.");
+
+            var http = _httpClientFactory.CreateClient("IntegrationService");
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/public-holidays/{year}");
+            request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+            return await http.SendAsync(request);
         }
 
         private async Task<HttpResponseMessage> SendLeavesRequest(int employeeId)
