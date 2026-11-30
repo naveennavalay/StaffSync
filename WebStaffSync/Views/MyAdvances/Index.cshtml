@@ -617,6 +617,8 @@
                                 "UpcomingInstallments",
                                 "TotalRepaid",
                                 "OutstandingBalance",
+                                "RecoveredPercentage",
+                                "ToBeRecoveredPercentage",
                                 "LastPaidDate",
                                 "NextDueDate",
                                 "Status"
@@ -634,9 +636,11 @@
                                 { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:95, dataType:"number", alignment:"center", order:9 },
                                 { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Total Repaid", width:130, dataType:"number", format:"n2", alignment:"right", order:10 },
                                 { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding", width:135, dataType:"number", format:"n2", alignment:"right", order:11 },
-                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:12 },
-                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:13 },
-                                { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:14 }
+                                { field:"RecoveredPercentage", sourceName:"RecoveredPercentage", title:"% Recovered", width:115, dataType:"number", format:"n2", alignment:"right", order:12 },
+                                { field:"ToBeRecoveredPercentage", sourceName:"ToBeRecoveredPercentage", title:"% To Be Recovered", width:145, dataType:"number", format:"n2", alignment:"right", order:13 },
+                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:14 },
+                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:15 },
+                                { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:16 }
                             ]
                         },
                         gridOptions: {
@@ -1199,6 +1203,16 @@
                                 UpcomingInstallments: toNumber(getProperty(item, "upcomingInstallments", "UpcomingInstallments")),
                                 TotalRepaid: toNumber(getProperty(item, "totalRepaid", "TotalRepaid")),
                                 OutstandingBalance: toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance")),
+                                RecoveredPercentage: (function () {
+                                    var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
+                                    var totalRepaid = toNumber(getProperty(item, "totalRepaid", "TotalRepaid"));
+                                    return issueAmount > 0 ? (totalRepaid / issueAmount) * 100 : 0;
+                                })(),
+                                ToBeRecoveredPercentage: (function () {
+                                    var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
+                                    var outstanding = toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance"));
+                                    return issueAmount > 0 ? (outstanding / issueAmount) * 100 : 0;
+                                })(),
                                 LastPaidDate: getProperty(item, "lastPaidDate", "LastPaidDate"),
                                 NextDueDate: getProperty(item, "nextDueDate", "NextDueDate"),
                                 Status: getProperty(item, "status", "Status") || "Active"
