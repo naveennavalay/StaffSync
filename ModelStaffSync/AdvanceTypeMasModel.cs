@@ -173,6 +173,11 @@ namespace ModelStaffSync
 
         [DisplayName("RePay Amount")]
         public decimal RePaymentBalance { get; set; }
+        public bool RequestedToStatus { get; set; }
+        public string RequestedToComments { get; set; }
+        public bool RequestMovedToStatus { get; set; }
+        public string RequestMovedToComments { get; set; }
+        public DateTime RequestApprovalDate { get; set; }
     }
 
     public class EmployeeSpecificAdvanceStatemetns

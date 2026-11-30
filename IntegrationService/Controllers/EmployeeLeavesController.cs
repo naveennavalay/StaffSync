@@ -38,15 +38,52 @@ namespace IntegrationService.Controllers
                 var history = leaveTR.getEmployeeLeaveTRList(employeeId)
                     ?? new System.Collections.Generic.List<ModelStaffSync.EmployeeLeaveTRList>();
 
+                /*
+                 * Usage must be based on transaction approval status, not the
+                 * entitlement table's UsedLeaves value. The latter can already
+                 * include Pending requests in the desktop workflow.
+                 *
+                 * Per the requested StaffSync rule, only Approved and Rejected
+                 * non-cancelled transactions contribute to Usage Leave Count.
+                 * Pending and Cancelled transactions do not consume usage.
+                 */
+                var usageByLeaveType = history
+                    .Where(x => x != null &&
+                                !x.Canceled &&
+                                IsCountableUsageStatus(
+                                    GetDesktopStatus(
+                                        x.LeaveApprovalComments,
+                                        x.LeaveRejectionComments,
+                                        x.Canceled)))
+                    .GroupBy(
+                        x => (x.LeaveTypeTitle ?? string.Empty).Trim(),
+                        StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Sum(x => Convert.ToDecimal(x.LeaveDuration)),
+                        StringComparer.OrdinalIgnoreCase);
+
                 var entitlementRows = (entitlements ?? new System.Collections.Generic.List<ModelStaffSync.LeaveEntitlementInfo>())
-                    .Select(x => new
+                    .Select(x =>
                     {
-                        leaveTypeId = x.LeaveTypeID,
-                        leaveType = x.LeaveTypeTitle,
-                        isPaid = leaveTR.IsLeavePaidOrNot(x.LeaveTypeID),
-                        totalLeaves = x.TotalLeaves,
-                        usedLeaves = x.UsedLeaves,
-                        balanceLeaves = x.BalanceLeaves
+                        var leaveType = (x.LeaveTypeTitle ?? string.Empty).Trim();
+                        var allotted = Convert.ToDecimal(x.TotalLeaves);
+
+                        decimal used;
+                        if (!usageByLeaveType.TryGetValue(leaveType, out used))
+                            used = 0m;
+
+                        // Recalculate balance from approved/rejected usage so
+                        // Pending applications do not reduce the displayed balance.
+                        var balance = Math.Max(0m, allotted - used);
+
+                        return new
+                        {
+                            leaveType = x.LeaveTypeTitle,
+                            totalLeaves = allotted,
+                            usedLeaves = used,
+                            balanceLeaves = balance
+                        };
                     }).ToList();
 
                 decimal totalAllotted = entitlementRows.Sum(x => Convert.ToDecimal(x.totalLeaves));
@@ -59,6 +96,7 @@ namespace IntegrationService.Controllers
                     leaveType = x.LeaveTypeTitle,
                     leaveFrom = x.ActualLeaveDateFrom,
                     leaveTo = x.ActualLeaveDateTo,
+                    leaveMode = x.LeaveMode,
                     leaveDuration = x.LeaveDuration,
                     comments = x.LeaveComments,
                     status = GetDesktopStatus(x.LeaveApprovalComments, x.LeaveRejectionComments, x.Canceled),
@@ -72,7 +110,7 @@ namespace IntegrationService.Controllers
                     success = true,
                     employeeId = employeeId,
                     leaveMasId = leaveMasId,
-                    availableLeave = leaveTR.getBalanceLeave(employeeId),
+                    availableLeave = totalBalance,
                     summary = new
                     {
                         totalAllotted = totalAllotted,
@@ -91,131 +129,22 @@ namespace IntegrationService.Controllers
             }
         }
 
-        [HttpPost]
-        [Route("{employeeId:int}/request")]
-        public IHttpActionResult RequestLeave(int employeeId, LeaveRequestDto input)
+        private static bool IsCountableUsageStatus(string status)
         {
-            if (employeeId <= 0 || input == null || input.LeaveTypeId <= 0)
-                return BadRequest("Please provide valid leave details.");
-            if (!IsTrustedWebStaffSyncRequest())
-                return Unauthorized();
+            if (string.IsNullOrWhiteSpace(status))
+                return false;
 
-            DateTime fromDate, toDate;
-            if (!DateTime.TryParseExact(input.LeaveFrom, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out fromDate) ||
-                !DateTime.TryParseExact(input.LeaveTo, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out toDate) || toDate.Date < fromDate.Date)
-                return BadRequest("Enter valid From and To dates.");
-
-            var mode = (input.LeaveMode ?? string.Empty).Trim();
-            if (mode != "Full Day" && mode != "First Half" && mode != "Second Half")
-                return BadRequest("Select a valid leave duration.");
-            if (!input.AllowBackDated && fromDate.Date < DateTime.Today)
-                return Content(HttpStatusCode.BadRequest, new { success = false, message = "Past leave dates require Allow Back Dated." });
-
-            try
-            {
-                var leaveDal = new clsLeaveTRList();
-                int leaveMasId = leaveDal.getMaxLeaveMasID(employeeId);
-                if (leaveMasId <= 0)
-                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Leave entitlement is not configured for this employee." });
-
-                var entitlementDal = new clsEmpLeaveEntitlementInfo();
-                var entitlements = entitlementDal.getEmployeeLeaveEntitilementList(employeeId, leaveMasId);
-                var entitlement = entitlements == null ? null : entitlements.FirstOrDefault(x => x.LeaveTypeID == input.LeaveTypeId);
-                if (entitlement == null)
-                    return Content(HttpStatusCode.BadRequest, new { success = false, message = "The selected leave type is not assigned to this employee." });
-
-                bool isPaid = leaveDal.IsLeavePaidOrNot(input.LeaveTypeId);
-                decimal calendarDays = Convert.ToDecimal((toDate.Date - fromDate.Date).TotalDays + 1);
-                decimal requestedDays = mode == "Full Day" ? calendarDays : calendarDays / 2m;
-                decimal currentBalance = leaveDal.getSpecificLeaveTypeBalance(leaveMasId, input.LeaveTypeId);
-                if (isPaid && requestedDays > currentBalance)
-                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Insufficient balance for the selected leave type." });
-
-                // Match desktop duplicate detection for every requested date.
-                for (DateTime day = fromDate.Date; day <= toDate.Date; day = day.AddDays(1))
-                {
-                    if (leaveDal.AttendanceExistsForToday(employeeId, day, input.LeaveTypeId, mode))
-                        return Content(HttpStatusCode.Conflict, new { success = false, message = "A leave entry already exists for " + day.ToString("dd-MMM-yyyy") + "." });
-                }
-
-                string approval = isPaid ? "Not yet Approved" : "Approved : Approved";
-                string rejection = isPaid ? "Not yet Rejected" : "Not Rejected";
-                string note = (input.LeaveNote ?? string.Empty).Trim();
-                if (note.Length > 500) note = note.Substring(0, 500);
-                if (string.IsNullOrWhiteSpace(note)) note = "Leave Request";
-
-                int lastTransactionId = 0;
-                if (mode == "Full Day")
-                {
-                    // Desktop creates one transaction row for each full day.
-                    for (DateTime day = fromDate.Date; day <= toDate.Date; day = day.AddDays(1))
-                    {
-                        lastTransactionId = leaveDal.InsertLeaveTransaction(
-                            employeeId, input.LeaveTypeId, DateTime.Now, note, day, day, 1m,
-                            mode, DateTime.Now, approval, DateTime.Now, rejection, employeeId);
-                        if (lastTransactionId <= 0)
-                            return Content(HttpStatusCode.InternalServerError, new { success = false, message = "The leave request could not be completely saved. Please contact your administrator to verify the leave register before retrying." });
-                    }
-                }
-                else
-                {
-                    // Desktop stores a half-day range as one transaction at 0.5 per calendar day.
-                    lastTransactionId = leaveDal.InsertLeaveTransaction(
-                        employeeId, input.LeaveTypeId, DateTime.Now, note, fromDate, toDate, requestedDays,
-                        mode, DateTime.Now, approval, DateTime.Now, rejection, employeeId);
-                    if (lastTransactionId <= 0)
-                        return Content(HttpStatusCode.InternalServerError, new { success = false, message = "The leave request could not be saved." });
-                }
-
-                if (isPaid)
-                {
-                    int balanceUpdate = leaveDal.UpdateSpecificLeaveTypeBalance(
-                        leaveMasId, input.LeaveTypeId, currentBalance - requestedDays);
-                    if (balanceUpdate <= 0)
-                        return Content(HttpStatusCode.InternalServerError, new { success = false, message = "The leave transaction was saved, but the leave balance update failed. Please contact your administrator." });
-                }
-                else
-                {
-                    // Match the desktop LOP attendance annotation behavior.
-                    var attendanceDal = new clsAttendanceMas();
-                    for (DateTime day = fromDate.Date; day <= toDate.Date; day = day.AddDays(1))
-                    {
-                        var attendance = attendanceDal.GetEmployeeSpecificDailyAttendanceInfo(employeeId, day);
-                        string annotation = "Leave : " + mode + " - Loss Of Pay";
-                        if (attendance == null || attendance.AttStatus == null)
-                            attendanceDal.InsertDailyAttendance(employeeId, day, annotation, 0);
-                        else if (!string.IsNullOrEmpty(attendance.AttStatus))
-                            attendanceDal.UpdateDailyAttendance(employeeId, day, attendance.AttStatus + ", " + annotation, 0);
-                    }
-                }
-
-                return Ok(new { success = true, message = isPaid
-                    ? "Leave request submitted successfully and is pending approval."
-                    : "Loss Of Pay leave recorded and approved as per the desktop leave workflow." });
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("Leave request save failed for EmpID {0}: {1}", employeeId, ex);
-                return InternalServerError();
-            }
-        }
-
-        public sealed class LeaveRequestDto
-        {
-            public int LeaveTypeId { get; set; }
-            public string LeaveFrom { get; set; }
-            public string LeaveTo { get; set; }
-            public string LeaveMode { get; set; }
-            public string LeaveNote { get; set; }
-            public bool AllowBackDated { get; set; }
+            return status.StartsWith("Approved", StringComparison.OrdinalIgnoreCase) ||
+                   status.StartsWith("Rejected", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetDesktopStatus(string approvalComments, string rejectionComments, bool canceled)
         {
             approvalComments = approvalComments ?? string.Empty;
             rejectionComments = rejectionComments ?? string.Empty;
+
+            if (canceled)
+                return "Cancelled";
 
             // This follows frmCurrentUserLeaveMaster.RefreshLeavesHistoryList.
             if (approvalComments == "Not yet Approved" ||

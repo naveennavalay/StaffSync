@@ -101,6 +101,7 @@ namespace WebStaffSync.Controllers
                             LeaveType = ReadString(item, "leaveType"),
                             LeaveFrom = ReadDate(item, "leaveFrom"),
                             LeaveTo = ReadDate(item, "leaveTo"),
+                            LeaveMode = ReadString(item, "leaveMode"),
                             LeaveDuration = ReadDecimal(item, "leaveDuration"),
                             Comments = ReadString(item, "comments"),
                             Status = ReadString(item, "status"),

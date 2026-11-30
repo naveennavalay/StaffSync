@@ -1,267 +1,1151 @@
 @{
     ViewData["Title"] = "My Advances";
     ViewData["PageTitle"] = "My Advances";
-    ViewData["PageDescription"] = "View your salary advance details, outstanding balances and repayment history.";
+    ViewData["PageDescription"] = "View your advance requests, approvals, outstanding installments and repayment history.";
 }
 
-<style>
-    .advances-page {
-        color: #183153;
-    }
+<div class="container-fluid my-advances-page">
+    <div id="advanceDashboardStatus" class="alert alert-info py-2 mb-3" role="status" aria-live="polite" hidden></div>
 
-    .advances-page .page-eyebrow {
-        color: #3978ef;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        margin-bottom: 7px;
-    }
-
-    .advances-page .page-title {
-        color: #183153;
-        font-size: 27px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .advances-page .page-description {
-        color: #8292aa;
-        font-size: 13px;
-        margin: 0;
-    }
-
-    .advances-page .page-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 13px;
-        border: 1px solid #d9eee6;
-        border-radius: 9px;
-        background: #f3fbf7;
-        color: #218b6d;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .advances-page .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #27ad85;
-    }
-
-    .advances-page .summary-card,
-    .advances-page .content-panel {
-        height: 100%;
-        background: #fff;
-        border: 1px solid #e4eaf3;
-        border-radius: 12px;
-        box-shadow: 0 5px 18px rgba(26, 52, 89, .035);
-    }
-
-    .advances-page .summary-card {
-        padding: 18px 20px;
-    }
-
-    .advances-page .summary-label {
-        color: #8292aa;
-        font-size: 11px;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
-
-    .advances-page .summary-value {
-        color: #24466f;
-        font-size: 25px;
-        font-weight: 700;
-        line-height: 1.1;
-    }
-
-    .advances-page .summary-note {
-        color: #9aa8ba;
-        font-size: 10px;
-        margin-top: 7px;
-    }
-
-    .advances-page .summary-icon {
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 11px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 18px;
-    }
-
-    .advances-page .panel-heading {
-        color: #24466f;
-        font-size: 15px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .advances-page .panel-subtitle {
-        color: #8a9ab1;
-        font-size: 11px;
-        margin: 0;
-    }
-
-    .advances-page .data-placeholder {
-        min-height: 205px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 26px;
-    }
-
-    .advances-page .placeholder-icon {
-        width: 56px;
-        height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 15px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 24px;
-        margin-bottom: 14px;
-    }
-
-    .advances-page .placeholder-title {
-        color: #24466f;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 6px;
-    }
-
-    .advances-page .placeholder-text {
-        color: #8797ad;
-        font-size: 12px;
-        max-width: 480px;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    @@media (max-width: 767px) {
-        .advances-page .page-heading {
-            align-items: flex-start !important;
-            flex-direction: column;
-            gap: 14px;
-        }
-    }
-</style>
-
-<div class="advances-page">
-    <div class="d-flex justify-content-between align-items-center page-heading mb-4">
-        <div>
-            <div class="page-eyebrow">Employee Self-Service</div>
-            <h1 class="page-title">My Advances</h1>
-            <p class="page-description">
-                View your salary advance details, outstanding balances and repayment history.
-            </p>
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap my-advances-title-row">
+        <div class="d-flex align-items-center">
+            <div class="advance-heading-icon"><i class="fas fa-hand-holding-usd"></i></div>
+            <div>
+                <h2 class="mb-1">My Advances</h2>
+                <div class="text-muted">Your advance requests, approvals, outstanding installments and repayment history</div>
+            </div>
         </div>
-
-        <div class="page-status">
-            <span class="status-dot"></span>
+        <div class="advance-page-status">
+            <span class="advance-status-dot"></span>
             Advance overview
         </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Total Advances</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Total advance amount received</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">₹</div>
-                </div>
-            </div>
+    @* Summary cards intentionally use the same four-column CSS grid pattern as My Leaves. *@
+    <div class="advance-summary-grid mb-4">
+        <div class="advance-summary-card advance-card-requested">
+            <div class="summary-label">Total Requested</div>
+            <div class="summary-value" id="totalRequestedValue">—</div>
+            <div class="summary-note">Total amount requested</div>
         </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Outstanding Balance</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Amount remaining to be repaid</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">◷</div>
-                </div>
-            </div>
+        <div class="advance-summary-card advance-card-approved">
+            <div class="summary-label">Total Approved</div>
+            <div class="summary-value" id="totalApprovedValue">—</div>
+            <div class="summary-note">Total approved advance amount</div>
         </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Amount Repaid</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Total repayments recorded</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">✓</div>
-                </div>
-            </div>
+        <div class="advance-summary-card advance-card-repaid">
+            <div class="summary-label">Total Repaid</div>
+            <div class="summary-value" id="totalRepaidValue">—</div>
+            <div class="summary-note">Total repayments recorded</div>
         </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Active Advances</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Advances with pending balance</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">▤</div>
-                </div>
-            </div>
+        <div class="advance-summary-card advance-card-outstanding">
+            <div class="summary-label">Total Outstanding</div>
+            <div class="summary-value" id="totalOutstandingValue">—</div>
+            <div class="summary-note">Remaining amount to be repaid</div>
         </div>
     </div>
 
-    <section class="content-panel mb-4">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Advance Details</h2>
-            <p class="panel-subtitle">
-                Your advance records and current repayment position.
-            </p>
+    <section class="advances-panel mb-4" id="advanceTypeSummaryPanel">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-chart-bar mr-2"></i>Advance Type Summary</h5>
+                <div class="panel-subtitle">Requested, approved, repaid and outstanding amounts by advance type</div>
+            </div>
         </div>
-
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▤</div>
-            <div class="placeholder-title">Your advance details will appear here</div>
-            <p class="placeholder-text">
-                The advance grid will display the advance date, reference, amount,
-                repayment details, outstanding balance and current status using
-                your employee-specific advance records.
-            </p>
+        <div class="advance-chart-host">
+            <div id="advanceTypeSummaryChart" class="advance-chart"></div>
+            <div id="advanceTypeSummaryMessage" class="advance-chart-message" hidden>
+                Advance type summary will appear here when advance data is available.
+            </div>
         </div>
     </section>
 
-    <section class="content-panel">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Repayment History</h2>
-            <p class="panel-subtitle">
-                Review repayments recorded against your advances.
-            </p>
+    <section class="advances-panel mb-4" id="monthlyAdvanceInformationPanel">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-chart-column mr-2"></i>Monthly Advance Information</h5>
+                <div class="panel-subtitle">Month-wise comparison of requested, approved, repaid and outstanding amounts</div>
+            </div>
         </div>
+        <div class="advance-chart-host">
+            <div id="monthlyAdvanceInformationChart" class="advance-chart"></div>
+            <div id="monthlyAdvanceInformationMessage" class="advance-chart-message" hidden>
+                Monthly advance information will appear here when advance data is available.
+            </div>
+        </div>
+    </section>
 
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▦</div>
-            <div class="placeholder-title">Repayment history will appear here</div>
-            <p class="placeholder-text">
-                Repayment entries will be displayed with the repayment date,
-                advance reference, amount paid and remaining balance once connected
-                to the existing StaffSync advance and payroll data.
-            </p>
+    <section class="advances-panel mb-4" id="dueAdvanceInformationPanel">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-calendar-exclamation mr-2"></i>Due Advance Information</h5>
+                <div class="panel-subtitle">Installments that are due and have not yet been paid</div>
+            </div>
+        </div>
+        <div class="grid-host">
+            <div class="table-responsive due-installments-table-wrap">
+                <table class="table table-sm table-hover mb-0 due-installments-table">
+                    <thead>
+                        <tr>
+                            <th>Due Date</th>
+                            <th>Advance Type</th>
+                            <th>Advance Reference</th>
+                            <th class="text-right">Installment Amount</th>
+                            <th class="text-right">Amount Paid</th>
+                            <th class="text-right">Due Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dueAdvanceInformationBody">
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                Due installment information will appear here when data is connected.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="advances-panel mb-4" id="repaymentHistoryPanel">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-receipt mr-2"></i>Repayment History</h5>
+                <div class="panel-subtitle">Repayment transactions recorded against your advances</div>
+            </div>
+        </div>
+        <div class="grid-host">
+            <div id="repaymentHistoryGrid"></div>
         </div>
     </section>
 </div>
+
+<style>
+    .my-advances-page {
+        padding: 1.25rem;
+        color: #344e68;
+    }
+
+        .my-advances-page .advance-heading-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            background: #e8f2ff;
+            color: #3478bd;
+            font-size: 21px;
+        }
+
+        .my-advances-page h2 {
+            color: #315d87;
+            font-size: 1.45rem;
+            font-weight: 650;
+        }
+
+        .my-advances-page .advance-page-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid #d9eee6;
+            border-radius: 8px;
+            background: #f3fbf7;
+            color: #218b6d;
+            font-size: .76rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .my-advances-page .advance-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #27ad85;
+        }
+
+        /* Four cards remain in one row on desktop, matching the My Leaves summary layout. */
+        .my-advances-page .advance-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+        }
+
+        .my-advances-page .advance-summary-card {
+            min-width: 0;
+            min-height: 88px;
+            padding: 13px 17px;
+            border: 1px solid rgba(55,85,120,.10);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(30,55,80,.045);
+        }
+
+        .my-advances-page .advance-card-requested {
+            background: #eaf3ff;
+            border-left: 4px solid #4387d8;
+        }
+
+        .my-advances-page .advance-card-approved {
+            background: #e9f7ef;
+            border-left: 4px solid #36a269;
+        }
+
+        .my-advances-page .advance-card-repaid {
+            background: #f1edff;
+            border-left: 4px solid #8870ce;
+        }
+
+        .my-advances-page .advance-card-outstanding {
+            background: #fff4e5;
+            border-left: 4px solid #e4a13b;
+        }
+
+        .my-advances-page .summary-label {
+            color: #61758a;
+            font-size: .88rem;
+        }
+
+        .my-advances-page .summary-value {
+            color: #284f75;
+            font-size: 1.7rem;
+            font-weight: 650;
+            margin-top: 7px;
+            line-height: 1.15;
+        }
+
+        .my-advances-page .summary-note {
+            color: #8192a5;
+            font-size: .72rem;
+            margin-top: 5px;
+        }
+
+        .my-advances-page .advances-panel {
+            overflow: hidden;
+            background: #F5F7FB;
+            border: 1px solid #e8edf3;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(30,55,80,.04);
+        }
+
+        .my-advances-page .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 20px;
+            border-bottom: 1px solid #edf0f4;
+            min-width: 0;
+        }
+
+            .my-advances-page .panel-heading h5 {
+                margin: 0;
+                color: #315d87;
+                font-size: 1rem;
+                font-weight: 650;
+            }
+
+        .my-advances-page .panel-subtitle {
+            color: #8795a4;
+            font-size: .8rem;
+            margin-top: 4px;
+        }
+
+        .my-advances-page .panel-heading-main {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .my-advances-page .panel-heading-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex: 0 0 auto;
+        }
+
+        .my-advances-page .panel-collapse-toggle {
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d8e3ee;
+            border-radius: 6px;
+            background: #F5F7FB;
+            color: #3979ad;
+            cursor: pointer;
+        }
+
+            .my-advances-page .panel-collapse-toggle:hover {
+                background: #edf5fc;
+            }
+
+            .my-advances-page .panel-collapse-toggle:focus {
+                outline: 2px solid rgba(57,121,173,.35);
+                outline-offset: 2px;
+            }
+
+        .my-advances-page .panel-collapse-body[hidden] {
+            display: none !important;
+        }
+
+        .my-advances-page .advance-chart-host {
+            padding: 10px 16px 16px;
+        }
+
+        .my-advances-page .advance-chart {
+            width: 100%;
+            height: 330px;
+            min-height: 280px;
+        }
+
+        .my-advances-page .advance-chart-message {
+            padding: 18px;
+            text-align: center;
+            color: #8795a4;
+            font-size: .88rem;
+        }
+
+        .my-advances-page .grid-host {
+            padding: 12px 16px 16px;
+        }
+
+        .my-advances-page .k-grid {
+            border: 0;
+            font-size: .9rem;
+        }
+
+            .my-advances-page .k-grid .k-grid-header {
+                background: #f4f8fc;
+            }
+
+            .my-advances-page .k-grid .k-header {
+                color: #52677b;
+                font-weight: 650;
+            }
+
+            .my-advances-page .k-grid td {
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .my-advances-page .k-grid .k-pager-wrap {
+                border-top: 1px solid #edf0f4;
+            }
+
+        .my-advances-page .due-installments-table {
+            min-width: 850px;
+            font-size: .84rem;
+        }
+
+            .my-advances-page .due-installments-table thead th {
+                background: #f4f8fc;
+                color: #52677b;
+                font-weight: 650;
+                white-space: nowrap;
+                border-top: 0;
+            }
+
+            .my-advances-page .due-installments-table td {
+                color: #40556b;
+                vertical-align: middle;
+            }
+
+        .my-advances-page .due-installments-table-wrap {
+            border: 1px solid #e3eaf2;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+    @@media (max-width: 991.98px) {
+        .my-advances-page .advance-summary-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .my-advances-page {
+            padding: .75rem;
+        }
+
+            .my-advances-page .advance-summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .my-advances-page .my-advances-title-row {
+                align-items: flex-start !important;
+                gap: 12px;
+            }
+
+            .my-advances-page .panel-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .my-advances-page .panel-heading-actions {
+                align-self: flex-end;
+            }
+
+            .my-advances-page .advance-chart {
+                height: 290px;
+            }
+    }
+
+    .my-advances-page #advanceDashboardStatus {
+        border-radius: 8px;
+        font-size: .85rem;
+    }
+
+
+    /* Repayment History: keep rows belonging to the same advance reference
+               in one soft colour group. The palette cycles for additional references. */
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td {
+        background-color: #F1F6FF !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1 > td {
+        background-color: #F1FAF5 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2 > td {
+        background-color: #FFF7ED !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3 > td {
+        background-color: #F7F2FF !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4 > td {
+        background-color: #EFFAFC !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5 > td {
+        background-color: #FFF1F3 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6 > td {
+        background-color: #F6F8EC !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7 > td {
+        background-color: #F2F4F8 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7:hover > td {
+        filter: brightness(0.975);
+    }
+</style>
+
+@section Scripts {
+    @* Keep the same CDN-based Kendo dependency sequence used by My Leaves/Index.cshtml. *@
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
+    <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // Data will be connected to the employee-specific advance view model in the next phase.
+            // Keep these arrays independent so data and grid metadata can be supplied separately.
+            var advanceTypeSummaryData = [];
+            var monthlyAdvanceInformationData = [];
+            var repaymentHistoryData = [];
+
+            var advanceTypeChart = null;
+            var monthlyAdvanceChart = null;
+            var repaymentHistoryGrid = null;
+
+            function initializeCollapsibleAdvanceSections() {
+                var panels = document.querySelectorAll(".my-advances-page section.advances-panel");
+
+                panels.forEach(function (panel, index) {
+                    var heading = panel.querySelector(":scope > .panel-heading");
+                    if (!heading || heading.dataset.collapseReady === "true") return;
+
+                    heading.dataset.collapseReady = "true";
+
+                    var titleBlock = heading.firstElementChild;
+                    if (titleBlock) titleBlock.classList.add("panel-heading-main");
+
+                    var actions = document.createElement("div");
+                    actions.className = "panel-heading-actions";
+
+                    // Preserve any future filters or action controls already placed in the heading.
+                    while (heading.children.length > 1) {
+                        actions.appendChild(heading.children[1]);
+                    }
+
+                    var body = document.createElement("div");
+                    body.className = "panel-collapse-body";
+                    body.id = panel.id ? panel.id + "Content" : "myAdvancesSectionContent" + (index + 1);
+
+                    while (heading.nextSibling) {
+                        body.appendChild(heading.nextSibling);
+                    }
+
+                    var toggle = document.createElement("button");
+                    toggle.type = "button";
+                    toggle.className = "panel-collapse-toggle";
+                    toggle.setAttribute("aria-controls", body.id);
+                    toggle.setAttribute("aria-expanded", "true");
+                    toggle.setAttribute("aria-label", "Collapse section");
+                    toggle.title = "Collapse section";
+                    toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
+
+                    actions.appendChild(toggle);
+                    heading.appendChild(actions);
+                    panel.appendChild(body);
+
+                    toggle.addEventListener("click", function () {
+                        var expanded = toggle.getAttribute("aria-expanded") === "true";
+                        var nextExpanded = !expanded;
+
+                        body.hidden = !nextExpanded;
+                        toggle.setAttribute("aria-expanded", String(nextExpanded));
+                        toggle.setAttribute("aria-label", nextExpanded ? "Collapse section" : "Expand section");
+                        toggle.title = nextExpanded ? "Collapse section" : "Expand section";
+                        toggle.innerHTML = nextExpanded
+                            ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
+                            : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+
+                        if (nextExpanded) {
+                            window.setTimeout(function () {
+                                body.querySelectorAll("[id]").forEach(function (element) {
+                                    if (window.echarts) {
+                                        var chart = window.echarts.getInstanceByDom(element);
+                                        if (chart) chart.resize();
+                                    }
+                                });
+                                if (window.kendo && window.kendo.resize) {
+                                    window.kendo.resize(body);
+                                }
+                            }, 80);
+                        }
+                    });
+                });
+            }
+
+            function applyAdvanceReferenceRowColors(grid) {
+                if (!grid || !grid.tbody) return;
+
+                // Assign a stable pastel colour to each reference, independent
+                // of the order in which rows happen to be rendered on a page.
+                var referenceKeys = [];
+                (repaymentHistoryData || []).forEach(function (item) {
+                    var reference = String(item.AdvanceReference || "NO-REFERENCE");
+                    if (referenceKeys.indexOf(reference) === -1)
+                        referenceKeys.push(reference);
+                });
+
+                referenceKeys.sort(function (a, b) {
+                    return a.localeCompare(b, undefined, {
+                        numeric: true,
+                        sensitivity: "base"
+                    });
+                });
+
+                var referenceColourMap = {};
+                referenceKeys.forEach(function (reference, index) {
+                    referenceColourMap[reference] = index % 8;
+                });
+
+                grid.tbody.find("tr").each(function () {
+                    var row = this;
+                    var item = grid.dataItem(row);
+                    if (!item) return;
+
+                    var reference = String(item.AdvanceReference || "NO-REFERENCE");
+                    var colourIndex = referenceColourMap[reference];
+
+                    for (var i = 0; i < 8; i++)
+                        row.classList.remove("advance-ref-group-" + i);
+
+                    if (colourIndex !== undefined)
+                        row.classList.add("advance-ref-group-" + colourIndex);
+                });
+            }
+
+            function initializeRepaymentHistoryGrid() {
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    console.error("StaffSync Kendo Grid framework is not loaded.");
+                    return;
+                }
+
+                var gridElement = document.getElementById("repaymentHistoryGrid");
+                if (!gridElement) return;
+
+                repaymentHistoryGrid = window.StaffSyncKendoGrid.initialize(
+                    gridElement,
+                    {
+                        payload: {
+                            data: repaymentHistoryData,
+                            columns: [
+                                "RepaymentDate",
+                                "AdvanceType",
+                                "AdvanceReference",
+                                "RepaymentAmount",
+                                "OutstandingBalance"
+                            ],
+                            columnMetadata: [
+                                { field:"RepaymentDate", sourceName:"RepaymentDate", title:"Repayment Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0, sortDirection:"asc", sortOrder:0 },
+                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:190, dataType:"string", alignment:"left", order:1 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:180, dataType:"string", alignment:"left", order:2 },
+                                { field:"RepaymentAmount", sourceName:"RepaymentAmount", title:"Repayment Amount", width:160, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding Balance", width:170, dataType:"number", format:"n2", alignment:"right", order:4 }
+                            ]
+                        },
+                        gridOptions: {
+                            dataSource: {
+                                pageSize: 20,
+                                sort: [
+                                    { field: "RepaymentDate", dir: "asc" }
+                                ]
+                            },
+                            pageable: {
+                                refresh: true,
+                                pageSizes: [10, 20, 50, 100],
+                                buttonCount: 5
+                            },
+                            sortable: true,
+                            filterable: true,
+                            groupable: false,
+                            noRecords: {
+                                template: "No repayment history found."
+                            },
+                            height: 380,
+                            dataBound: function (e) {
+                                applyAdvanceReferenceRowColors(e.sender);
+                            }
+                        }
+                    }
+                );
+
+                // Ensure the default sort is applied even if the shared grid
+                // wrapper normalizes or replaces the initial dataSource options.
+                var kendoGrid = window.jQuery
+                    ? window.jQuery(gridElement).data("kendoGrid")
+                    : null;
+
+                if (kendoGrid) {
+                    kendoGrid.bind("dataBound", function (e) {
+                        applyAdvanceReferenceRowColors(e.sender);
+                    });
+
+                    var currentSort = kendoGrid.dataSource.sort();
+                    if (!currentSort || !currentSort.length ||
+                        currentSort[0].field !== "RepaymentDate" ||
+                        currentSort[0].dir !== "asc") {
+                        kendoGrid.dataSource.sort({
+                            field: "RepaymentDate",
+                            dir: "asc"
+                        });
+                    } else {
+                        applyAdvanceReferenceRowColors(kendoGrid);
+                    }
+                }
+            }
+
+            function showChartMessage(chartId, messageId, hasData) {
+                var chartElement = document.getElementById(chartId);
+                var messageElement = document.getElementById(messageId);
+                if (chartElement) chartElement.style.display = hasData ? "block" : "none";
+                if (messageElement) messageElement.hidden = !!hasData;
+            }
+
+            // Creates a glossy gradient fill while retaining the existing StaffSync chart palette.
+            function createGlossyBarFill(baseColor, highlightColor, shadowColor, vertical) {
+                var direction = vertical
+                    ? new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: highlightColor },
+                        { offset: 0.38, color: baseColor },
+                        { offset: 1, color: shadowColor }
+                    ])
+                    : new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: baseColor },
+                        { offset: 0.72, color: baseColor },
+                        { offset: 1, color: highlightColor }
+                    ]);
+
+                return {
+                    color: direction,
+                    borderRadius: vertical ? [8, 8, 2, 2] : [0, 9, 9, 0],
+                    borderColor: shadowColor,
+                    borderWidth: 0.5,
+                    shadowColor: "rgba(31, 55, 90, 0.13)",
+                    shadowBlur: 3,
+                    shadowOffsetY: 1
+                };
+            }
+
+            function formatChartAmount(value) {
+                return "₹" + Number(value || 0).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function getOrCreateChart(element) {
+                var existingChart = window.echarts.getInstanceByDom(element);
+                return existingChart || window.echarts.init(element);
+            }
+
+            function initializeAdvanceTypeChart() {
+                var hasData = Array.isArray(advanceTypeSummaryData) &&
+                    advanceTypeSummaryData.length > 0;
+
+                showChartMessage(
+                    "advanceTypeSummaryChart",
+                    "advanceTypeSummaryMessage",
+                    hasData
+                );
+
+                if (!hasData || !window.echarts) return;
+
+                var element = document.getElementById("advanceTypeSummaryChart");
+                advanceTypeChart = getOrCreateChart(element);
+
+                var palettes = [
+                    { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
+                    { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
+                    { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
+                    { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
+                ];
+
+                var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
+                var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+
+                advanceTypeChart.setOption({
+                    animationDuration: 650,
+                    animationEasing: "cubicOut",
+                    tooltip: {
+                        trigger: "axis",
+                        axisPointer: { type: "shadow" },
+                        valueFormatter: formatChartAmount
+                    },
+                    legend: {
+                        top: 4,
+                        data: seriesNames,
+                        itemWidth: 17,
+                        itemHeight: 12,
+                        textStyle: { color: "#46566B", fontSize: 11 }
+                    },
+                    grid: {
+                        left: 145,
+                        right: 125,
+                        top: 45,
+                        bottom: 25,
+                        containLabel: false
+                    },
+                    xAxis: {
+                        type: "value",
+                        min: 0,
+                        max: function (value) {
+                            return value.max > 0 ? value.max * 1.20 : 1;
+                        },
+                        axisLabel: {
+                            color: "#68778B",
+                            formatter: function (v) {
+                                return "₹" + Number(v).toLocaleString("en-IN");
+                            }
+                        },
+                        axisLine: { lineStyle: { color: "#C8D3E1" } },
+                        splitLine: { lineStyle: { color: "#DCE5F0", type: "solid" } }
+                    },
+                    yAxis: {
+                        type: "category",
+                        data: advanceTypeSummaryData.map(function (x) {
+                            return x.AdvanceType;
+                        }),
+                        axisLabel: { color: "#52677B", fontSize: 11 },
+                        axisLine: { lineStyle: { color: "#C8D3E1" } },
+                        axisTick: { show: false }
+                    },
+                    series: dataKeys.map(function (key, index) {
+                        var palette = palettes[index];
+
+                        return {
+                            name: seriesNames[index],
+                            type: "bar",
+                            barMaxWidth: 16,
+                            barGap: "28%",
+                            data: advanceTypeSummaryData.map(function (x) {
+                                return Number(x[key] || 0);
+                            }),
+                            itemStyle: createGlossyBarFill(
+                                palette.base,
+                                palette.highlight,
+                                palette.shadow,
+                                false
+                            ),
+                            label: {
+                                show: true,
+                                position: "right",
+                                distance: 7,
+                                color: "#43536A",
+                                fontSize: 10,
+                                fontWeight: 600,
+                                formatter: function (params) {
+                                    return formatChartAmount(params.value);
+                                }
+                            },
+                            labelLayout: { hideOverlap: true },
+                            emphasis: {
+                                focus: "series",
+                                itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
+                            }
+                        };
+                    })
+                }, true);
+            }
+
+            function initializeMonthlyAdvanceChart() {
+                var hasData = Array.isArray(monthlyAdvanceInformationData) &&
+                    monthlyAdvanceInformationData.length > 0;
+
+                showChartMessage(
+                    "monthlyAdvanceInformationChart",
+                    "monthlyAdvanceInformationMessage",
+                    hasData
+                );
+
+                if (!hasData || !window.echarts) return;
+
+                var element = document.getElementById("monthlyAdvanceInformationChart");
+                monthlyAdvanceChart = getOrCreateChart(element);
+
+                var palettes = [
+                    { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
+                    { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
+                    { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
+                    { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
+                ];
+
+                var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
+                var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+
+                monthlyAdvanceChart.setOption({
+                    animationDuration: 650,
+                    animationEasing: "cubicOut",
+                    tooltip: {
+                        trigger: "axis",
+                        axisPointer: { type: "shadow" },
+                        valueFormatter: formatChartAmount
+                    },
+                    legend: {
+                        top: 4,
+                        data: seriesNames,
+                        itemWidth: 17,
+                        itemHeight: 12,
+                        textStyle: { color: "#46566B", fontSize: 11 }
+                    },
+                    grid: {
+                        left: 65,
+                        right: 105,
+                        top: 55,
+                        bottom: 45,
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: "category",
+                        data: monthlyAdvanceInformationData.map(function (x) {
+                            return x.Month;
+                        }),
+                        axisLabel: { color: "#52677B", fontSize: 11 },
+                        axisLine: { lineStyle: { color: "#C8D3E1" } },
+                        axisTick: { show: false }
+                    },
+                    yAxis: {
+                        type: "value",
+                        min: 0,
+                        max: function (value) {
+                            return value.max > 0 ? value.max * 1.22 : 1;
+                        },
+                        axisLabel: {
+                            color: "#68778B",
+                            formatter: function (v) {
+                                return "₹" + Number(v).toLocaleString("en-IN");
+                            }
+                        },
+                        splitLine: { lineStyle: { color: "#DCE5F0" } }
+                    },
+                    series: dataKeys.map(function (key, index) {
+                        var palette = palettes[index];
+
+                        return {
+                            name: seriesNames[index],
+                            type: "bar",
+                            barMaxWidth: 24,
+                            barGap: "24%",
+                            data: monthlyAdvanceInformationData.map(function (x) {
+                                return Number(x[key] || 0);
+                            }),
+                            itemStyle: createGlossyBarFill(
+                                palette.base,
+                                palette.highlight,
+                                palette.shadow,
+                                true
+                            ),
+                            label: {
+                                show: true,
+                                position: "top",
+                                distance: 5,
+                                color: "#43536A",
+                                fontSize: 9,
+                                fontWeight: 600,
+                                formatter: function (params) {
+                                    return formatChartAmount(params.value);
+                                }
+                            },
+                            labelLayout: { hideOverlap: true },
+                            emphasis: {
+                                focus: "series",
+                                itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
+                            }
+                        };
+                    })
+                }, true);
+            }
+
+            function getProperty(source, camelName, pascalName) {
+                if (!source) return undefined;
+                if (source[camelName] !== undefined) return source[camelName];
+                return source[pascalName];
+            }
+
+            function toNumber(value) {
+                var number = Number(value);
+                return Number.isFinite(number) ? number : 0;
+            }
+
+            function formatCurrency(value) {
+                return "₹" + toNumber(value).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function setDashboardStatus(message, isError) {
+                var element = document.getElementById("advanceDashboardStatus");
+                if (!element) return;
+
+                if (!message) {
+                    element.hidden = true;
+                    element.textContent = "";
+                    element.className = "alert py-2 mb-3";
+                    return;
+                }
+
+                element.hidden = false;
+                element.textContent = message;
+                element.className = "alert py-2 mb-3 " +
+                    (isError ? "alert-danger" : "alert-info");
+            }
+
+            function populateSummaryCards(summary) {
+                summary = summary || {};
+
+                document.getElementById("totalRequestedValue").textContent =
+                    formatCurrency(getProperty(summary, "totalRequested", "TotalRequested"));
+
+                var approved = getProperty(summary, "totalApproved", "TotalApproved");
+                document.getElementById("totalApprovedValue").textContent =
+                    approved === null || approved === undefined
+                        ? "Not available"
+                        : formatCurrency(approved);
+
+                document.getElementById("totalRepaidValue").textContent =
+                    formatCurrency(getProperty(summary, "totalRepaid", "TotalRepaid"));
+
+                document.getElementById("totalOutstandingValue").textContent =
+                    formatCurrency(getProperty(summary, "totalOutstanding", "TotalOutstanding"));
+            }
+
+            function populateDueAdvanceInformation(rows) {
+                var body = document.getElementById("dueAdvanceInformationBody");
+                if (!body) return;
+
+                body.replaceChildren();
+
+                if (!Array.isArray(rows) || rows.length === 0) {
+                    var emptyRow = document.createElement("tr");
+                    var emptyCell = document.createElement("td");
+                    emptyCell.colSpan = 7;
+                    emptyCell.className = "text-center text-muted py-4";
+                    emptyCell.textContent =
+                        "No due installment schedule is currently available.";
+                    emptyRow.appendChild(emptyCell);
+                    body.appendChild(emptyRow);
+                    return;
+                }
+
+                rows.forEach(function (item) {
+                    var row = document.createElement("tr");
+                    var values = [
+                        getProperty(item, "dueDate", "DueDate"),
+                        getProperty(item, "advanceType", "AdvanceType"),
+                        getProperty(item, "advanceReference", "AdvanceReference"),
+                        formatCurrency(getProperty(item, "installmentAmount", "InstallmentAmount")),
+                        formatCurrency(getProperty(item, "amountPaid", "AmountPaid")),
+                        formatCurrency(getProperty(item, "dueAmount", "DueAmount")),
+                        getProperty(item, "status", "Status")
+                    ];
+
+                    values.forEach(function (value, index) {
+                        var cell = document.createElement("td");
+                        cell.textContent = value === null || value === undefined
+                            ? ""
+                            : String(value);
+
+                        if (index >= 3 && index <= 5)
+                            cell.className = "text-right";
+
+                        row.appendChild(cell);
+                    });
+
+                    body.appendChild(row);
+                });
+            }
+
+            function normalizeRepaymentHistory(rows) {
+                if (!Array.isArray(rows)) return [];
+
+                return rows.map(function (item) {
+                    return {
+                        RepaymentDate: getProperty(item, "advanceDate", "AdvanceDate") ||
+                            getProperty(item, "repaymentDate", "RepaymentDate"),
+                        AdvanceType: getProperty(item, "advanceType", "AdvanceType") || "",
+                        AdvanceReference: getProperty(item, "advanceReference", "AdvanceReference") || "",
+                        RepaymentAmount: toNumber(
+                            getProperty(item, "repaymentAmount", "RepaymentAmount")),
+                        OutstandingBalance: toNumber(
+                            getProperty(item, "outstandingBalance", "OutstandingBalance"))
+                    };
+                });
+            }
+
+            async function loadMyAdvances() {
+                setDashboardStatus("Loading your advance information...", false);
+
+                var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                    Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
+                            ));
+
+            try {
+                var response = await fetch(endpoint, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+
+                    if (!response.ok) {
+                        throw new Error("Advance service returned HTTP " + response.status + ".");
+                    }
+
+                    var result = await response.json();
+
+                    if (!result || result.success !== true) {
+                        throw new Error(
+                            (result && result.message) ||
+                            "The advance service returned an unsuccessful response.");
+                    }
+
+                    var summary = getProperty(result, "summary", "Summary") || {};
+                    var typeRows = getProperty(result, "advanceTypeSummary", "AdvanceTypeSummary");
+                    var monthlyRows = getProperty(result, "monthlyAdvanceSummary", "MonthlyAdvanceSummary");
+                    var dueRows = getProperty(result, "dueAdvances", "DueAdvances");
+                    var repaymentRows = getProperty(result, "repaymentHistory", "RepaymentHistory");
+
+                    populateSummaryCards(summary);
+
+                    advanceTypeSummaryData = Array.isArray(typeRows)
+                        ? typeRows.map(function (item) {
+                            return {
+                                AdvanceType: getProperty(item, "advanceType", "AdvanceType") ||
+                                    getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "Other",
+                                Requested: toNumber(getProperty(item, "requested", "Requested")),
+                                Approved: toNumber(getProperty(item, "approved", "Approved")),
+                                Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
+                                Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
+                            };
+                        })
+                        : [];
+
+                    monthlyAdvanceInformationData = Array.isArray(monthlyRows)
+                        ? monthlyRows.map(function (item) {
+                            return {
+                                Month: getProperty(item, "month", "Month") || "",
+                                Requested: toNumber(getProperty(item, "requested", "Requested")),
+                                Approved: toNumber(getProperty(item, "approved", "Approved")),
+                                Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
+                                Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
+                            };
+                        })
+                        : [];
+
+                    repaymentHistoryData = normalizeRepaymentHistory(repaymentRows);
+
+                    populateDueAdvanceInformation(dueRows);
+
+                    initializeRepaymentHistoryGrid();
+                    initializeAdvanceTypeChart();
+                    initializeMonthlyAdvanceChart();
+
+                    setDashboardStatus("", false);
+                }
+                catch (error) {
+                    console.error("My Advances loading error:", error);
+                    setDashboardStatus(
+                        "Unable to load your advance information. " +
+                        (error && error.message ? error.message : "Please try again later."),
+                        true);
+
+                    advanceTypeSummaryData = [];
+                    monthlyAdvanceInformationData = [];
+                    repaymentHistoryData = [];
+
+                    populateDueAdvanceInformation([]);
+                    initializeRepaymentHistoryGrid();
+                    initializeAdvanceTypeChart();
+                    initializeMonthlyAdvanceChart();
+                }
+            }
+
+            function initializePage() {
+                initializeCollapsibleAdvanceSections();
+                loadMyAdvances();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initializePage);
+            } else {
+                initializePage();
+            }
+
+            window.addEventListener("resize", function () {
+                if (advanceTypeChart) advanceTypeChart.resize();
+                if (monthlyAdvanceChart) monthlyAdvanceChart.resize();
+            });
+        })();
+    </script>
+}

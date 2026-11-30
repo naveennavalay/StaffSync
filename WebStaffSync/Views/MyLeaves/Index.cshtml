@@ -328,7 +328,7 @@
     display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
 }
 .my-leaves-page .leave-summary-card {
-    min-width:0; min-height:112px; padding:18px 20px;
+    min-width:0; min-height:88px; padding:13px 17px;
     border:1px solid rgba(55,85,120,.10); border-radius:12px;
     box-shadow:0 2px 8px rgba(30,55,80,.045);
 }
@@ -339,7 +339,7 @@
 .my-leaves-page .summary-label { color:#61758a; font-size:.88rem; }
 .my-leaves-page .summary-value { color:#284f75; font-size:1.7rem; font-weight:650; margin-top:7px; }
 .my-leaves-page .leave-panel {
-    overflow:hidden; background:#fff; border:1px solid #e8edf3;
+    overflow:hidden; background:#F5F7FB; border:1px solid #e8edf3;
     border-radius:12px; box-shadow:0 2px 8px rgba(30,55,80,.04);
 }
 .my-leaves-page .panel-heading {
@@ -348,6 +348,23 @@
 }
 .my-leaves-page .panel-heading h5 { margin:0; color:#315d87; font-size:1rem; font-weight:650; }
 .my-leaves-page .panel-subtitle { color:#8795a4; font-size:.8rem; margin-top:4px; }
+.my-leaves-page .panel-heading { min-width:0; }
+.my-leaves-page .panel-heading-main { min-width:0; flex:1 1 auto; }
+.my-leaves-page .panel-heading-actions {
+    display:flex; align-items:center; justify-content:flex-end;
+    gap:8px; flex:0 0 auto;
+}
+.my-leaves-page .panel-collapse-toggle {
+    width:30px; height:30px; display:inline-flex; align-items:center;
+    justify-content:center; border:1px solid #d8e3ee; border-radius:6px;
+    background:#F5F7FB; color:#3979ad; cursor:pointer;
+}
+.my-leaves-page .panel-collapse-toggle:hover { background:#edf5fc; }
+.my-leaves-page .panel-collapse-toggle:focus {
+    outline:2px solid rgba(57,121,173,.35); outline-offset:2px;
+}
+.my-leaves-page .panel-collapse-body[hidden] { display:none !important; }
+
 .my-leaves-page .grid-host { padding:12px 16px 16px; }
 .my-leaves-page .k-grid { border:0; font-size:.9rem; }
 .my-leaves-page .k-grid .k-grid-header { background:#f4f8fc; }
@@ -381,7 +398,7 @@
 }
 .my-leaves-page .leave-request-field .form-control {
     min-height:36px; border:1px solid #cbd9e7; border-radius:4px;
-    background:#fff; color:#344e68; font-size:.86rem;
+    background:#F5F7FB; color:#344e68; font-size:.86rem;
 }
 .my-leaves-page .leave-request-field .form-control[readonly] { background:#f7f9fb; }
 .my-leaves-page .leave-request-field:nth-child(1) { grid-column:1 / -1; }
@@ -406,7 +423,7 @@
 }
 .my-leaves-page .leave-history-heading .text-muted { font-size:.76rem; }
 .my-leaves-page .leave-request-history {
-    max-height:260px; overflow:auto; background:#fff;
+    max-height:260px; overflow:auto; background:#F5F7FB;
     border:1px solid #cbd9e7;
 }
 .my-leaves-page .leave-request-history table { min-width:950px; font-size:.78rem; }
@@ -419,7 +436,7 @@
 .my-leaves-page .holiday-count-badge {
     display:inline-flex; align-items:center; justify-content:center;
     min-width:25px; height:25px; margin-left:5px; padding:0 7px;
-    border-radius:50px; background:#286b99; color:#fff;
+    border-radius:50px; background:#286b99; color:#F5F7FB;
     font-size:.78rem; font-weight:700; vertical-align:middle;
 }
 .my-leaves-page .yearly-holiday-list {
@@ -430,7 +447,7 @@
 }
 .my-leaves-page .yearly-holiday-card {
     display:flex; align-items:center; gap:10px; min-width:0;
-    min-height:58px; padding:9px 12px; background:#fff;
+    min-height:58px; padding:9px 12px; background:#F5F7FB;
     border:1px solid #dce7f1; border-left:4px solid #4b9ac0;
     border-radius:9px; box-shadow:0 2px 5px rgba(30,55,80,.035);
 }
@@ -464,7 +481,7 @@
 .my-leaves-page .timeline-count-badge {
     display:inline-flex; align-items:center; justify-content:center;
     min-width:25px; height:25px; margin-left:5px; padding:0 7px;
-    border-radius:50px; background:#286b99; color:#fff;
+    border-radius:50px; background:#286b99; color:#F5F7FB;
     font-size:.78rem; font-weight:700; vertical-align:middle;
 }
 .my-leaves-page .timeline-count-badge.approved { background:#2e9b70; }
@@ -477,7 +494,7 @@
 .my-leaves-page .timeline-refresh {
     width:30px; height:30px; display:inline-flex; align-items:center;
     justify-content:center; border:1px solid #d8e3ee; border-radius:6px;
-    background:#fff; color:#3979ad; cursor:pointer;
+    background:#F5F7FB; color:#3979ad; cursor:pointer;
 }
 .my-leaves-page .timeline-refresh:hover { background:#f0f6fc; }
 .my-leaves-page .timeline-export { width:82px; min-width:82px; }
@@ -503,7 +520,9 @@
     .my-leaves-page .leave-request-field,
     .my-leaves-page .leave-request-note,
     .my-leaves-page .leave-request-backdated { grid-column:1; }
-    .my-leaves-page .my-leaves-title-row { align-items:flex-start !important; gap:12px; }
+    .my-leaves-page .my-leaves-title-row { align-items:center !important; gap:12px; }
+    .my-leaves-page .request-leave-trigger { margin-left:auto; }
+    .my-leaves-page .panel-heading-actions { align-self:flex-end; }
 
     .my-leaves-page .yearly-holiday-list {
         grid-auto-flow:row; grid-template-columns:1fr;
@@ -521,6 +540,7 @@
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
@@ -925,7 +945,7 @@
         var fileBase = status === "Pending" ? "Pending_Leave_Approvals" : "Upcoming_Approved_Leaves";
         if (chartType === "png" && chart) {
             var link = document.createElement("a");
-            link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
+            link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#F5F7FB" });
             link.download = fileBase + ".png";
             link.click();
         } else if (chartType === "csv") {
@@ -1188,7 +1208,85 @@
         updateRequestPreview();
     }
 
+
+    function initializeCollapsibleLeaveSections() {
+        var panels = document.querySelectorAll(".my-leaves-page section.leave-panel");
+
+        panels.forEach(function (panel, index) {
+            var heading = panel.querySelector(":scope > .panel-heading");
+            if (!heading || heading.dataset.collapseReady === "true") return;
+
+            heading.dataset.collapseReady = "true";
+
+            var titleBlock = heading.firstElementChild;
+            if (titleBlock) titleBlock.classList.add("panel-heading-main");
+
+            var actions = document.createElement("div");
+            actions.className = "panel-heading-actions";
+
+            // Preserve existing filters, refresh and export controls in the heading.
+            while (heading.children.length > 1) {
+                actions.appendChild(heading.children[1]);
+            }
+
+            var body = document.createElement("div");
+            body.className = "panel-collapse-body";
+            body.id = panel.id
+                ? panel.id + "Content"
+                : "myLeavesSectionContent" + (index + 1);
+
+            // Move every section content node into one collapsible body.
+            while (heading.nextSibling) {
+                body.appendChild(heading.nextSibling);
+            }
+
+            var toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "panel-collapse-toggle";
+            toggle.setAttribute("aria-controls", body.id);
+            toggle.setAttribute("aria-expanded", "true");
+            toggle.setAttribute("aria-label", "Collapse section");
+            toggle.title = "Collapse section";
+            toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
+
+            actions.appendChild(toggle);
+            heading.appendChild(actions);
+            panel.appendChild(body);
+
+            toggle.addEventListener("click", function () {
+                var expanded = toggle.getAttribute("aria-expanded") === "true";
+                var nextExpanded = !expanded;
+
+                body.hidden = !nextExpanded;
+                toggle.setAttribute("aria-expanded", String(nextExpanded));
+                toggle.setAttribute(
+                    "aria-label",
+                    nextExpanded ? "Collapse section" : "Expand section");
+                toggle.title = nextExpanded ? "Collapse section" : "Expand section";
+                toggle.innerHTML = nextExpanded
+                    ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
+                    : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+
+                if (nextExpanded) {
+                    // Recalculate chart/grid dimensions after a previously hidden panel opens.
+                    window.setTimeout(function () {
+                        if (window.echarts) {
+                            body.querySelectorAll("[id]").forEach(function (element) {
+                                var chart = window.echarts.getInstanceByDom(element);
+                                if (chart) chart.resize();
+                            });
+                        }
+                        if (window.kendo && window.kendo.resize) {
+                            window.kendo.resize(body);
+                        }
+                    }, 80);
+                }
+            });
+        });
+    }
+
     function initializePage() {
+        initializeCollapsibleLeaveSections();
         initializeGrids();
         initializeLeaveRequestForm();
         renderUpcomingLeaveTimelines();
