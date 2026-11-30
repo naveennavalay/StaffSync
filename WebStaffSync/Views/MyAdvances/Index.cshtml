@@ -75,6 +75,21 @@
         </div>
     </section>
 
+    <section class="advances-panel mb-4" id="installmentStatusPanel">
+        <div class="panel-heading">
+            <div>
+                <h5><i class="fas fa-calendar-check mr-2"></i>Advance-wise Installment &amp; Repayment Status</h5>
+                <div class="panel-subtitle">Salary-cycle installment progress, partial recoveries and outstanding balances</div>
+            </div>
+        </div>
+        <div class="grid-host">
+            <div id="installmentStatusGrid"></div>
+            <div id="installmentStatusMessage" class="advance-chart-message" hidden>
+                Installment information will appear here when approved advance data is available.
+            </div>
+        </div>
+    </section>
+
     <section class="advances-panel mb-4" id="dueAdvanceInformationPanel">
         <div class="panel-heading">
             <div>
@@ -394,57 +409,34 @@
             }
     }
 
-    .my-advances-page #advanceDashboardStatus {
-        border-radius: 8px;
-        font-size: .85rem;
-    }
+        .my-advances-page #advanceDashboardStatus {
+            border-radius: 8px;
+            font-size: .85rem;
+        }
 
 
-    /* Repayment History: keep rows belonging to the same advance reference
-               in one soft colour group. The palette cycles for additional references. */
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td {
-        background-color: #F1F6FF !important;
-    }
+        /* Repayment History: keep rows belonging to the same advance reference
+           in one soft colour group. The palette cycles for additional references. */
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td { background-color: #F1F6FF !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1 > td { background-color: #F1FAF5 !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2 > td { background-color: #FFF7ED !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3 > td { background-color: #F7F2FF !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4 > td { background-color: #EFFAFC !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5 > td { background-color: #FFF1F3 !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6 > td { background-color: #F6F8EC !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7 > td { background-color: #F2F4F8 !important; }
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6:hover > td,
+        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7:hover > td {
+            filter: brightness(0.975);
+        }
 
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1 > td {
-        background-color: #F1FAF5 !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2 > td {
-        background-color: #FFF7ED !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3 > td {
-        background-color: #F7F2FF !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4 > td {
-        background-color: #EFFAFC !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5 > td {
-        background-color: #FFF1F3 !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6 > td {
-        background-color: #F6F8EC !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7 > td {
-        background-color: #F2F4F8 !important;
-    }
-
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6:hover > td,
-    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7:hover > td {
-        filter: brightness(0.975);
-    }
-</style>
+    </style>
 
 @section Scripts {
     @* Keep the same CDN-based Kendo dependency sequence used by My Leaves/Index.cshtml. *@
@@ -469,6 +461,7 @@
             var advanceTypeSummaryData = [];
             var monthlyAdvanceInformationData = [];
             var repaymentHistoryData = [];
+            var installmentStatusData = [];
 
             var advanceTypeChart = null;
             var monthlyAdvanceChart = null;
@@ -582,6 +575,92 @@
                     if (colourIndex !== undefined)
                         row.classList.add("advance-ref-group-" + colourIndex);
                 });
+            }
+
+            function initializeInstallmentStatusGrid() {
+                var gridElement = document.getElementById("installmentStatusGrid");
+                var messageElement = document.getElementById("installmentStatusMessage");
+                if (!gridElement) return;
+
+                var hasData = Array.isArray(installmentStatusData) &&
+                    installmentStatusData.length > 0;
+
+                gridElement.style.display = hasData ? "block" : "none";
+                if (messageElement) messageElement.hidden = hasData;
+
+                if (!hasData) {
+                    gridElement.innerHTML = "";
+                    return;
+                }
+
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    console.error("StaffSync Kendo Grid framework is not loaded.");
+                    return;
+                }
+
+                window.StaffSyncKendoGrid.initialize(
+                    gridElement,
+                    {
+                        payload: {
+                            data: installmentStatusData,
+                            columns: [
+                                "AdvanceType",
+                                "AdvanceReference",
+                                "IssueDate",
+                                "IssueAmount",
+                                "InstallmentAmount",
+                                "TotalInstallments",
+                                "PaidInstallments",
+                                "PartialInstallments",
+                                "DueInstallments",
+                                "UpcomingInstallments",
+                                "TotalRepaid",
+                                "OutstandingBalance",
+                                "LastPaidDate",
+                                "NextDueDate",
+                                "Status"
+                            ],
+                            columnMetadata: [
+                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:160, dataType:"string", alignment:"left", order:1 },
+                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
+                                { field:"IssueAmount", sourceName:"IssueAmount", title:"Issue Amount", width:135, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
+                                { field:"TotalInstallments", sourceName:"TotalInstallments", title:"No. of Installments", width:125, dataType:"number", alignment:"center", order:5 },
+                                { field:"PaidInstallments", sourceName:"PaidInstallments", title:"Paid", width:75, dataType:"number", alignment:"center", order:6 },
+                                { field:"PartialInstallments", sourceName:"PartialInstallments", title:"Partial", width:80, dataType:"number", alignment:"center", order:7 },
+                                { field:"DueInstallments", sourceName:"DueInstallments", title:"Due", width:75, dataType:"number", alignment:"center", order:8 },
+                                { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:95, dataType:"number", alignment:"center", order:9 },
+                                { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Total Repaid", width:130, dataType:"number", format:"n2", alignment:"right", order:10 },
+                                { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding", width:135, dataType:"number", format:"n2", alignment:"right", order:11 },
+                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:12 },
+                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:13 },
+                                { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:14 }
+                            ]
+                        },
+                        gridOptions: {
+                            dataSource: {
+                                pageSize: 10,
+                                sort: [
+                                    { field: "IssueDate", dir: "desc" }
+                                ]
+                            },
+                            pageable: {
+                                refresh: true,
+                                pageSizes: [10, 20, 50],
+                                buttonCount: 5
+                            },
+                            sortable: true,
+                            filterable: true,
+                            groupable: false,
+                            noRecords: {
+                                template: "No installment information found."
+                            },
+                            height: 390
+                        }
+                    }
+                );
             }
 
             function initializeRepaymentHistoryGrid() {
@@ -1047,16 +1126,16 @@
                 setDashboardStatus("Loading your advance information...", false);
 
                 var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                    Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
-                            ));
+                    Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
+                ));
 
-            try {
-                var response = await fetch(endpoint, {
-                    method: "GET",
-                    headers: { "Accept": "application/json" },
-                    credentials: "same-origin",
-                    cache: "no-store"
-                });
+                try {
+                    var response = await fetch(endpoint, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" },
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    });
 
                     if (!response.ok) {
                         throw new Error("Advance service returned HTTP " + response.status + ".");
@@ -1075,6 +1154,7 @@
                     var monthlyRows = getProperty(result, "monthlyAdvanceSummary", "MonthlyAdvanceSummary");
                     var dueRows = getProperty(result, "dueAdvances", "DueAdvances");
                     var repaymentRows = getProperty(result, "repaymentHistory", "RepaymentHistory");
+                    var installmentRows = getProperty(result, "installmentSummary", "InstallmentSummary");
 
                     populateSummaryCards(summary);
 
@@ -1104,9 +1184,31 @@
                         : [];
 
                     repaymentHistoryData = normalizeRepaymentHistory(repaymentRows);
+                    installmentStatusData = Array.isArray(installmentRows)
+                        ? installmentRows.map(function (item) {
+                            return {
+                                AdvanceType: getProperty(item, "advanceType", "AdvanceType") || "",
+                                AdvanceReference: getProperty(item, "advanceReference", "AdvanceReference") || "",
+                                IssueDate: getProperty(item, "issueDate", "IssueDate"),
+                                IssueAmount: toNumber(getProperty(item, "issueAmount", "IssueAmount")),
+                                InstallmentAmount: toNumber(getProperty(item, "installmentAmount", "InstallmentAmount")),
+                                TotalInstallments: toNumber(getProperty(item, "totalInstallments", "TotalInstallments")),
+                                PaidInstallments: toNumber(getProperty(item, "paidInstallments", "PaidInstallments")),
+                                PartialInstallments: toNumber(getProperty(item, "partialInstallments", "PartialInstallments")),
+                                DueInstallments: toNumber(getProperty(item, "dueInstallments", "DueInstallments")),
+                                UpcomingInstallments: toNumber(getProperty(item, "upcomingInstallments", "UpcomingInstallments")),
+                                TotalRepaid: toNumber(getProperty(item, "totalRepaid", "TotalRepaid")),
+                                OutstandingBalance: toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance")),
+                                LastPaidDate: getProperty(item, "lastPaidDate", "LastPaidDate"),
+                                NextDueDate: getProperty(item, "nextDueDate", "NextDueDate"),
+                                Status: getProperty(item, "status", "Status") || "Active"
+                            };
+                        })
+                        : [];
 
                     populateDueAdvanceInformation(dueRows);
 
+                    initializeInstallmentStatusGrid();
                     initializeRepaymentHistoryGrid();
                     initializeAdvanceTypeChart();
                     initializeMonthlyAdvanceChart();
@@ -1123,8 +1225,10 @@
                     advanceTypeSummaryData = [];
                     monthlyAdvanceInformationData = [];
                     repaymentHistoryData = [];
+                    installmentStatusData = [];
 
                     populateDueAdvanceInformation([]);
+                    initializeInstallmentStatusGrid();
                     initializeRepaymentHistoryGrid();
                     initializeAdvanceTypeChart();
                     initializeMonthlyAdvanceChart();

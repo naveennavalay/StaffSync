@@ -173,6 +173,8 @@ namespace ModelStaffSync
 
         [DisplayName("RePay Amount")]
         public decimal RePaymentBalance { get; set; }
+
+        // Approval details used by the two-level My Advances approval summary.
         public bool RequestedToStatus { get; set; }
         public string RequestedToComments { get; set; }
         public bool RequestMovedToStatus { get; set; }
@@ -208,6 +210,9 @@ namespace ModelStaffSync
 
         [DisplayName("OrderID")] 
         public int OrderID { get; set; }
+
+        // Salary processing record linked to this recovery transaction.
+        public int EmpSalID { get; set; }
     }
 
     public class AdvanceRiskBaseInfo
