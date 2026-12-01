@@ -39,7 +39,7 @@
                     <h4 id="advanceRequestModalTitle">Request Advance</h4>
                     <p>Enter your advance request details for approval</p>
                 </div>
-                <button type="button" class="advance-modal-close" id="closeAdvanceRequestButton"
+                <button type="button" class="btn btn-outline-secondary btn-sm advance-modal-close" id="closeAdvanceRequestButton"
                         aria-label="Close request form">&times;</button>
             </div>
 
@@ -55,7 +55,7 @@
                                 <select id="requestAdvanceType" name="AdvanceTypeID" required>
                                     <option value="">Select Advance Type</option>
                                 </select>
-                                <button type="button" class="advance-info-button"
+                                <button type="button" class="btn btn-outline-info btn-sm advance-info-button"
                                         id="advanceTypeInfoButton"
                                         title="View advance type rules"
                                         aria-label="Advance type information">
@@ -121,7 +121,7 @@
                 </div>
 
                 <div class="advance-request-modal-footer">
-                    <button type="button" class="btn btn-light" id="cancelAdvanceRequestButton">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary" id="cancelAdvanceRequestButton">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="submitAdvanceRequestButton">
                         <i class="fas fa-paper-plane mr-2"></i>Submit Request
                     </button>
@@ -153,6 +153,27 @@
             <div class="summary-note">Remaining amount to be repaid</div>
         </div>
     </div>
+
+
+    <section class="advances-panel mb-4" id="pendingAdvanceRequestsPanel">
+        <div class="panel-heading">
+            <div>
+                <h5>
+                    <i class="fas fa-hourglass-half mr-2"></i>Pending Advance Requests
+                    <span class="badge badge-warning ml-2" id="pendingAdvanceRequestsCount">0</span>
+                </h5>
+                <div class="panel-subtitle">
+                    Advance requests you have raised that are still awaiting approval
+                </div>
+            </div>
+        </div>
+        <div class="grid-host">
+            <div id="pendingAdvanceRequestsGrid"></div>
+            <div id="pendingAdvanceRequestsMessage" class="advance-chart-message" hidden>
+                No pending advance requests found.
+            </div>
+        </div>
+    </section>
 
     <section class="advances-panel mb-4" id="advanceTypeSummaryPanel">
         <div class="panel-heading">
@@ -199,38 +220,6 @@
         </div>
     </section>
 
-    <section class="advances-panel mb-4" id="dueAdvanceInformationPanel">
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-calendar-exclamation mr-2"></i>Due Advance Information</h5>
-                <div class="panel-subtitle">Installments that are due and have not yet been paid</div>
-            </div>
-        </div>
-        <div class="grid-host">
-            <div class="table-responsive due-installments-table-wrap">
-                <table class="table table-sm table-hover mb-0 due-installments-table">
-                    <thead>
-                        <tr>
-                            <th>Due Date</th>
-                            <th>Advance Type</th>
-                            <th>Advance Reference</th>
-                            <th class="text-right">Installment Amount</th>
-                            <th class="text-right">Amount Paid</th>
-                            <th class="text-right">Due Amount</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dueAdvanceInformationBody">
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">
-                                Due installment information will appear here when data is connected.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </section>
 
     <section class="advances-panel mb-4" id="repaymentHistoryPanel">
         <div class="panel-heading">
@@ -270,42 +259,23 @@
             font-weight: 650;
         }
 
-        /* Keep Request Advance at the far right of the page heading row. */
+        /* Keep Request Advance at the far right, with the overview pill under the description. */
         .my-advances-page .my-advances-title-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: nowrap;
             width: 100%;
-            gap: 16px;
         }
         .my-advances-page .my-advances-title-content {
             flex: 1 1 auto;
             min-width: 0;
             align-items: flex-start;
         }
-        .my-advances-page .my-advances-title-content > div:last-child {
-            min-width: 0;
-        }
-        .my-advances-page .my-advances-title-content .advance-page-status {
-            margin-left: 0;
-        }
         .my-advances-page .my-advances-header-actions {
             flex: 0 0 auto;
             margin-left: auto;
             justify-content: flex-end;
-            white-space: nowrap;
+            text-align: right;
         }
-        @@media (max-width: 767.98px) {
-            .my-advances-page .my-advances-title-row {
-                flex-wrap: wrap;
-                align-items: flex-start;
-            }
-            .my-advances-page .my-advances-header-actions {
-                width: 100%;
-                margin-left: 0;
-                justify-content: flex-end;
-            }
+        .my-advances-page .request-advance-button {
+            margin-left: auto;
         }
 
         .my-advances-page .advance-page-status {
@@ -609,6 +579,41 @@
             backdrop-filter: blur(2px);
         }
         .my-advances-page .advance-request-dialog {
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+            font-size: 13px;
+            font-weight: 400;
+            letter-spacing: 0.05px;
+            color: #43566B;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .my-advances-page .advance-request-modal-header h4 {
+            font-weight: 600;
+            letter-spacing: 0;
+        }
+        .my-advances-page .advance-request-modal-header p {
+            font-size: 12.5px;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+        .my-advances-page .advance-form-field label {
+            font-weight: 600;
+            letter-spacing: 0.05px;
+        }
+        .my-advances-page .advance-form-field input,
+        .my-advances-page .advance-form-field select,
+        .my-advances-page .advance-form-field textarea {
+            font-family: inherit;
+            font-weight: 400;
+            letter-spacing: 0.05px;
+        }
+        .my-advances-page .advance-request-note,
+        .my-advances-page .advance-form-message,
+        .my-advances-page .advance-field-hint {
+            font-weight: 400;
+            line-height: 1.55;
+        }
+        .my-advances-page .advance-request-dialog {
             position: relative;
             z-index: 1;
             width: min(780px, 100%);
@@ -638,12 +643,14 @@
             font-size: 12px;
         }
         .my-advances-page .advance-modal-close {
-            border: 0;
-            background: transparent;
-            color: #536D84;
-            font-size: 29px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            font-size: 20px;
             line-height: 1;
-            cursor: pointer;
         }
         .my-advances-page .advance-request-modal-body { padding: 20px 24px; }
         .my-advances-page .advance-request-form-grid {
@@ -708,12 +715,10 @@
             flex: 0 0 34px;
             width: 34px;
             height: 34px;
-            border: 0;
-            border-radius: 50%;
-            background: transparent;
-            color: #1F3348;
-            font-size: 25px;
-            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .my-advances-page .advance-input-suffix {
             display: flex;
@@ -789,7 +794,12 @@
                     "start" "end" "reason";
                 row-gap: 12px;
             }
-            .my-advances-page .my-advances-header-actions { margin-top: 12px; }
+            .my-advances-page .my-advances-header-actions {
+                margin-top: 12px;
+                margin-left: auto;
+                width: 100%;
+                justify-content: flex-end;
+            }
         }
 
     </style>
@@ -818,8 +828,10 @@
             var monthlyAdvanceInformationData = [];
             var repaymentHistoryData = [];
             var installmentStatusData = [];
+            var pendingAdvanceRequestsData = [];
 
             var advanceTypeChart = null;
+            var pendingAdvanceRequestsGrid = null;
             var monthlyAdvanceChart = null;
             var repaymentHistoryGrid = null;
 
@@ -1021,6 +1033,137 @@
                         }
                     }
                 );
+            }
+
+            function initializePendingAdvanceRequestsGrid() {
+                var gridElement = document.getElementById("pendingAdvanceRequestsGrid");
+                var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
+                var countElement = document.getElementById("pendingAdvanceRequestsCount");
+                if (!gridElement) return;
+
+                var hasData = Array.isArray(pendingAdvanceRequestsData) &&
+                    pendingAdvanceRequestsData.length > 0;
+
+                if (countElement)
+                    countElement.textContent = String(pendingAdvanceRequestsData.length);
+
+                gridElement.style.display = hasData ? "block" : "none";
+                if (messageElement) messageElement.hidden = hasData;
+
+                if (!hasData) {
+                    gridElement.innerHTML = "";
+                    return;
+                }
+
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    console.error("StaffSync Kendo Grid framework is not loaded.");
+                    if (messageElement) {
+                        messageElement.hidden = false;
+                        messageElement.textContent = "The pending requests grid could not be initialized.";
+                    }
+                    return;
+                }
+
+                pendingAdvanceRequestsGrid = window.StaffSyncKendoGrid.initialize(
+                    gridElement,
+                    {
+                        payload: {
+                            data: pendingAdvanceRequestsData,
+                            columns: [
+                                "RequestDate",
+                                "AdvanceReference",
+                                "AdvanceType",
+                                "RequestedAmount",
+                                "TenureMonths",
+                                "InstallmentAmount",
+                                "StartDate",
+                                "CurrentApprovalStage"
+                            ],
+                            columnMetadata: [
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
+                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
+                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:150, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure (Months)", width:145, dataType:"number", format:"n0", alignment:"center", order:4 },
+                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:5 },
+                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
+                                { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
+                            ]
+                        },
+                        gridOptions: {
+                            dataSource: {
+                                pageSize: 10,
+                                sort: [{ field: "RequestDate", dir: "desc" }]
+                            },
+                            pageable: {
+                                refresh: true,
+                                pageSizes: [10, 20, 50],
+                                buttonCount: 5
+                            },
+                            sortable: true,
+                            filterable: true,
+                            groupable: false,
+                            noRecords: {
+                                template: "No pending advance requests found."
+                            },
+                            height: 360
+                        }
+                    }
+                );
+            }
+
+            async function loadPendingAdvanceRequests() {
+                var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
+                ));
+
+                try {
+                    var response = await fetch(endpoint, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" },
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    });
+
+                    if (!response.ok)
+                        throw new Error("Pending advance service returned HTTP " + response.status + ".");
+
+                    var result = await response.json();
+                    if (!result || result.success !== true)
+                        throw new Error((result && result.message) ||
+                            "Unable to retrieve pending advance requests.");
+
+                    var rows = getProperty(result, "pendingRequests", "PendingRequests");
+                    pendingAdvanceRequestsData = Array.isArray(rows)
+                        ? rows.map(function (item) {
+                            return {
+                                RequestDate: getProperty(item, "empAdvanceRequestDate", "EmpAdvanceRequestDate"),
+                                AdvanceReference: getProperty(item, "empAdvReqCode", "EmpAdvReqCode") || "",
+                                AdvanceType: getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "",
+                                RequestedAmount: toNumber(getProperty(item, "advanceAmount", "AdvanceAmount")),
+                                TenureMonths: toNumber(getProperty(item, "advanceTenure", "AdvanceTenure")),
+                                InstallmentAmount: toNumber(getProperty(item, "advanceInstallment", "AdvanceInstallment")),
+                                StartDate: getProperty(item, "advanceStartDate", "AdvanceStartDate"),
+                                CurrentApprovalStage: getProperty(item, "currentApprovalStage", "CurrentApprovalStage") || "Awaiting approval"
+                            };
+                        })
+                        : [];
+
+                    initializePendingAdvanceRequestsGrid();
+                }
+                catch (error) {
+                    console.error("Pending advance requests loading error:", error);
+                    pendingAdvanceRequestsData = [];
+                    initializePendingAdvanceRequestsGrid();
+                    var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
+                    if (messageElement) {
+                        messageElement.hidden = false;
+                        messageElement.textContent =
+                            "Unable to load pending advance requests. " +
+                            (error && error.message ? error.message : "Please try again later.");
+                    }
+                }
             }
 
             function initializeRepaymentHistoryGrid() {
@@ -1419,52 +1562,7 @@
                     formatCurrency(getProperty(summary, "totalOutstanding", "TotalOutstanding"));
             }
 
-            function populateDueAdvanceInformation(rows) {
-                var body = document.getElementById("dueAdvanceInformationBody");
-                if (!body) return;
-
-                body.replaceChildren();
-
-                if (!Array.isArray(rows) || rows.length === 0) {
-                    var emptyRow = document.createElement("tr");
-                    var emptyCell = document.createElement("td");
-                    emptyCell.colSpan = 7;
-                    emptyCell.className = "text-center text-muted py-4";
-                    emptyCell.textContent =
-                        "No due installment schedule is currently available.";
-                    emptyRow.appendChild(emptyCell);
-                    body.appendChild(emptyRow);
-                    return;
-                }
-
-                rows.forEach(function (item) {
-                    var row = document.createElement("tr");
-                    var values = [
-                        getProperty(item, "dueDate", "DueDate"),
-                        getProperty(item, "advanceType", "AdvanceType"),
-                        getProperty(item, "advanceReference", "AdvanceReference"),
-                        formatCurrency(getProperty(item, "installmentAmount", "InstallmentAmount")),
-                        formatCurrency(getProperty(item, "amountPaid", "AmountPaid")),
-                        formatCurrency(getProperty(item, "dueAmount", "DueAmount")),
-                        getProperty(item, "status", "Status")
-                    ];
-
-                    values.forEach(function (value, index) {
-                        var cell = document.createElement("td");
-                        cell.textContent = value === null || value === undefined
-                            ? ""
-                            : String(value);
-
-                        if (index >= 3 && index <= 5)
-                            cell.className = "text-right";
-
-                        row.appendChild(cell);
-                    });
-
-                    body.appendChild(row);
-                });
-            }
-
+            
             function normalizeRepaymentHistory(rows) {
                 if (!Array.isArray(rows)) return [];
 
@@ -1512,7 +1610,6 @@
                     var summary = getProperty(result, "summary", "Summary") || {};
                     var typeRows = getProperty(result, "advanceTypeSummary", "AdvanceTypeSummary");
                     var monthlyRows = getProperty(result, "monthlyAdvanceSummary", "MonthlyAdvanceSummary");
-                    var dueRows = getProperty(result, "dueAdvances", "DueAdvances");
                     var repaymentRows = getProperty(result, "repaymentHistory", "RepaymentHistory");
                     var installmentRows = getProperty(result, "installmentSummary", "InstallmentSummary");
 
@@ -1575,9 +1672,6 @@
                             };
                         })
                         : [];
-
-                    populateDueAdvanceInformation(dueRows);
-
                     initializeInstallmentStatusGrid();
                     initializeRepaymentHistoryGrid();
                     initializeAdvanceTypeChart();
@@ -1596,8 +1690,6 @@
                     monthlyAdvanceInformationData = [];
                     repaymentHistoryData = [];
                     installmentStatusData = [];
-
-                    populateDueAdvanceInformation([]);
                     initializeInstallmentStatusGrid();
                     initializeRepaymentHistoryGrid();
                     initializeAdvanceTypeChart();
@@ -1608,6 +1700,7 @@
             var advanceTypesLoaded = false;
             var advanceTypesLoading = false;
             var selectedAdvanceConfig = null;
+            var isAdvanceRequestSubmitting = false;
             var advanceTypesUrl = '@Url.Action("AdvanceTypes", "MyAdvances", new { client = ViewBag.ClientSlug })';
             var advanceEligibilityUrl = '@Url.Action("AdvanceEligibility", "MyAdvances", new { client = ViewBag.ClientSlug })';
             var submitAdvanceRequestUrl = '@Url.Action("SubmitAdvanceRequest", "MyAdvances", new { client = ViewBag.ClientSlug })';
@@ -1750,7 +1843,14 @@
 
 
             async function submitAdvanceRequest(typeId, tenure, amount, startDate, reason) {
+                // Guard synchronously before the first await so rapid clicks cannot
+                // start a second POST while the first request is still running.
+                if (isAdvanceRequestSubmitting) return;
+
                 var submitButton = document.getElementById("submitAdvanceRequestButton");
+                var cancelButton = document.getElementById("cancelAdvanceRequestButton");
+                var closeButton = document.getElementById("closeAdvanceRequestButton");
+                var modal = document.getElementById("advanceRequestModal");
                 var antiForgeryInput = document.querySelector(
                     '#advanceRequestForm input[name="__RequestVerificationToken"]');
 
@@ -1760,10 +1860,15 @@
                     return;
                 }
 
-                submitButton.disabled = true;
+                isAdvanceRequestSubmitting = true;
                 var originalButtonHtml = submitButton.innerHTML;
-                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
-                setAdvanceRequestMessage("Submitting your advance request...", "info");
+                submitButton.disabled = true;
+                submitButton.setAttribute("aria-disabled", "true");
+                submitButton.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>Submitting...';
+                if (cancelButton) cancelButton.disabled = true;
+                if (closeButton) closeButton.disabled = true;
+                if (modal) modal.setAttribute("aria-busy", "true");
+                setAdvanceRequestMessage("Submitting your advance request. Please wait...", "info");
 
                 try {
                     var response = await fetch(submitAdvanceRequestUrl, {
@@ -1798,14 +1903,20 @@
                         document.getElementById("requestInstallmentAmount").value = "0.00";
                         document.getElementById("requestAdvanceEndDate").value = "";
                         await loadMyAdvances();
+                        await loadPendingAdvanceRequests();
                         setTimeout(closeAdvanceRequestModal, 1200);
                     }
                 } catch (error) {
                     setAdvanceRequestMessage(
                         error.message || "Advance request could not be submitted.", "error");
                 } finally {
+                    isAdvanceRequestSubmitting = false;
                     submitButton.disabled = false;
+                    submitButton.removeAttribute("aria-disabled");
                     submitButton.innerHTML = originalButtonHtml;
+                    if (cancelButton) cancelButton.disabled = false;
+                    if (closeButton) closeButton.disabled = false;
+                    if (modal) modal.removeAttribute("aria-busy");
                 }
             }
 
@@ -1842,6 +1953,7 @@
             }
 
             function closeAdvanceRequestModal() {
+                if (isAdvanceRequestSubmitting) return;
                 var modal = document.getElementById("advanceRequestModal");
                 if (!modal) return;
                 modal.classList.remove("is-open");
@@ -1894,7 +2006,8 @@
                 }
 
                 document.addEventListener("keydown", function (event) {
-                    if (event.key === "Escape" && modal && modal.classList.contains("is-open"))
+                    if (event.key === "Escape" && modal && modal.classList.contains("is-open") &&
+                        !isAdvanceRequestSubmitting)
                         closeAdvanceRequestModal();
                 });
 
@@ -1920,6 +2033,7 @@
                 if (form) {
                     form.addEventListener("submit", function (event) {
                         event.preventDefault();
+                        if (isAdvanceRequestSubmitting) return;
 
                         var type = document.getElementById("requestAdvanceType").value;
                         var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
@@ -1949,6 +2063,7 @@
                 initializeAdvanceRequestForm();
                 initializeCollapsibleAdvanceSections();
                 loadMyAdvances();
+                loadPendingAdvanceRequests();
             }
 
             if (document.readyState === "loading") {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -160,6 +160,12 @@ namespace ModelStaffSync
         public DateTime AdvanceEndDate { get; set; }
 
         [DisplayName("Request Status")]
+        public bool RequestedToStatus { get; set; }
+        public string RequestedToComments { get; set; }
+        public bool RequestMovedToStatus { get; set; }
+        public string RequestMovedToComments { get; set; }
+        public DateTime RequestApprovalDate { get; set; }
+
         public bool AdvanceRequestStatus { get; set; }
 
         [DisplayName("Last Repay Date")] 
@@ -173,13 +179,6 @@ namespace ModelStaffSync
 
         [DisplayName("RePay Amount")]
         public decimal RePaymentBalance { get; set; }
-
-        // Approval details used by the two-level My Advances approval summary.
-        public bool RequestedToStatus { get; set; }
-        public string RequestedToComments { get; set; }
-        public bool RequestMovedToStatus { get; set; }
-        public string RequestMovedToComments { get; set; }
-        public DateTime RequestApprovalDate { get; set; }
     }
 
     public class EmployeeSpecificAdvanceStatemetns
@@ -210,8 +209,6 @@ namespace ModelStaffSync
 
         [DisplayName("OrderID")] 
         public int OrderID { get; set; }
-
-        // Salary processing record linked to this recovery transaction.
         public int EmpSalID { get; set; }
     }
 
@@ -260,4 +257,27 @@ namespace ModelStaffSync
         [DisplayName("Age Days")]
         public decimal AdvanceAgeDays {  get; set; }
     }
+
+
+    /// <summary>
+    /// Employee-owned advance request that is still waiting for one or more approval stages.
+    /// </summary>
+    public class EmployeePendingAdvanceRequest
+    {
+        public int EmpAdvanceRequestID { get; set; }
+        public string EmpAdvReqCode { get; set; }
+        public DateTime EmpAdvanceRequestDate { get; set; }
+        public string AdvanceTypeTitle { get; set; }
+        public decimal AdvanceAmount { get; set; }
+        public decimal AdvanceTenure { get; set; }
+        public decimal AdvanceInstallment { get; set; }
+        public DateTime AdvanceStartDate { get; set; }
+        public DateTime AdvanceEndDate { get; set; }
+        public bool RequestedToStatus { get; set; }
+        public string RequestedToComments { get; set; }
+        public bool RequestMovedToStatus { get; set; }
+        public string RequestMovedToComments { get; set; }
+        public string CurrentApprovalStage { get; set; }
+    }
+
 }

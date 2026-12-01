@@ -325,72 +325,28 @@ namespace dbStaffSync
                 return new List<AdvanceApprovalPendingList>();
         }
 
-        /// <summary>
-        /// Inserts an employee advance request and persists the reason in
-        /// EmpAdvanceRequestComments. Existing overload remains for desktop compatibility.
-        /// </summary>
-        public int InsertEmpAdvanceRequestMas(int txtEmpPersonalInfoID, int txtAdvanceTypeID,
-            bool IsActive, bool IsDeleted, DateTime txtEmpAdvanceRequestDate,
-            string txtEmpAdvanceRequestComments, int txtRequestedTo, DateTime txtRequestedToDate,
-            bool RequestedToStatus, string txtRequestedToComments, int RequestMovedTo,
-            DateTime txtRequestMovedToDate, bool txtRequestMovedToStatus,
-            string txtRequestMovedToComments, DateTime txtRequestApprovalDate,
-            bool AdvanceRequestStatus, decimal txtAdvanceAmount, decimal txtAdvanceTenure,
-            decimal AdvanceInstallment, DateTime txtAdvanceStartDate, DateTime AdvanceEndDate)
+        public int InsertEmpAdvanceRequestMas(int txtEmpPersonalInfoID, int txtAdvanceTypeID, bool IsActive, bool IsDeleted, DateTime txtEmpAdvanceRequestDate, string txtEmpAdvanceRequestComments, int txtRequestedTo, DateTime txtRequestedToDate, 
+            bool RequestedToStatus, string txtRequestedToComments, int RequestMovedTo, DateTime txtRequestMovedToDate, bool txtRequestMovedToStatus, string txtRequestMovedToComments, DateTime txtRequestApprovalDate, 
+            bool AdvanceRequestStatus, decimal txtAdvanceAmount, decimal txtAdvanceTenure, decimal AdvanceInstallment, DateTime txtAdvanceStartDate, DateTime AdvanceEndDate)
         {
             int affectedRows = 0;
             try
             {
-                if (txtEmpPersonalInfoID <= 0 || txtAdvanceTypeID <= 0 ||
-                    txtRequestedTo <= 0 || RequestMovedTo <= 0)
-                    return 0;
-
-                if (string.IsNullOrWhiteSpace(txtEmpAdvanceRequestComments))
-                    txtEmpAdvanceRequestComments = "Advance Request";
 
                 Response<int> maxRowCount = objGenFunc.getMaxRowCount("EmpAdvanceRequestMas", "EmpAdvanceRequestID");
 
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "INSERT INTO EmpAdvanceRequestMas " +
-                    "(EmpAdvanceRequestID, EmpAdvReqCode, PersonalInfoID, AdvanceTypeID, IsActive, IsDeleted, " +
-                    "EmpAdvanceRequestDate, EmpAdvanceRequestComments, RequestedTo, RequestedToDate, RequestedToStatus, " +
-                    "RequestedToComments, RequestMovedTo, RequestMovedToDate, RequestMovedToStatus, RequestMovedToComments, " +
-                    "RequestApprovalDate, AdvanceRequestStatus, OrderID, AdvanceAmount, AdvanceTenure, AdvanceInstallment, " +
-                    "AdvanceStartDate, AdvanceEndDate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                string strQuery = "INSERT INTO EmpAdvanceRequestMas (EmpAdvanceRequestID, EmpAdvReqCode, PersonalInfoID, AdvanceTypeID, IsActive, IsDeleted, EmpAdvanceRequestDate, EmpAdvanceRequestComments, RequestedTo, RequestedToDate, RequestedToStatus, RequestedToComments, RequestMovedTo, RequestMovedToDate, RequestMovedToStatus, RequestMovedToComments, RequestApprovalDate, AdvanceRequestStatus, OrderID, AdvanceAmount, AdvanceTenure, AdvanceInstallment, AdvanceStartDate, AdvanceEndDate) VALUES " +
+                 "(" + maxRowCount.Data + ",'" + "ADV-REQ-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "', " + txtEmpPersonalInfoID + "," + txtAdvanceTypeID + ", " + IsActive + ", " + IsDeleted + ", '" + txtEmpAdvanceRequestDate.ToString("dd-MMM-yyyy") + "', 'Advance Request', " + txtRequestedTo + ", '" + txtRequestedToDate.ToString("dd-MMM-yyyy") + "', " + RequestedToStatus + ", " + 
+                 "'" + txtRequestedToComments + "', " + RequestMovedTo + ", '" + txtRequestMovedToDate.ToString("dd-MMM-yyyy")  + "', " + txtRequestMovedToStatus + ", '" + txtRequestMovedToComments + "', '" + txtRequestApprovalDate.ToString("dd-MMM-yyyy") + "', " + 
+                 "" + AdvanceRequestStatus + ", " + maxRowCount.Data + ", " + txtAdvanceAmount + ", " + txtAdvanceTenure + ", " + AdvanceInstallment + ", '" + txtAdvanceStartDate.ToString("dd-MMM-yyyy") + "', '" + AdvanceEndDate.ToString("dd-MMM-yyyy") + "')";
 
-                using (OleDbCommand cmd = conn.CreateCommand())
-                {
-                    cmd.CommandType = CommandType.Text;
-                    cmd.CommandText = strQuery;
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = maxRowCount.Data;
-                    cmd.Parameters.Add("?", OleDbType.VarWChar, 30).Value =
-                        "ADV-REQ-" + maxRowCount.Data.ToString().PadLeft(4, '0').Trim();
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = txtEmpPersonalInfoID;
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = txtAdvanceTypeID;
-                    cmd.Parameters.Add("?", OleDbType.Boolean).Value = IsActive;
-                    cmd.Parameters.Add("?", OleDbType.Boolean).Value = IsDeleted;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = txtEmpAdvanceRequestDate;
-                    cmd.Parameters.Add("?", OleDbType.VarWChar, 255).Value = txtEmpAdvanceRequestComments;
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = txtRequestedTo;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = txtRequestedToDate;
-                    cmd.Parameters.Add("?", OleDbType.Boolean).Value = RequestedToStatus;
-                    cmd.Parameters.Add("?", OleDbType.VarWChar, 100).Value = txtRequestedToComments;
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = RequestMovedTo;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = txtRequestMovedToDate;
-                    cmd.Parameters.Add("?", OleDbType.Boolean).Value = txtRequestMovedToStatus;
-                    cmd.Parameters.Add("?", OleDbType.VarWChar, 100).Value = txtRequestMovedToComments;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = txtRequestApprovalDate;
-                    cmd.Parameters.Add("?", OleDbType.Boolean).Value = AdvanceRequestStatus;
-                    cmd.Parameters.Add("?", OleDbType.Integer).Value = maxRowCount.Data;
-                    cmd.Parameters.Add("?", OleDbType.Currency).Value = txtAdvanceAmount;
-                    cmd.Parameters.Add("?", OleDbType.Decimal).Value = txtAdvanceTenure;
-                    cmd.Parameters.Add("?", OleDbType.Currency).Value = AdvanceInstallment;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = txtAdvanceStartDate;
-                    cmd.Parameters.Add("?", OleDbType.Date).Value = AdvanceEndDate;
-                    affectedRows = cmd.ExecuteNonQuery();
-                }
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+                affectedRows = cmd.ExecuteNonQuery();
                 if (affectedRows > 0)
                     affectedRows = maxRowCount.Data;
             }
@@ -723,6 +679,78 @@ namespace dbStaffSync
             return affectedRows;
         }
 
+
+        /// <summary>
+        /// Returns the employee's active advance requests that have not yet completed
+        /// the approval workflow. Rejected/cancelled requests are excluded because the
+        /// existing StaffSync workflow sets AdvanceRequestStatus = True for those requests.
+        /// </summary>
+        public List<EmployeePendingAdvanceRequest> GetEmployeePendingAdvanceRequests(int employeeID)
+        {
+            if (employeeID <= 0)
+                return new List<EmployeePendingAdvanceRequest>();
+
+            OleDbConnection connection = null;
+            try
+            {
+                connection = dbStaffSync.openDBConnection();
+
+                const string query =
+                    "SELECT " +
+                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
+                        " EmpAdvanceRequestMas.EmpAdvReqCode, " +
+                        " EmpAdvanceRequestMas.EmpAdvanceRequestDate, " +
+                        " AdvanceTypeMas.AdvanceTypeTitle, " +
+                        " EmpAdvanceRequestMas.AdvanceAmount, " +
+                        " EmpAdvanceRequestMas.AdvanceTenure, " +
+                        " EmpAdvanceRequestMas.AdvanceInstallment, " +
+                        " EmpAdvanceRequestMas.AdvanceStartDate, " +
+                        " EmpAdvanceRequestMas.AdvanceEndDate, " +
+                        " EmpAdvanceRequestMas.RequestedToStatus, " +
+                        " EmpAdvanceRequestMas.RequestedToComments, " +
+                        " EmpAdvanceRequestMas.RequestMovedToStatus, " +
+                        " EmpAdvanceRequestMas.RequestMovedToComments " +
+                    " FROM " +
+                        " ( (EmpMas INNER JOIN PersonalInfoMas " +
+                        " ON EmpMas.EmpID = PersonalInfoMas.EmpID) " +
+                        " INNER JOIN EmpAdvanceRequestMas " +
+                        " ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID) " +
+                        " INNER JOIN AdvanceTypeMas " +
+                        " ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " +
+                    " WHERE " +
+                        " EmpMas.EmpID = ? " +
+                        " AND EmpAdvanceRequestMas.IsActive = True " +
+                        " AND EmpAdvanceRequestMas.IsDeleted = False " +
+                        " AND EmpAdvanceRequestMas.AdvanceRequestStatus = False " +
+                        " AND (EmpAdvanceRequestMas.RequestedToStatus = False " +
+                        " OR EmpAdvanceRequestMas.RequestMovedToStatus = False) " +
+                    " ORDER BY EmpAdvanceRequestMas.EmpAdvanceRequestDate DESC, " +
+                        " EmpAdvanceRequestMas.EmpAdvanceRequestID DESC";
+
+                using (OleDbCommand command = connection.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = query;
+                    command.Parameters.Add("?", OleDbType.Integer).Value = employeeID;
+
+                    DataTable table = new DataTable();
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                    {
+                        adapter.Fill(table);
+                    }
+
+                    string json = JsonConvert.SerializeObject(table);
+                    return JsonConvert.DeserializeObject<List<EmployeePendingAdvanceRequest>>(json)
+                        ?? new List<EmployeePendingAdvanceRequest>();
+                }
+            }
+            finally
+            {
+                if (connection != null)
+                    dbStaffSync.closeDBConnection();
+            }
+        }
+
         public List<EmployeeSpecificAdvanceInformation> EmployeeSpecificAdvanceInformation(int txtEmpID, int txtAdvanceID)
         {
             List<EmployeeSpecificAdvanceInformation> objEmployeeSpecificAdvanceInformation = new List<EmployeeSpecificAdvanceInformation>();
@@ -749,6 +777,11 @@ namespace dbStaffSync
                                         "EmpAdvanceRequestMas.AdvanceInstallment, " + 
                                         "EmpAdvanceRequestMas.AdvanceStartDate, " + 
                                         "EmpAdvanceRequestMas.AdvanceEndDate, " + 
+                                        "EmpAdvanceRequestMas.RequestedToStatus, " +
+                                        "EmpAdvanceRequestMas.RequestedToComments, " +
+                                        "EmpAdvanceRequestMas.RequestMovedToStatus, " +
+                                        "EmpAdvanceRequestMas.RequestMovedToComments, " +
+                                        "EmpAdvanceRequestMas.RequestApprovalDate, " +
                                         "EmpAdvanceRequestMas.AdvanceRequestStatus, " + 
                                         "( " + 
                                             " SELECT " + 
@@ -838,7 +871,12 @@ namespace dbStaffSync
                                                             "EmpAdvanceRequestMas.AdvanceInstallment, " +
                                                             "EmpAdvanceRequestMas.AdvanceStartDate, " +
                                                             "EmpAdvanceRequestMas.AdvanceEndDate, " +
-                                                            "EmpAdvanceRequestMas.AdvanceRequestStatus, " +
+                                                            "EmpAdvanceRequestMas.RequestedToStatus, " +
+                                        "EmpAdvanceRequestMas.RequestedToComments, " +
+                                        "EmpAdvanceRequestMas.RequestMovedToStatus, " +
+                                        "EmpAdvanceRequestMas.RequestMovedToComments, " +
+                                        "EmpAdvanceRequestMas.RequestApprovalDate, " +
+                                        "EmpAdvanceRequestMas.AdvanceRequestStatus, " +
                                                             "( " +
                                                                 " SELECT " +
                                                                     " TOP 1 AdvanceDate " +
@@ -1047,7 +1085,8 @@ namespace dbStaffSync
                                         " EmpAdvanceDetails.CBalance, " + 
                                         " EmpAdvanceDetails.TRType, " + 
                                         " EmpAdvanceDetails.Comments, " + 
-                                        " EmpAdvanceDetails.OrderID, " +
+                                         " EmpAdvanceDetails.OrderID, " +
+                                        " EmpAdvanceDetails.EmpSalID, " +
                                         " EmpAdvanceRequestMas.EmpAdvanceRequestID " +
                                     " FROM " + 
                                         " EmpAdvanceRequestMas " + 

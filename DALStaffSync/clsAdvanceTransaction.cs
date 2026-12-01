@@ -86,6 +86,11 @@ namespace DALStaffSync
             return objAdvanceTransaction.DeleteAdvanceTransaction(txtEmpAdvanceRecoveryID);
         }
 
+        public List<EmployeePendingAdvanceRequest> GetEmployeePendingAdvanceRequests(int employeeID)
+        {
+            return objAdvanceTransaction.GetEmployeePendingAdvanceRequests(employeeID);
+        }
+
         public List<EmployeeSpecificAdvanceInformation> EmployeeSpecificAdvanceInformation(int txtEmpID, int txtAdvanceID)
         {
             return objAdvanceTransaction.EmployeeSpecificAdvanceInformation(txtEmpID, txtAdvanceID);
