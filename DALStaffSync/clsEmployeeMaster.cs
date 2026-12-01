@@ -22,6 +22,14 @@ namespace DALStaffSync
         }
 
 
+        /// <summary>
+        /// Returns the ClientID associated with the specified employee.
+        /// </summary>
+        public int GetEmployeeClientID(int employeeID)
+        {
+            return objEmployeeMaster.GetEmployeeClientID(employeeID);
+        }
+
         public List<ReportingManagerInfo> getCompleteEmployeesList()
         {
             List<ReportingManagerInfo> employeesList = new List<ReportingManagerInfo>();

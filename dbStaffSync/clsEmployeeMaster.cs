@@ -25,6 +25,38 @@ namespace dbStaffSync
         }
 
 
+        /// <summary>
+        /// Retrieves the tenant/client ID assigned to an employee.
+        /// Uses the existing StaffSync database connection and OleDb parameter binding.
+        /// </summary>
+        public int GetEmployeeClientID(int employeeID)
+        {
+            if (employeeID <= 0)
+                return 0;
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "SELECT ClientID FROM EmpMas WHERE EmpID = ?";
+                    cmd.Parameters.Add("?", OleDbType.Integer).Value = employeeID;
+
+                    object result = cmd.ExecuteScalar();
+                    if (result == null || result == DBNull.Value)
+                        return 0;
+
+                    return Convert.ToInt32(result);
+                }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         public List<ReportingManagerInfo> getCompleteEmployeesList()
         {
             List<ReportingManagerInfo> employeesList = new List<ReportingManagerInfo>();

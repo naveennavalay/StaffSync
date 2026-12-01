@@ -15,9 +15,118 @@
                 <div class="text-muted">Your advance requests, approvals, outstanding installments and repayment history</div>
             </div>
         </div>
-        <div class="advance-page-status">
-            <span class="advance-status-dot"></span>
-            Advance overview
+        <div class="d-flex align-items-center flex-wrap my-advances-header-actions">
+            <div class="advance-page-status mr-3">
+                <span class="advance-status-dot"></span>
+                Advance overview
+            </div>
+            <button type="button" class="btn btn-primary request-advance-button"
+                    id="openAdvanceRequestButton" aria-haspopup="dialog"
+                    aria-controls="advanceRequestModal">
+                <i class="fas fa-plus-circle mr-2"></i>Request Advance
+            </button>
+        </div>
+    </div>
+
+    <!-- Request Advance modal: UI follows the existing desktop frmEmpAdvanceRequest layout. -->
+    <div class="advance-request-modal" id="advanceRequestModal"
+         role="dialog" aria-modal="true" aria-labelledby="advanceRequestModalTitle"
+         aria-hidden="true">
+        <div class="advance-request-backdrop" data-close-advance-modal="true"></div>
+        <div class="advance-request-dialog" role="document">
+            <div class="advance-request-modal-header">
+                <div>
+                    <h4 id="advanceRequestModalTitle">Request Advance</h4>
+                    <p>Enter your advance request details for approval</p>
+                </div>
+                <button type="button" class="advance-modal-close" id="closeAdvanceRequestButton"
+                        aria-label="Close request form">&times;</button>
+            </div>
+
+            <form id="advanceRequestForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="advance-request-modal-body">
+                    <div id="advanceRequestFormMessage" class="advance-form-message" role="alert" hidden></div>
+
+                    <div class="advance-request-form-grid">
+                        <div class="advance-form-field advance-field-type">
+                            <label for="requestAdvanceType">Advance Type <span class="required-mark">*</span></label>
+                            <div class="advance-type-control">
+                                <select id="requestAdvanceType" name="AdvanceTypeID" required>
+                                    <option value="">Select Advance Type</option>
+                                </select>
+                                <button type="button" class="advance-info-button"
+                                        id="advanceTypeInfoButton"
+                                        title="View advance type rules"
+                                        aria-label="Advance type information">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </div>
+                            <small class="advance-field-hint" id="advanceTypeInfoText" hidden>
+                                Advance type rules and eligibility details will be displayed here.
+                            </small>
+                        </div>
+
+                        <div class="advance-form-field advance-field-max">
+                            <label for="requestMaxAllowedAdvance">Max. Allowed Advance</label>
+                            <input type="text" id="requestMaxAllowedAdvance"
+                                   value="—" readonly aria-readonly="true" />
+                        </div>
+
+                        <div class="advance-form-field advance-field-tenure">
+                            <label for="requestAdvanceTenure">Tenure <span class="required-mark">*</span></label>
+                            <div class="advance-input-suffix">
+                                <input type="number" id="requestAdvanceTenure" name="AdvanceTenure"
+                                       min="1" step="1" placeholder="0" required />
+                                <span>Months</span>
+                            </div>
+                        </div>
+
+                        <div class="advance-form-field advance-field-amount">
+                            <label for="requestAdvanceAmount">Advance Amount <span class="required-mark">*</span></label>
+                            <input type="number" id="requestAdvanceAmount" name="AdvanceAmount"
+                                   min="0.01" step="0.01" placeholder="0.00" required />
+                        </div>
+
+                        <div class="advance-form-field advance-field-installment">
+                            <label for="requestInstallmentAmount">Installment Amount</label>
+                            <input type="text" id="requestInstallmentAmount"
+                                   value="0.00" readonly aria-readonly="true" />
+                        </div>
+
+                        <div class="advance-form-field advance-field-start">
+                            <label for="requestAdvanceStartDate">Start Date <span class="required-mark">*</span></label>
+                            <input type="date" id="requestAdvanceStartDate" name="AdvanceStartDate" required />
+                        </div>
+
+                        <div class="advance-form-field advance-field-end">
+                            <label for="requestAdvanceEndDate">End Date</label>
+                            <input type="date" id="requestAdvanceEndDate" name="AdvanceEndDate"
+                                   readonly aria-readonly="true" />
+                        </div>
+
+                        <div class="advance-form-field advance-field-reason">
+                            <label for="requestAdvanceReason">Reason <span class="required-mark">*</span></label>
+                            <textarea id="requestAdvanceReason" name="Reason" rows="3"
+                                      maxlength="1000" placeholder="Enter the reason for requesting this advance"
+                                      required></textarea>
+                        </div>
+                    </div>
+
+                    <div class="advance-request-note">
+                        <i class="fas fa-info-circle"></i>
+                        Your request will follow the configured approval workflow. Maximum eligibility and
+                        advance type rules must be confirmed from the employee's current salary and advance configuration.
+                    </div>
+                </div>
+
+                <div class="advance-request-modal-footer">
+                    <button type="button" class="btn btn-light" id="cancelAdvanceRequestButton">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="submitAdvanceRequestButton">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Request
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -436,6 +545,215 @@
             filter: brightness(0.975);
         }
 
+    
+        /* Request Advance action and modal */
+        .my-advances-page .my-advances-header-actions { gap: 10px; }
+        .my-advances-page .request-advance-button {
+            border-radius: 9px;
+            padding: 9px 16px;
+            font-weight: 600;
+            box-shadow: 0 3px 9px rgba(46, 112, 210, 0.16);
+        }
+        .my-advances-page .advance-request-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1085;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+        }
+        .my-advances-page .advance-request-modal.is-open { display: flex; }
+        .my-advances-page .advance-request-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(17, 32, 55, 0.48);
+            backdrop-filter: blur(2px);
+        }
+        .my-advances-page .advance-request-dialog {
+            position: relative;
+            z-index: 1;
+            width: min(780px, 100%);
+            max-height: calc(100vh - 44px);
+            overflow: auto;
+            background: #DCEBF7;
+            border: 1px solid #C6D8E8;
+            border-radius: 14px;
+            box-shadow: 0 18px 55px rgba(16, 39, 68, 0.25);
+        }
+        .my-advances-page .advance-request-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid rgba(91, 125, 157, 0.18);
+        }
+        .my-advances-page .advance-request-modal-header h4 {
+            margin: 0 0 4px;
+            color: #244D75;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        .my-advances-page .advance-request-modal-header p {
+            margin: 0;
+            color: #647D94;
+            font-size: 12px;
+        }
+        .my-advances-page .advance-modal-close {
+            border: 0;
+            background: transparent;
+            color: #536D84;
+            font-size: 29px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .my-advances-page .advance-request-modal-body { padding: 20px 24px; }
+        .my-advances-page .advance-request-form-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            grid-template-areas:
+                "type max"
+                "tenure ."
+                "amount installment"
+                "start end"
+                "reason reason";
+            column-gap: 28px;
+            row-gap: 15px;
+        }
+        .my-advances-page .advance-field-type { grid-area: type; }
+        .my-advances-page .advance-field-max { grid-area: max; }
+        .my-advances-page .advance-field-tenure { grid-area: tenure; }
+        .my-advances-page .advance-field-amount { grid-area: amount; }
+        .my-advances-page .advance-field-installment { grid-area: installment; }
+        .my-advances-page .advance-field-start { grid-area: start; }
+        .my-advances-page .advance-field-end { grid-area: end; }
+        .my-advances-page .advance-field-reason { grid-area: reason; }
+        .my-advances-page .advance-form-field { min-width: 0; }
+        .my-advances-page .advance-form-field label {
+            display: block;
+            margin: 0 0 6px;
+            color: #263F57;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .my-advances-page .advance-form-field input,
+        .my-advances-page .advance-form-field select,
+        .my-advances-page .advance-form-field textarea {
+            display: block;
+            width: 100%;
+            min-height: 38px;
+            padding: 8px 10px;
+            border: 1px solid #B7C9D9;
+            border-radius: 5px;
+            background: #F8FBFE;
+            color: #253B50;
+            font-size: 13px;
+            outline: none;
+        }
+        .my-advances-page .advance-form-field input:focus,
+        .my-advances-page .advance-form-field select:focus,
+        .my-advances-page .advance-form-field textarea:focus {
+            border-color: #4386D9;
+            box-shadow: 0 0 0 3px rgba(67, 134, 217, 0.13);
+        }
+        .my-advances-page .advance-form-field input[readonly] {
+            background: #EDF3F8;
+            color: #536B80;
+        }
+        .my-advances-page .advance-type-control {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .my-advances-page .advance-type-control select { flex: 1; }
+        .my-advances-page .advance-info-button {
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: #1F3348;
+            font-size: 25px;
+            cursor: pointer;
+        }
+        .my-advances-page .advance-input-suffix {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .my-advances-page .advance-input-suffix input { flex: 1; }
+        .my-advances-page .advance-input-suffix span {
+            color: #435D75;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .my-advances-page .required-mark { color: #C34B4B; }
+        .my-advances-page .advance-field-hint {
+            display: block;
+            margin-top: 5px;
+            color: #607991;
+            font-size: 11px;
+        }
+        .my-advances-page .advance-field-reason { grid-column: 1 / -1; }
+        .my-advances-page .advance-form-field textarea {
+            min-height: 88px;
+            resize: vertical;
+        }
+        .my-advances-page .advance-request-note {
+            display: flex;
+            gap: 9px;
+            margin-top: 18px;
+            padding: 10px 12px;
+            border: 1px solid rgba(87, 125, 160, 0.18);
+            border-radius: 7px;
+            background: rgba(255,255,255,0.42);
+            color: #536D84;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        .my-advances-page .advance-request-note i { margin-top: 2px; color: #4779AA; }
+        .my-advances-page .advance-form-message {
+            margin-bottom: 15px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        .my-advances-page .advance-form-message.error {
+            border: 1px solid #E9B8B8;
+            background: #FFF0F0;
+            color: #9A3333;
+        }
+        .my-advances-page .advance-form-message.info {
+            border: 1px solid #B9D4EA;
+            background: #EFF7FD;
+            color: #315F84;
+        }
+        .my-advances-page .advance-request-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 24px 20px;
+            border-top: 1px solid rgba(91, 125, 157, 0.18);
+        }
+        .my-advances-page .advance-request-modal-footer .btn { min-width: 105px; border-radius: 7px; }
+        body.advance-request-modal-open { overflow: hidden; }
+
+        @@media (max-width: 640px) {
+            .my-advances-page .advance-request-modal { padding: 10px; }
+            .my-advances-page .advance-request-dialog { max-height: calc(100vh - 20px); }
+            .my-advances-page .advance-request-modal-header,
+            .my-advances-page .advance-request-modal-body { padding-left: 16px; padding-right: 16px; }
+            .my-advances-page .advance-request-form-grid {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "type" "max" "tenure" "amount" "installment"
+                    "start" "end" "reason";
+                row-gap: 12px;
+            }
+            .my-advances-page .my-advances-header-actions { margin-top: 12px; }
+        }
+
     </style>
 
 @section Scripts {
@@ -624,22 +942,22 @@
                                 "Status"
                             ],
                             columnMetadata: [
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Adv. Request Code", width:180, dataType:"string", alignment:"left", order:1 },
-                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Title", width:175, dataType:"string", alignment:"left", order:0 },
-                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
+                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:160, dataType:"string", alignment:"left", order:1 },
+                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
                                 { field:"IssueAmount", sourceName:"IssueAmount", title:"Issue Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Inst. Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
-                                { field:"TotalInstallments", sourceName:"TotalInstallments", title:"No. of Inst.", width:125, dataType:"number", alignment:"center", order:5 },
-                                { field:"PaidInstallments", sourceName:"PaidInstallments", title:"Paid", width:125, dataType:"number", alignment:"center", order:6 },
-                                { field:"PartialInstallments", sourceName:"PartialInstallments", title:"Partial", width:125, dataType:"number", alignment:"center", order:7 },
-                                { field:"DueInstallments", sourceName:"DueInstallments", title:"Due", width:125, dataType:"number", alignment:"center", order:8 },
-                                { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:125, dataType:"number", alignment:"center", order:9 },
-                                { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Repaid", width:130, dataType:"number", format:"n2", alignment:"right", order:10 },
+                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
+                                { field:"TotalInstallments", sourceName:"TotalInstallments", title:"Total Installments", width:145, dataType:"number", alignment:"center", order:5 },
+                                { field:"PaidInstallments", sourceName:"PaidInstallments", title:"Paid", width:100, dataType:"number", alignment:"center", order:6 },
+                                { field:"PartialInstallments", sourceName:"PartialInstallments", title:"Partial", width:100, dataType:"number", alignment:"center", order:7 },
+                                { field:"DueInstallments", sourceName:"DueInstallments", title:"Due", width:100, dataType:"number", alignment:"center", order:8 },
+                                { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:100, dataType:"number", alignment:"center", order:9 },
+                                { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Total Repaid", width:145, dataType:"number", format:"n2", alignment:"right", order:10 },
                                 { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding", width:145, dataType:"number", format:"n2", alignment:"right", order:11 },
                                 { field:"RecoveredPercentage", sourceName:"RecoveredPercentage", title:"% Recovered", width:145, dataType:"number", format:"n2", alignment:"right", order:12 },
                                 { field:"ToBeRecoveredPercentage", sourceName:"ToBeRecoveredPercentage", title:"% To Be Recovered", width:145, dataType:"number", format:"n2", alignment:"right", order:13 },
-                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:14 },
-                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:15 },
+                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:14 },
+                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:15 },
                                 { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:16 }
                             ]
                         },
@@ -1249,7 +1567,348 @@
                 }
             }
 
+            var advanceTypesLoaded = false;
+            var advanceTypesLoading = false;
+            var selectedAdvanceConfig = null;
+            var advanceTypesUrl = '@Url.Action("AdvanceTypes", "MyAdvances", new { client = ViewBag.ClientSlug })';
+            var advanceEligibilityUrl = '@Url.Action("AdvanceEligibility", "MyAdvances", new { client = ViewBag.ClientSlug })';
+            var submitAdvanceRequestUrl = '@Url.Action("SubmitAdvanceRequest", "MyAdvances", new { client = ViewBag.ClientSlug })';
+
+            function setAdvanceRequestMessage(message, type) {
+                var element = document.getElementById("advanceRequestFormMessage");
+                if (!element) return;
+                element.textContent = message || "";
+                element.className = "advance-form-message " + (type || "info");
+                element.hidden = !message;
+            }
+
+            // Read the response body once and report useful diagnostics instead of
+            // allowing response.json() to throw "Unexpected end of JSON input".
+            async function readAdvanceServiceJson(response, operationName) {
+                var responseText = await response.text();
+                var payload = null;
+
+                if (responseText && responseText.trim()) {
+                    try {
+                        payload = JSON.parse(responseText);
+                    } catch (parseError) {
+                        var preview = responseText.replace(/\\s+/g, " ").trim().substring(0, 180);
+                        throw new Error(
+                            operationName + " returned an invalid JSON response (HTTP " +
+                            response.status + ")." +
+                            (preview ? " Response: " + preview : ""));
+                    }
+                }
+
+                if (!response.ok) {
+                    throw new Error(
+                        (payload && payload.message) ||
+                        (operationName + " failed (HTTP " + response.status + ")."));
+                }
+
+                if (!payload || typeof payload !== "object") {
+                    throw new Error(operationName + " returned an empty response.");
+                }
+
+                if (payload.success !== true) {
+                    throw new Error(
+                        payload.message ||
+                        (operationName + " returned an unsuccessful response."));
+                }
+
+                return payload;
+            }
+
+            function formatAdvanceCurrency(value) {
+                return Number(value || 0).toLocaleString("en-IN", {
+                    style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2
+                });
+            }
+
+            async function loadAdvanceTypes(forceReload) {
+                var select = document.getElementById("requestAdvanceType");
+                if (!select || advanceTypesLoading) return;
+                if (advanceTypesLoaded && !forceReload) return;
+
+                advanceTypesLoading = true;
+                select.disabled = true;
+                select.innerHTML = '<option value="">Loading advance types...</option>';
+                try {
+                    var response = await fetch(advanceTypesUrl, {
+                        method: "GET", credentials: "same-origin",
+                        headers: { "Accept": "application/json" }, cache: "no-store"
+                    });
+                    var payload = await readAdvanceServiceJson(response, "Advance type list");
+
+                    select.innerHTML = '<option value="">Select Advance Type</option>';
+                    (payload.advanceTypes || []).forEach(function (item) {
+                        var option = document.createElement("option");
+                        option.value = item.AdvanceTypeID;
+                        option.textContent = item.AdvanceTypeTitle;
+                        select.appendChild(option);
+                    });
+                    advanceTypesLoaded = true;
+                    if (!payload.advanceTypes || payload.advanceTypes.length === 0) {
+                        setAdvanceRequestMessage("No active advance types are configured for this client.", "info");
+                    }
+                } catch (error) {
+                    select.innerHTML = '<option value="">Unable to load advance types</option>';
+                    setAdvanceRequestMessage(error.message || "Unable to load advance types.", "error");
+                } finally {
+                    select.disabled = false;
+                    advanceTypesLoading = false;
+                }
+            }
+
+            async function loadSelectedAdvanceEligibility() {
+                var select = document.getElementById("requestAdvanceType");
+                var maxInput = document.getElementById("requestMaxAllowedAdvance");
+                var tenureInput = document.getElementById("requestAdvanceTenure");
+                var typeId = select ? select.value : "";
+                selectedAdvanceConfig = null;
+                maxInput.value = "—";
+                tenureInput.removeAttribute("max");
+                document.getElementById("advanceTypeInfoText").textContent =
+                    "Select an advance type to view its eligibility and tenure rules.";
+                if (!typeId) return;
+
+                select.disabled = true;
+                setAdvanceRequestMessage("Loading eligibility based on your current salary structure...", "info");
+                try {
+                    // Build the query string safely whether Url.Action produced a URL
+                    // with an existing query string or a clean path.
+                    var eligibilityRequestUrl = new URL(advanceEligibilityUrl, window.location.origin);
+                    eligibilityRequestUrl.searchParams.set("advanceTypeId", typeId);
+                    var response = await fetch(eligibilityRequestUrl.toString(), {
+                        method: "GET", credentials: "same-origin",
+                        headers: { "Accept": "application/json" }, cache: "no-store"
+                    });
+                    var payload = await readAdvanceServiceJson(response, "Advance eligibility");
+
+                    selectedAdvanceConfig = payload;
+                    maxInput.value = formatAdvanceCurrency(payload.maxAllowedAdvance);
+                    if (Number(payload.maxTenure) > 0) {
+                        tenureInput.max = Number(payload.maxTenure);
+                        document.getElementById("advanceTypeInfoText").textContent =
+                            "Maximum tenure: " + payload.maxTenure + " months. Salary basis: " +
+                            payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
+                    } else {
+                        document.getElementById("advanceTypeInfoText").textContent =
+                            "Salary basis: " + payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
+                    }
+                    setAdvanceRequestMessage("Eligibility loaded successfully.", "success");
+                    validateAdvanceRequestInputs();
+                } catch (error) {
+                    selectedAdvanceConfig = null;
+                    maxInput.value = "—";
+                    tenureInput.removeAttribute("max");
+                    document.getElementById("advanceTypeInfoText").textContent =
+                        "Eligibility details could not be loaded. Please check the message above.";
+                    setAdvanceRequestMessage(error.message || "Unable to load eligibility.", "error");
+                } finally {
+                    select.disabled = false;
+                }
+            }
+
+
+            async function submitAdvanceRequest(typeId, tenure, amount, startDate, reason) {
+                var submitButton = document.getElementById("submitAdvanceRequestButton");
+                var antiForgeryInput = document.querySelector(
+                    '#advanceRequestForm input[name="__RequestVerificationToken"]');
+
+                if (!antiForgeryInput || !antiForgeryInput.value) {
+                    setAdvanceRequestMessage(
+                        "Security token is missing. Refresh the page and try again.", "error");
+                    return;
+                }
+
+                submitButton.disabled = true;
+                var originalButtonHtml = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+                setAdvanceRequestMessage("Submitting your advance request...", "info");
+
+                try {
+                    var response = await fetch(submitAdvanceRequestUrl, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        headers: {
+                            "Accept": "application/json",
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": antiForgeryInput.value
+                        },
+                        body: JSON.stringify({
+                            advanceTypeID: Number(typeId),
+                            tenure: tenure,
+                            advanceAmount: amount,
+                            startDate: startDate,
+                            reason: reason
+                        })
+                    });
+
+                    var payload = await readAdvanceServiceJson(response, "Advance request submission");
+                    setAdvanceRequestMessage(
+                        (payload.message || "Advance request submitted successfully.") +
+                        (payload.requestCode ? " Reference: " + payload.requestCode + "." : ""),
+                        payload.approvalTaskCreated === false ? "error" : "success");
+
+                    if (payload.success === true) {
+                        // Clear form only after the server confirms that the request row was saved.
+                        document.getElementById("advanceRequestForm").reset();
+                        selectedAdvanceConfig = null;
+                        document.getElementById("requestMaxAllowedAdvance").value = "—";
+                        document.getElementById("requestInstallmentAmount").value = "0.00";
+                        document.getElementById("requestAdvanceEndDate").value = "";
+                        await loadMyAdvances();
+                        setTimeout(closeAdvanceRequestModal, 1200);
+                    }
+                } catch (error) {
+                    setAdvanceRequestMessage(
+                        error.message || "Advance request could not be submitted.", "error");
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = originalButtonHtml;
+                }
+            }
+
+            function validateAdvanceRequestInputs() {
+                var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                if (!selectedAdvanceConfig) return true;
+                if (Number(selectedAdvanceConfig.maxTenure) > 0 && tenure > Number(selectedAdvanceConfig.maxTenure)) {
+                    setAdvanceRequestMessage("Tenure cannot be greater than the maximum allowed tenure of " + selectedAdvanceConfig.maxTenure + " months.", "error");
+                    return false;
+                }
+                if (amount > Number(selectedAdvanceConfig.maxAllowedAdvance)) {
+                    setAdvanceRequestMessage("Advance amount cannot be greater than the maximum allowed advance of " + formatAdvanceCurrency(selectedAdvanceConfig.maxAllowedAdvance) + ".", "error");
+                    return false;
+                }
+                return true;
+            }
+
+            function openAdvanceRequestModal() {
+                var modal = document.getElementById("advanceRequestModal");
+                if (!modal) return;
+                modal.classList.add("is-open");
+                modal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("advance-request-modal-open");
+                setAdvanceRequestMessage("", "info");
+                var startDate = document.getElementById("requestAdvanceStartDate");
+                if (startDate && !startDate.value) {
+                    var now = new Date();
+                    startDate.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+                }
+                loadAdvanceTypes(false);
+                var firstField = document.getElementById("requestAdvanceType");
+                if (firstField) firstField.focus();
+            }
+
+            function closeAdvanceRequestModal() {
+                var modal = document.getElementById("advanceRequestModal");
+                if (!modal) return;
+                modal.classList.remove("is-open");
+                modal.setAttribute("aria-hidden", "true");
+                document.body.classList.remove("advance-request-modal-open");
+            }
+
+            function updateAdvanceRequestEstimate() {
+                var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                var startValue = document.getElementById("requestAdvanceStartDate").value;
+                var installment = tenure > 0 ? amount / tenure : 0;
+
+                document.getElementById("requestInstallmentAmount").value =
+                    installment.toLocaleString("en-IN", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+
+                var endInput = document.getElementById("requestAdvanceEndDate");
+                if (startValue && tenure > 0) {
+                    var startDate = new Date(startValue + "T00:00:00");
+                    startDate.setMonth(startDate.getMonth() + tenure);
+                    var yyyy = startDate.getFullYear();
+                    var mm = String(startDate.getMonth() + 1).padStart(2, "0");
+                    var dd = String(startDate.getDate()).padStart(2, "0");
+                    endInput.value = yyyy + "-" + mm + "-" + dd;
+                } else {
+                    endInput.value = "";
+                }
+            }
+
+            function initializeAdvanceRequestForm() {
+                var openButton = document.getElementById("openAdvanceRequestButton");
+                var closeButton = document.getElementById("closeAdvanceRequestButton");
+                var cancelButton = document.getElementById("cancelAdvanceRequestButton");
+                var modal = document.getElementById("advanceRequestModal");
+                var form = document.getElementById("advanceRequestForm");
+
+                if (openButton) openButton.addEventListener("click", openAdvanceRequestModal);
+                var advanceTypeSelect = document.getElementById("requestAdvanceType");
+                if (advanceTypeSelect) advanceTypeSelect.addEventListener("change", loadSelectedAdvanceEligibility);
+                if (closeButton) closeButton.addEventListener("click", closeAdvanceRequestModal);
+                if (cancelButton) cancelButton.addEventListener("click", closeAdvanceRequestModal);
+
+                if (modal) {
+                    modal.querySelectorAll("[data-close-advance-modal='true']").forEach(function (element) {
+                        element.addEventListener("click", closeAdvanceRequestModal);
+                    });
+                }
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape" && modal && modal.classList.contains("is-open"))
+                        closeAdvanceRequestModal();
+                });
+
+                ["requestAdvanceAmount", "requestAdvanceTenure", "requestAdvanceStartDate"]
+                    .forEach(function (id) {
+                        var element = document.getElementById(id);
+                        if (element) element.addEventListener("input", function () {
+                            updateAdvanceRequestEstimate();
+                            if (selectedAdvanceConfig) validateAdvanceRequestInputs();
+                        });
+                        if (element && id === "requestAdvanceStartDate")
+                            element.addEventListener("change", updateAdvanceRequestEstimate);
+                    });
+
+                var infoButton = document.getElementById("advanceTypeInfoButton");
+                var infoText = document.getElementById("advanceTypeInfoText");
+                if (infoButton && infoText) {
+                    infoButton.addEventListener("click", function () {
+                        infoText.hidden = !infoText.hidden;
+                    });
+                }
+
+                if (form) {
+                    form.addEventListener("submit", function (event) {
+                        event.preventDefault();
+
+                        var type = document.getElementById("requestAdvanceType").value;
+                        var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                        var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                        var startDate = document.getElementById("requestAdvanceStartDate").value;
+                        var reason = document.getElementById("requestAdvanceReason").value.trim();
+
+                        if (!type || tenure <= 0 || amount <= 0 || !startDate || !reason) {
+                            setAdvanceRequestMessage(
+                                "Please complete all required fields with valid values.", "error");
+                            return;
+                        }
+                        if (!selectedAdvanceConfig) {
+                            setAdvanceRequestMessage("Please select an advance type and wait for eligibility to load.", "error");
+                            return;
+                        }
+                        if (!validateAdvanceRequestInputs()) return;
+
+                        submitAdvanceRequest(type, tenure, amount, startDate, reason);
+                    });
+                }
+
+                updateAdvanceRequestEstimate();
+            }
+
             function initializePage() {
+                initializeAdvanceRequestForm();
                 initializeCollapsibleAdvanceSections();
                 loadMyAdvances();
             }

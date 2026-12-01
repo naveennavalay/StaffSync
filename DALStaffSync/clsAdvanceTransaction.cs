@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using System;
 using System.Collections.Generic;
 using System.Data.OleDb;
