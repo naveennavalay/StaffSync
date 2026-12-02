@@ -261,6 +261,7 @@
 
         /* Keep Request Advance at the far right, with the overview pill under the description. */
         .my-advances-page .my-advances-title-row {
+            position: relative;
             width: 100%;
         }
         .my-advances-page .my-advances-title-content {
@@ -269,10 +270,14 @@
             align-items: flex-start;
         }
         .my-advances-page .my-advances-header-actions {
-            flex: 0 0 auto;
-            margin-left: auto;
+            position: absolute;
+            top: 50px;
+            right: 0;
+            z-index: 5;
+            display: flex;
             justify-content: flex-end;
             text-align: right;
+            margin: 0;
         }
         .my-advances-page .request-advance-button {
             margin-left: auto;
@@ -795,6 +800,7 @@
                 row-gap: 12px;
             }
             .my-advances-page .my-advances-header-actions {
+                position: static;
                 margin-top: 12px;
                 margin-left: auto;
                 width: 100%;
@@ -1081,11 +1087,11 @@
                                 "CurrentApprovalStage"
                             ],
                             columnMetadata: [
+                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
                                 { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
                                 { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
                                 { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:150, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure (Months)", width:145, dataType:"number", format:"n0", alignment:"center", order:4 },
+                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure (Months)", width:125, dataType:"number", format:"n0", alignment:"center", order:4 },
                                 { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:5 },
                                 { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
                                 { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
