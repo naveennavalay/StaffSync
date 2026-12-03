@@ -76,13 +76,13 @@
             box-shadow: none !important;
         }
 
-        #profileTabs > .k-content {
-            padding: 1.25rem;
-        }
+            #profileTabs > .k-content {
+                padding: 1.25rem;
+            }
 
-        #profileTabs > .k-tabstrip-items-wrapper {
-            overflow-x: auto;
-        }
+            #profileTabs > .k-tabstrip-items-wrapper {
+                overflow-x: auto;
+            }
 
         .profile-empty {
             padding: 1rem;
@@ -237,7 +237,7 @@
         }
 
         /* Explicit ListBox layout for the current Kendo theme/build.
-                                                           Some older Kendo bundles do not apply the expected flex layout. */
+                                                                   Some older Kendo bundles do not apply the expected flex layout. */
         .profile-demo-card .k-listbox {
             display: flex !important;
             flex-direction: row !important;
@@ -402,10 +402,10 @@
             }
 
         /*         @@ media (max-width: 700px) {
-                                                                    .profile-demo-grid {
-                                                                        grid-template-columns: 1fr;
-                                                                    }
-                                                                } */
+                                                                            .profile-demo-grid {
+                                                                                grid-template-columns: 1fr;
+                                                                            }
+                                                                        } */
 
         /* Calm, low-contrast profile grids: soft sage/blue surfaces and readable typography. */
         .profile-workspace,
@@ -497,7 +497,78 @@
             .profile-bank-table tbody tr:last-child td {
                 border-bottom: 0;
             }
-    </style>
+
+        /* My Approvals notification shortcut */
+        .profile-heading-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: .75rem;
+        }
+
+        .profile-approval-notification {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #d9e3dc;
+            border-radius: 50%;
+            background: #fff;
+            color: #294c3e;
+            text-decoration: none;
+            transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+        }
+
+            .profile-approval-notification:hover,
+            .profile-approval-notification:focus-visible {
+                color: #1f3e32;
+                background: #edf4ef;
+                border-color: #a9c1b1;
+                box-shadow: 0 0 0 3px rgba(52, 120, 88, .12);
+                outline: none;
+            }
+
+            .profile-approval-notification svg {
+                width: 21px;
+                height: 21px;
+                display: block;
+            }
+
+        .profile-approval-notification-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: #dc3545;
+            color: #fff;
+            font-size: .68rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+            .profile-approval-notification-count.d-none {
+                display: none !important;
+            }
+
+        @@media (max-width: 640px) {
+            .profile-heading-actions
+
+        {
+            justify-content: flex-start;
+            margin-top: .75rem;
+        }
+
+        }</style>
 }
 
 <div class="page-heading profile-page-heading">
@@ -506,7 +577,23 @@
         <h1>My Profile</h1>
         <p>View your information maintained by your organisation.</p>
     </div>
-    <div class="profile-readonly-note"><span>✓</span> Read-only profile</div>
+    <div class="profile-heading-actions">
+        <a class="profile-approval-notification"
+           href="@Url.Action("Index", "MyApprovals", new { client = ViewBag.ClientSlug })"
+           aria-label="My Approvals"
+           title="My Approvals">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span id="myApprovalsNotificationCount"
+                  class="profile-approval-notification-count d-none"
+                  aria-live="polite"
+                  aria-atomic="true">0</span>
+        </a>
+        <div class="profile-readonly-note"><span>✓</span> Read-only profile</div>
+    </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
@@ -1738,6 +1825,27 @@
                 $tabStrip.css("--profile-tab-content-height", maximumHeight + "px");
             }
         }
+
+        (() => {
+            const badge = document.getElementById('myApprovalsNotificationCount');
+            if (!badge) return;
+            const countUrl = '@Url.Action("Count", "MyApprovals", new { client = ViewBag.ClientSlug })';
+            async function refreshMyApprovalsCount() {
+                try {
+                    const response = await fetch(countUrl, { headers: { 'Accept':'application/json' }, cache:'no-store' });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    const count = Math.max(0, Number(data.count || 0));
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    badge.classList.toggle('d-none', count === 0);
+                } catch { /* Keep dashboard usable if the approval service is temporarily unavailable. */ }
+            }
+            refreshMyApprovalsCount();
+            // Refresh on tab focus; do not introduce a background polling timer.
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) refreshMyApprovalsCount();
+            });
+        })();
 
         // All repeating profile grids use the shared attribute-driven initializer.
         // Each element carries its own data and metadata payload, so grids remain independent.

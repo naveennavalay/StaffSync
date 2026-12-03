@@ -248,18 +248,22 @@ namespace ModelStaffSync
         [DisplayName("Department")] 
         public string DepartmentTitle { get; set; }
         public int PersonalInfoID { get; set; }
-        //public int AssetCatMasID { get; set; }
 
-        //[DisplayName("Asset CategoryName")]
-        //public string AssetCategoryName { get; set; }
+        // Asset detail fields returned by the approval-list query.
+        // Required for DataTable JSON deserialization in dbStaffSync.
+        public int AssetCatMasID { get; set; }
 
-        //public int AssetID { get; set; }
-        
-        //[DisplayName("Asset Code")] 
-        //public string AssetCode { get; set; }
+        [DisplayName("Asset Category")]
+        public string AssetCategoryName { get; set; }
 
-        //[DisplayName("Asset Name")] 
-        //public string AssetName { get; set; }
+        public int AssetID { get; set; }
+
+        [DisplayName("Asset Code")]
+        public string AssetCode { get; set; }
+
+        [DisplayName("Asset Name")]
+        public string AssetName { get; set; }
+
         public int AssetRequestID {  set; get; }
 
         [DisplayName("Asset Request Code")] 

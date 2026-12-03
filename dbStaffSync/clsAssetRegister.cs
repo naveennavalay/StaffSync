@@ -442,23 +442,24 @@ namespace dbStaffSync
                                                         INNER JOIN AssetMas AS A ON C.AssetCatMasID = A.AssetCatMasID
                                                     )
                                                     INNER JOIN (
-                                                        EmpAssetRequest AS R
+                                                        (
+                                                            EmpAssetRequest AS R
+                                                            INNER JOIN EmpAssetRequestDetails AS RD ON R.AssetRequestID = RD.AssetRequestID
+                                                        )
                                                         INNER JOIN EmpMas AS E ON R.AssetRequestByID = E.EmpID
-                                                    ) ON A.AssetID = R.AssetID
+                                                    ) ON A.AssetID = RD.AssetID
                                                 ) ON CL.ClientID = E.ClientID
                                             ) ON P.DepartmentID = E.DepartmentID
                                         ) ON D.DesignationID = E.EmpDesignationID
                                     WHERE
-                                        (
-                                            ((E.EmpID) > 1)
-                                            AND ((R.AssetRequestByStatus) = False)
-                                            AND ((R.RequestedToStatus) = False)
-                                            AND ((R.AssetRequestStatus) = False)
-                                            AND ((CL.ClientID) = " + txtClientID + @")
-                                            AND ((R.IsActive) = True)
-                                            AND ((R.IsDeleted) = False)
-                                            AND ((C.ClientID) = [CL].[ClientID])
-                                        )
+                                        E.EmpID > 1
+                                        AND R.AssetRequestByStatus = False
+                                        AND R.RequestedToStatus = False
+                                        AND R.AssetRequestStatus = False
+                                        AND CL.ClientID = " + txtClientID + @"
+                                        AND R.IsActive = True
+                                        AND R.IsDeleted = False
+                                        AND C.ClientID = CL.ClientID
                                     ORDER BY
                                         R.AssetRequestID,
                                         R.AssetRequestDate;";
@@ -497,124 +498,99 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "";
-                strQuery = @"SELECT
-                                E.EmpID,
-                                E.EmpCode,
-                                E.EmpName,
-                                D.DesignationTitle,
-                                P.DepartmentTitle,
-                                C.AssetCatMasID,
-                                C.AssetName AS AssetCategoryName,
-                                A.AssetID,
-                                A.AssetCode,
-                                A.AssetName,
-                                R.AssetRequestID,
-                                R.AssetRequestCode,
-                                R.AssetRequestDate,
-                                R.AssetRequestByID,
-                                R.AssetRequestComments,
-                                R.AssetRequestByStatus,
-                                IIf(R.AssetRequestByStatus = False, ""Pending"", """") AS RequestStatus,
-                                R.RequestedTo,
-                                R.RequestedDate,
-                                R.RequestedToStatus,
-                                R.RequestedToComments,
-                                R.AssetRequestStatus,
-                                CL.ClientID
-                            FROM
-                                DesigMas AS D
-                                INNER JOIN (
-                                    DepMas AS P
-                                    INNER JOIN (
-                                        ClientMas AS CL
-                                        INNER JOIN (
-                                            (
-                                                AssetCategoryMas AS C
-                                                INNER JOIN AssetMas AS A ON C.AssetCatMasID = A.AssetCatMasID
-                                            )
-                                            INNER JOIN (
-                                                EmpAssetRequest AS R
-                                                INNER JOIN EmpMas AS E ON R.AssetRequestByID = E.EmpID
-                                            ) ON A.AssetID = R.AssetID
-                                        ) ON CL.ClientID = E.ClientID
-                                    ) ON P.DepartmentID = E.DepartmentID
-                                ) ON D.DesignationID = E.EmpDesignationID
-                            WHERE
+                // First-level approval queue:
+                // AssetRequestByID is the requester; RequestedTo is the assigned approver.
+                // AssetID is stored in EmpAssetRequestDetails, not EmpAssetRequest.
+                string strQuery = @"
+                    SELECT
+                        E.EmpID,
+                        E.EmpCode,
+                        E.EmpName,
+                        D.DesignationTitle,
+                        P.DepartmentTitle,
+                        C.AssetCatMasID,
+                        C.AssetName AS AssetCategoryName,
+                        A.AssetID,
+                        A.AssetCode,
+                        A.AssetName,
+                        R.AssetRequestID,
+                        R.AssetRequestCode,
+                        R.AssetRequestDate,
+                        R.AssetRequestByID,
+                        R.AssetRequestComments,
+                        R.AssetRequestByStatus,
+                        IIf(R.AssetRequestByStatus = False, ""Pending"", """") AS RequestStatus,
+                        R.RequestedTo,
+                        R.RequestedDate,
+                        R.RequestedToStatus,
+                        R.RequestedToComments,
+                        R.AssetRequestStatus,
+                        CL.ClientID
+                    FROM
+                        DesigMas AS D
+                        INNER JOIN
+                        (
+                            DepMas AS P
+                            INNER JOIN
+                            (
+                                ClientMas AS CL
+                                INNER JOIN
                                 (
-                                    
-                                    ((R.AssetRequestByID) = " + FirstApproverID + @")
-                                    AND ((R.AssetRequestByStatus) = False)
-                                    AND ((R.RequestedToStatus) = False)
-                                    AND ((R.AssetRequestStatus) = False)
-                                    AND ((R.IsActive) = True)
-                                    AND ((R.IsDeleted) = False)
-                                    AND ((CL.ClientID) = " + txtClientID + @")
-                                    AND ((C.ClientID) = [CL].[ClientID])
-                                )
-                            ORDER BY
-                                R.AssetRequestID,
-                                R.AssetRequestDate;";
-
-
-                strQuery = @"SELECT
-                                    EmpMas.EmpID,
-                                    EmpMas.EmpCode,
-                                    EmpMas.EmpName,
-                                    DepMas.DepartmentTitle,
-                                    DesigMas.DesignationTitle,
-                                    PersonalInfoMas.PersonalInfoID,
-                                    EmpAssetRequest.AssetRequestID,
-                                    EmpAssetRequest.AssetRequestCode,
-                                    EmpAssetRequest.AssetRequestDate,
-                                    EmpAssetRequest.AssetRequestComments,
-                                    EmpAssetRequest.RequestedDate,
-                                    EmpAssetRequest.RequestedTo,
-                                    EmpAssetRequest.RequestedToComments,
-                                    EmpAssetRequest.AssetRequestStatus,
-                                    EmpAssetRequest.AssetRequestByID,
-                                    IIf(EmpAssetRequest.AssetRequestByStatus = False, ""Pending"", """") AS RequestStatus,
-                                    EmpAssetRequest.RequestedToStatus,
-                                    ClientMas.ClientID
-                                FROM
+                                    (
+                                        AssetCategoryMas AS C
+                                        INNER JOIN AssetMas AS A
+                                            ON C.AssetCatMasID = A.AssetCatMasID
+                                    )
+                                    INNER JOIN
                                     (
                                         (
-                                            ClientMas
-                                            INNER JOIN (
-                                                DesigMas
-                                                INNER JOIN (
-                                                    DepMas
-                                                    INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID
-                                                ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID
-                                            ) ON ClientMas.ClientID = EmpMas.ClientID
+                                            EmpAssetRequest AS R
+                                            INNER JOIN EmpAssetRequestDetails AS RD
+                                                ON R.AssetRequestID = RD.AssetRequestID
                                         )
-                                        INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID
+                                        INNER JOIN EmpMas AS E
+                                            ON R.AssetRequestByID = E.EmpID
                                     )
-                                    INNER JOIN EmpAssetRequest ON PersonalInfoMas.PersonalInfoID = EmpAssetRequest.PersonalInfoID
-                                WHERE
-                                    (
-                                        ((EmpAssetRequest.AssetRequestByID) = " + FirstApproverID + @")
-                                        AND ((EmpAssetRequest.AssetRequestByStatus) = False)
-                                        AND ((EmpAssetRequest.RequestedToStatus) = False)
-                                        AND ((EmpAssetRequest.AssetRequestStatus) = False)
-                                        AND ((ClientMas.ClientID) = " + txtClientID + @")
-                                    );";
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                cmd.ExecuteNonQuery();
+                                        ON A.AssetID = RD.AssetID
+                                )
+                                    ON CL.ClientID = E.ClientID
+                            )
+                                ON P.DepartmentID = E.DepartmentID
+                        )
+                            ON D.DesignationID = E.EmpDesignationID
+                    WHERE
+                        E.EmpID > 1
+                        AND R.RequestedTo = " + FirstApproverID + @"
+                        AND R.AssetRequestByStatus = False
+                        AND R.RequestedToStatus = False
+                        AND R.AssetRequestStatus = False
+                        AND R.IsActive = True
+                        AND R.IsDeleted = False
+                        AND CL.ClientID = " + txtClientID + @"
+                        AND C.ClientID = CL.ClientID
+                    ORDER BY
+                        R.AssetRequestID,
+                        R.AssetRequestDate;";
 
-                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
-                da.Fill(dt);
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strQuery;
 
-                string DataTableToJSon = "";
-                DataTableToJSon = JsonConvert.SerializeObject(dt);
-                objAssetApproverPendingListInfo = JsonConvert.DeserializeObject<List<AssetApproverPendingList>>(DataTableToJSon);
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+
+                string dataTableToJson = JsonConvert.SerializeObject(dt);
+                objAssetApproverPendingListInfo =
+                    JsonConvert.DeserializeObject<List<AssetApproverPendingList>>(dataTableToJson)
+                    ?? new List<AssetApproverPendingList>();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                objAssetApproverPendingListInfo = new List<AssetApproverPendingList>();
             }
             finally
             {
@@ -633,123 +609,98 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "";
-                strQuery = @"SELECT
-                                E.EmpID,
-                                E.EmpCode,
-                                E.EmpName,
-                                D.DesignationTitle,
-                                P.DepartmentTitle,
-                                C.AssetCatMasID,
-                                C.AssetName AS AssetCategoryName,
-                                A.AssetID,
-                                A.AssetCode,
-                                A.AssetName,
-                                R.AssetRequestID,
-                                R.AssetRequestCode,
-                                R.AssetRequestDate,
-                                R.AssetRequestComments,
-                                R.AssetRequestByID,                                
-                                R.AssetRequestByStatus,
-                                IIf(R.AssetRequestStatus = False, ""Pending"", """") AS RequestStatus,
-                                R.RequestedTo,
-                                R.RequestedDate,
-                                R.RequestedToStatus,
-                                R.RequestedToComments,
-                                R.AssetRequestStatus,
-                                CL.ClientID
-                            FROM
-                                DesigMas AS D
-                                INNER JOIN (
-                                    DepMas AS P
-                                    INNER JOIN (
-                                        ClientMas AS CL
-                                        INNER JOIN (
-                                            (
-                                                AssetCategoryMas AS C
-                                                INNER JOIN AssetMas AS A ON C.AssetCatMasID = A.AssetCatMasID
-                                            )
-                                            INNER JOIN (
-                                                EmpAssetRequest AS R
-                                                INNER JOIN EmpMas AS E ON R.AssetRequestByID = E.EmpID
-                                            ) ON A.AssetID = R.AssetID
-                                        ) ON CL.ClientID = E.ClientID
-                                    ) ON P.DepartmentID = E.DepartmentID
-                                ) ON D.DesignationID = E.EmpDesignationID
-                            WHERE
+                // Second-level approval queue:
+                // AssetID is stored in EmpAssetRequestDetails, not EmpAssetRequest.
+                string strQuery = @"
+                    SELECT
+                        E.EmpID,
+                        E.EmpCode,
+                        E.EmpName,
+                        D.DesignationTitle,
+                        P.DepartmentTitle,
+                        C.AssetCatMasID,
+                        C.AssetName AS AssetCategoryName,
+                        A.AssetID,
+                        A.AssetCode,
+                        A.AssetName,
+                        R.AssetRequestID,
+                        R.AssetRequestCode,
+                        R.AssetRequestDate,
+                        R.AssetRequestByID,
+                        R.AssetRequestComments,
+                        R.AssetRequestByStatus,
+                        IIf(R.AssetRequestStatus = False, ""Pending"", """") AS RequestStatus,
+                        R.RequestedTo,
+                        R.RequestedDate,
+                        R.RequestedToStatus,
+                        R.RequestedToComments,
+                        R.AssetRequestStatus,
+                        CL.ClientID
+                    FROM
+                        DesigMas AS D
+                        INNER JOIN
+                        (
+                            DepMas AS P
+                            INNER JOIN
+                            (
+                                ClientMas AS CL
+                                INNER JOIN
                                 (
-                                    ((R.RequestedTo) = " + SecondApproverID + @")
-                                    AND ((R.AssetRequestByStatus) = True)
-                                    AND ((R.RequestedToStatus) = True)
-                                    AND ((R.AssetRequestStatus) = False)
-                                    AND ((R.IsActive) = True)
-                                    AND ((R.IsDeleted) = False)
-                                    AND ((CL.ClientID) = " + txtClientID + @")
-                                    AND ((C.ClientID) = [CL].[ClientID])
-                                )
-                            ORDER BY
-                                R.AssetRequestID,
-                                R.AssetRequestDate;";
-
-                strQuery = @"SELECT
-                                    EmpMas.EmpID,
-                                    EmpMas.EmpCode,
-                                    EmpMas.EmpName,
-                                    DepMas.DepartmentTitle,
-                                    DesigMas.DesignationTitle,
-                                    PersonalInfoMas.PersonalInfoID,
-                                    EmpAssetRequest.AssetRequestID,
-                                    EmpAssetRequest.AssetRequestCode,
-                                    EmpAssetRequest.AssetRequestDate,
-                                    EmpAssetRequest.AssetRequestComments,
-                                    EmpAssetRequest.RequestedDate,
-                                    EmpAssetRequest.RequestedTo,
-                                    EmpAssetRequest.RequestedToComments,
-                                    EmpAssetRequest.RequestedToStatus,
-                                    EmpAssetRequest.AssetRequestStatus,
-                                    EmpAssetRequest.RequestedTo,
-                                    IIf(EmpAssetRequest.AssetRequestStatus = False, ""Pending"", """") AS RequestStatus,
-                                    ClientMas.ClientID
-                                FROM
+                                    (
+                                        AssetCategoryMas AS C
+                                        INNER JOIN AssetMas AS A
+                                            ON C.AssetCatMasID = A.AssetCatMasID
+                                    )
+                                    INNER JOIN
                                     (
                                         (
-                                            DesigMas
-                                            INNER JOIN (
-                                                DepMas
-                                                INNER JOIN (
-                                                    ClientMas
-                                                    INNER JOIN EmpMas ON ClientMas.ClientID = EmpMas.ClientID
-                                                ) ON DepMas.DepartmentID = EmpMas.DepartmentID
-                                            ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID
+                                            EmpAssetRequest AS R
+                                            INNER JOIN EmpAssetRequestDetails AS RD
+                                                ON R.AssetRequestID = RD.AssetRequestID
                                         )
-                                        INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID
+                                        INNER JOIN EmpMas AS E
+                                            ON R.AssetRequestByID = E.EmpID
                                     )
-                                    INNER JOIN EmpAssetRequest ON PersonalInfoMas.PersonalInfoID = EmpAssetRequest.PersonalInfoID
-                                WHERE
-                                    (
-                                        ((EmpAssetRequest.AssetRequestByStatus) = True)
-                                        AND ((EmpAssetRequest.RequestedToStatus) = True)
-                                        AND ((EmpAssetRequest.AssetRequestStatus) = False)
-                                        AND ((EmpAssetRequest.RequestedTo) = " + SecondApproverID + @")
-                                        AND ((ClientMas.ClientID) = " + txtClientID + @")
-                                    );";
+                                        ON A.AssetID = RD.AssetID
+                                )
+                                    ON CL.ClientID = E.ClientID
+                            )
+                                ON P.DepartmentID = E.DepartmentID
+                        )
+                            ON D.DesignationID = E.EmpDesignationID
+                    WHERE
+                        E.EmpID > 1
+                        AND R.RequestedTo = " + SecondApproverID + @"
+                        AND R.AssetRequestByStatus = True
+                        AND R.RequestedToStatus = True
+                        AND R.AssetRequestStatus = False
+                        AND R.IsActive = True
+                        AND R.IsDeleted = False
+                        AND CL.ClientID = " + txtClientID + @"
+                        AND C.ClientID = CL.ClientID
+                    ORDER BY
+                        R.AssetRequestID,
+                        R.AssetRequestDate;";
 
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                cmd.ExecuteNonQuery();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strQuery;
 
-                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
-                da.Fill(dt);
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
 
-                string DataTableToJSon = "";
-                DataTableToJSon = JsonConvert.SerializeObject(dt);
-                objAssetApproverPendingListInfo = JsonConvert.DeserializeObject<List<AssetApproverPendingList>>(DataTableToJSon);
+                string dataTableToJson = JsonConvert.SerializeObject(dt);
+                objAssetApproverPendingListInfo =
+                    JsonConvert.DeserializeObject<List<AssetApproverPendingList>>(dataTableToJson)
+                    ?? new List<AssetApproverPendingList>();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                objAssetApproverPendingListInfo = new List<AssetApproverPendingList>();
             }
             finally
             {
