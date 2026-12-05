@@ -288,7 +288,7 @@ namespace dbStaffSync
                                     " WHERE " + 
                                         " ( " + 
                                             " ((ClientMas.ClientID) = " + txtClientID + ") " +
-                                            " AND ((EmpAdvanceRequestMas.RequestedTo) = " + txtSecondApproverID + ") " +
+                                            " AND ((EmpAdvanceRequestMas.RequestMovedTo) = " + txtSecondApproverID + ") " +
                                             " AND ( " +
                                                 " (EmpAdvanceRequestMas.RequestMovedToComments) = 'Pending' OR (EmpAdvanceRequestMas.RequestMovedToComments) = 'In Progress'" +
                                             " ) " + 

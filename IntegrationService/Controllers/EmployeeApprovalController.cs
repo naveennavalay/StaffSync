@@ -37,17 +37,36 @@ namespace IntegrationService.Controllers
                 var firstReimb = SafeList(reimbursement.FirstApprovalPendingReimbursmentApprovalList(clientId, employeeId));
                 var secondReimb = SafeList(reimbursement.SecondApprovalPendingReimbursmentApprovalList(clientId, employeeId));
 
-                return Ok(new
+                var payload = new
                 {
                     success = true,
                     employeeId,
-                    advanceRequests = MapRows(firstAdvance, "advance", "First")
-                        .Concat(MapRows(secondAdvance, "advance", "Second")).ToList(),
+                    advanceRequests = DeduplicateByRequestId(
+                        MapRows(firstAdvance, "advance", "First")
+                            .Concat(MapRows(secondAdvance, "advance", "Second"))).ToList(),
                     assetRequests = MapRows(firstAssets, "asset", "First")
                         .Concat(MapRows(secondAssets, "asset", "Second")).ToList(),
                     reimbursementRequests = MapRows(firstReimb, "reimbursement", "First")
                         .Concat(MapRows(secondReimb, "reimbursement", "Second")).ToList()
-                });
+                };
+                // Build the response without Request.CreateResponse because this
+                // IntegrationService project does not expose that extension method.
+                var response = new System.Net.Http.HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new System.Net.Http.StringContent(
+                        Newtonsoft.Json.JsonConvert.SerializeObject(payload),
+                        System.Text.Encoding.UTF8,
+                        "application/json")
+                };
+
+                response.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue
+                {
+                    NoCache = true,
+                    NoStore = true,
+                    MustRevalidate = true
+                };
+                response.Headers.Pragma.ParseAdd("no-cache");
+                return ResponseMessage(response);
             }
             catch (Exception ex)
             {
@@ -69,8 +88,9 @@ namespace IntegrationService.Controllers
                 var a = new clsAdvanceTransaction();
                 var s = new clsAssetRegister();
                 var r = new clsEmpReimbursRequestInfo();
-                int advanceCount = SafeList(a.AdvanceFirstApprovalPendingList(clientId, employeeId)).Count
-                    + SafeList(a.AdvanceSecondApprovalPendingList(clientId, employeeId)).Count;
+                var firstAdvance = SafeList(a.AdvanceFirstApprovalPendingList(clientId, employeeId));
+                var secondAdvance = SafeList(a.AdvanceSecondApprovalPendingList(clientId, employeeId));
+                int advanceCount = DistinctRequestCount(firstAdvance, secondAdvance, "EmpAdvanceRequestID", "AdvanceRequestID");
                 int assetCount = SafeList(s.FirstApprovalPendingAssetApprovalList(clientId, employeeId)).Count
                     + SafeList(s.SecondApprovalPendingAssetApprovalList(clientId, employeeId)).Count;
                 int reimbursementCount = SafeList(r.FirstApprovalPendingReimbursmentApprovalList(clientId, employeeId)).Count
@@ -283,6 +303,29 @@ namespace IntegrationService.Controllers
         }
 
         private static List<T> SafeList<T>(List<T> source) { return source ?? new List<T>(); }
+
+        // A request may be returned by both approval-stage queries when the same
+        // employee is assigned at both levels. Keep one row per request ID.
+        // The first-stage list is concatenated first, so First takes precedence.
+        private static IEnumerable<object> DeduplicateByRequestId(IEnumerable<object> rows)
+        {
+            var seen = new HashSet<int>();
+            foreach (var row in rows)
+            {
+                int requestId = GetInt(row, "requestId");
+                if (requestId > 0 && seen.Add(requestId))
+                    yield return row;
+            }
+        }
+
+        private static int DistinctRequestCount<T>(IEnumerable<T> first, IEnumerable<T> second, params string[] idProperties)
+        {
+            return first.Cast<object>().Concat(second.Cast<object>())
+                .Select(row => GetInt(row, idProperties))
+                .Where(id => id > 0)
+                .Distinct()
+                .Count();
+        }
 
         private static IEnumerable<object> MapRows<T>(List<T> rows, string category, string stage)
         {

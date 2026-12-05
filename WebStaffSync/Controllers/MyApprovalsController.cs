@@ -59,19 +59,10 @@ namespace WebStaffSync.Controllers
             if (model?.Items == null || model.Items.Count == 0)
                 return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "Select at least one request." }));
 
-            var allowedCategories = new[] { "advance", "asset", "reimbursement" };
-            var allowedStatuses = new[] { "Pending", "In Progress", "Approved", "Cancelled", "Rejected" };
-
-            if (model.Items.Count > 100 || model.Items.Any(x =>
-                x == null || x.RequestId <= 0 ||
-                string.IsNullOrWhiteSpace(x.Category) ||
-                !allowedCategories.Contains(x.Category, StringComparer.OrdinalIgnoreCase) ||
-                string.IsNullOrWhiteSpace(x.Status) ||
-                !allowedStatuses.Contains(x.Status, StringComparer.OrdinalIgnoreCase)))
-                return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "One or more approval items contain an invalid category, request ID or status. Maximum batch size is 100." }));
-
-            if (model.Items.GroupBy(x => $"{x.Category.Trim().ToLowerInvariant()}:{x.RequestId}").Any(g => g.Count() > 1))
-                return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "Duplicate request items are not allowed." }));
+            if (model.Items.Any(x => x.RequestId <= 0 ||
+                !new[] { "Pending", "In Progress", "Approved", "Cancelled", "Rejected" }
+                    .Contains(x.Status, StringComparer.OrdinalIgnoreCase)))
+                return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "Invalid request or status." }));
 
             return Proxy(HttpMethod.Post, "process", client, model, cancellationToken);
         }
@@ -110,24 +101,11 @@ namespace WebStaffSync.Controllers
                 using var response = await clientHttp.SendAsync(
                     request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";
 
-                // Do not forward an IIS/ASP.NET HTML error page as JSON. This was
-                // the cause of the browser error: Unexpected token '<', "<!DOCTYPE".
-                if (!response.IsSuccessStatusCode ||
-                    (!mediaType.Contains("json", StringComparison.OrdinalIgnoreCase) &&
-                     !body.TrimStart().StartsWith("{", StringComparison.Ordinal) &&
-                     !body.TrimStart().StartsWith("[", StringComparison.Ordinal)))
-                {
-                    _logger.LogWarning("My Approvals {Operation} returned HTTP {StatusCode} with content type {ContentType}.",
-                        operation, (int)response.StatusCode, mediaType);
-                    return StatusCode((int)HttpStatusCode.BadGateway, new
-                    {
-                        success = false,
-                        message = "The approval service returned an invalid or unsuccessful response.",
-                        upstreamStatus = (int)response.StatusCode
-                    });
-                }
+                // Approval queues are live workflow data; never serve a cached response.
+                Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                Response.Headers["Pragma"] = "no-cache";
+                Response.Headers["Expires"] = "0";
 
                 return new ContentResult
                 {

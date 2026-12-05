@@ -520,7 +520,13 @@
             return column;
         });
 
-        // Map original data keys to safe internal Kendo fields.
+        // Map configured/displayed columns to safe internal Kendo fields.
+        // IMPORTANT: retain every other source property too. Callers may use
+        // non-displayed fields (for example requestId / AssetRequestID) in
+        // row-click handlers and save operations. The previous implementation
+        // copied only sourceNames, silently discarding those fields on the
+        // initial bind. A later Refresh could rebind a differently-shaped
+        // object and make the issue appear intermittent.
         var mappedRows = rows.map(function (row) {
             var mappedRow = {};
 
@@ -539,6 +545,17 @@
                         ? null
                         : row[actualKey];
             });
+
+            // Preserve non-column fields under their original property names.
+            // Do not overwrite a mapped Kendo field if a raw key happens to
+            // collide with one of the safe field names.
+            if (row && typeof row === "object") {
+                Object.keys(row).forEach(function (rawKey) {
+                    if (!Object.prototype.hasOwnProperty.call(mappedRow, rawKey)) {
+                        mappedRow[rawKey] = row[rawKey];
+                    }
+                });
+            }
 
             return mappedRow;
         });
@@ -606,7 +623,7 @@
     }
 
     var api = {
-        version: "1.2.0",
+        version: "1.2.1",
 
         findColumnMetadata: findMetadata,
 

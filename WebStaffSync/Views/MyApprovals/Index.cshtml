@@ -66,7 +66,11 @@
                 <option value="Cancelled">Cancelled</option>
                 <option value="Rejected">Rejected</option>
             </select>
-            <small>The selected status will be updated in this grid row. Select Process Status to save it to the database.</small>
+            <label class="approval-apply-all">
+                <input type="checkbox" id="applyStatusToAllRows" />
+                <span>Apply to all rows</span>
+            </label>
+            <small>When unchecked, only the clicked row is selected. When checked, the selected status is applied to every row in this category. Click Process Status to save selected rows.</small>
         </div>
         <div class="approval-modal-footer">
             <button type="button" class="approvals-secondary-btn" id="cancelApprovalStatus">Close</button>
@@ -76,46 +80,311 @@
 </div>
 
 <style>
-.my-approvals-page{padding:1.25rem;background:#fff;color:#344e68}
-.my-approvals-page .approvals-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 20px}
-.my-approvals-page .approvals-page-heading h2{margin:0;color:#315d87;font-size:1.45rem;font-weight:650}
-.my-approvals-page .approvals-page-heading p{margin:5px 0 0;color:#8795a4;font-size:.86rem}
-.my-approvals-page .approvals-refresh-btn,.my-approvals-page .approvals-process-btn,.my-approvals-page .approvals-secondary-btn{border:1px solid #3478bd;border-radius:6px;padding:8px 14px;background:#3478bd;color:#fff;font-size:.84rem;font-weight:600;cursor:pointer}
-.my-approvals-page .approvals-refresh-btn{background:#fff;color:#3478bd}
-.my-approvals-page button:disabled{opacity:.5;cursor:not-allowed}
-.my-approvals-page .approvals-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.my-approvals-page .approvals-summary-card{min-height:86px;padding:14px 17px;border:1px solid #e4ebf2;border-radius:10px;background:#f7f9fc;box-shadow:0 2px 8px rgba(30,55,80,.04)}
-.my-approvals-page .approvals-summary-card span{display:block;color:#61758a;font-size:.82rem}
-.my-approvals-page .approvals-summary-card strong{display:block;margin-top:7px;color:#284f75;font-size:1.55rem}
-.my-approvals-page .approvals-panel{margin-bottom:17px;overflow:hidden;border:1px solid #e8edf3;border-radius:10px;background:#f5f7fb;box-shadow:0 2px 8px rgba(30,55,80,.04)}
-.my-approvals-page .approvals-panel-heading{padding:14px 18px;border-bottom:1px solid #e8edf3}
-.my-approvals-page .approvals-panel-heading h5{margin:0;color:#315d87;font-size:1rem;font-weight:650}
-.my-approvals-page .approvals-panel-heading p{margin:4px 0 0;color:#8795a4;font-size:.78rem}
-.my-approvals-page .approvals-grid-host{padding:12px 15px 15px}
-.my-approvals-page .k-grid{border:0;font-size:.86rem}
-.my-approvals-page .k-grid .k-grid-header{background:#f4f8fc}
-.my-approvals-page .k-grid .k-header{color:#52677b;font-weight:650}
-.my-approvals-page .k-grid td{padding-top:9px;padding-bottom:9px}
-.my-approvals-page .approval-status-action{border:0;background:transparent;color:#1769aa;text-decoration:underline;font-weight:650;cursor:pointer;padding:2px 0}
-.my-approvals-page .approvals-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin:10px 0 24px}
-.my-approvals-page #stagedApprovalCount{color:#7b8794;font-size:.82rem}
-.my-approvals-page .approvals-alert{padding:10px 14px;margin-bottom:14px;border-radius:6px;font-size:.86rem}
-.my-approvals-page .approvals-alert.error{background:#fff0f0;border:1px solid #f0caca;color:#9b3030}
-.my-approvals-page .approvals-alert.success{background:#edf8f1;border:1px solid #c9e8d4;color:#267448}
-#approvalStatusModal{position:fixed;inset:0;z-index:10050;background:rgba(18,35,55,.42);align-items:center;justify-content:center;padding:18px}
-#approvalStatusModal.is-open{display:flex!important}
-#approvalStatusModal .approval-modal-card{width:min(100%,390px);background:#fff;border:1px solid #e3eaf1;border-radius:10px;box-shadow:0 12px 38px rgba(20,40,65,.24);overflow:hidden}
-#approvalStatusModal .approval-modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#f5f7fb;border-bottom:1px solid #e8edf3;color:#315d87}
-#approvalStatusModal .approval-modal-header h5{margin:0;font-size:1rem;font-weight:650}
-#approvalStatusModal .approval-modal-close{border:0;background:transparent;color:#52677b;font-size:25px;line-height:1;cursor:pointer}
-#approvalStatusModal .approval-modal-body{padding:18px}
-#approvalStatusModal .approval-modal-body label{display:block;margin-bottom:7px;color:#52677b;font-size:.85rem;font-weight:600}
-#approvalStatusModal .approval-status-select{display:block;width:100%;padding:9px 10px;border:1px solid #cbd7e3;border-radius:6px;background:#fff;color:#344e68}
-#approvalStatusModal .approval-modal-body small{display:block;margin-top:10px;color:#8795a4;line-height:1.45}
-#approvalStatusModal .approval-modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #e8edf3}
-.my-approvals-page .k-grid td.approval-status-cell{cursor:pointer;color:#1769aa;font-weight:650}
-.my-approvals-page .k-grid td.approval-status-cell:hover{text-decoration:underline;background:#f0f6fc}
-@@media(max-width:767px){.my-approvals-page{padding:.75rem}.my-approvals-page .approvals-summary{grid-template-columns:1fr}.my-approvals-page .approvals-page-heading{align-items:flex-start}.my-approvals-page .approvals-actions{align-items:flex-end;flex-direction:column}}
+    .my-approvals-page {
+        padding: 1.25rem;
+        background: #fff;
+        color: #344e68
+    }
+
+        .my-approvals-page .approvals-page-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 4px 0 20px
+        }
+
+            .my-approvals-page .approvals-page-heading h2 {
+                margin: 0;
+                color: #315d87;
+                font-size: 1.45rem;
+                font-weight: 650
+            }
+
+            .my-approvals-page .approvals-page-heading p {
+                margin: 5px 0 0;
+                color: #8795a4;
+                font-size: .86rem
+            }
+
+        .my-approvals-page .approvals-refresh-btn, .my-approvals-page .approvals-process-btn, .my-approvals-page .approvals-secondary-btn {
+            border: 1px solid #3478bd;
+            border-radius: 6px;
+            padding: 8px 14px;
+            background: #3478bd;
+            color: #fff;
+            font-size: .84rem;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .my-approvals-page .approvals-refresh-btn {
+            background: #fff;
+            color: #3478bd
+        }
+
+        .my-approvals-page button:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+        .my-approvals-page .approvals-summary {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 12px;
+            margin-bottom: 18px
+        }
+
+        .my-approvals-page .approvals-summary-card {
+            min-height: 86px;
+            padding: 14px 17px;
+            border: 1px solid #e4ebf2;
+            border-radius: 10px;
+            background: #f7f9fc;
+            box-shadow: 0 2px 8px rgba(30,55,80,.04)
+        }
+
+            .my-approvals-page .approvals-summary-card span {
+                display: block;
+                color: #61758a;
+                font-size: .82rem
+            }
+
+            .my-approvals-page .approvals-summary-card strong {
+                display: block;
+                margin-top: 7px;
+                color: #284f75;
+                font-size: 1.55rem
+            }
+
+        .my-approvals-page .approvals-panel {
+            margin-bottom: 17px;
+            overflow: hidden;
+            border: 1px solid #e8edf3;
+            border-radius: 10px;
+            background: #f5f7fb;
+            box-shadow: 0 2px 8px rgba(30,55,80,.04)
+        }
+
+        .my-approvals-page .approvals-panel-heading {
+            padding: 14px 18px;
+            border-bottom: 1px solid #e8edf3
+        }
+
+            .my-approvals-page .approvals-panel-heading h5 {
+                margin: 0;
+                color: #315d87;
+                font-size: 1rem;
+                font-weight: 650
+            }
+
+            .my-approvals-page .approvals-panel-heading p {
+                margin: 4px 0 0;
+                color: #8795a4;
+                font-size: .78rem
+            }
+
+        .my-approvals-page .approvals-grid-host {
+            padding: 12px 15px 15px
+        }
+
+        .my-approvals-page .k-grid {
+            border: 0;
+            font-size: .86rem
+        }
+
+            .my-approvals-page .k-grid .k-grid-header {
+                background: #f4f8fc
+            }
+
+            .my-approvals-page .k-grid .k-header {
+                color: #52677b;
+                font-weight: 650
+            }
+
+            .my-approvals-page .k-grid td {
+                padding-top: 9px;
+                padding-bottom: 9px
+            }
+
+        .my-approvals-page .approval-status-action {
+            border: 0;
+            background: transparent;
+            color: #1769aa;
+            text-decoration: underline;
+            font-weight: 650;
+            cursor: pointer;
+            padding: 2px 0
+        }
+
+        .my-approvals-page .approvals-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 14px;
+            margin: 10px 0 24px
+        }
+
+        .my-approvals-page #stagedApprovalCount {
+            color: #7b8794;
+            font-size: .82rem
+        }
+
+        .my-approvals-page .approvals-alert {
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            border-radius: 6px;
+            font-size: .86rem
+        }
+
+            .my-approvals-page .approvals-alert.error {
+                background: #fff0f0;
+                border: 1px solid #f0caca;
+                color: #9b3030
+            }
+
+            .my-approvals-page .approvals-alert.success {
+                background: #edf8f1;
+                border: 1px solid #c9e8d4;
+                color: #267448
+            }
+
+    #approvalStatusModal {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2147483000 !important;
+        background: rgba(18,35,55,.55) !important;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        visibility: visible
+    }
+
+        #approvalStatusModal.is-open {
+            display: flex !important
+        }
+
+        #approvalStatusModal .approval-modal-card {
+            width: min(100%,390px);
+            background: #fff;
+            border: 1px solid #e3eaf1;
+            border-radius: 10px;
+            box-shadow: 0 12px 38px rgba(20,40,65,.24);
+            overflow: hidden
+        }
+
+        #approvalStatusModal .approval-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: #f5f7fb;
+            border-bottom: 1px solid #e8edf3;
+            color: #315d87
+        }
+
+            #approvalStatusModal .approval-modal-header h5 {
+                margin: 0;
+                font-size: 1rem;
+                font-weight: 650
+            }
+
+        #approvalStatusModal .approval-modal-close {
+            border: 0;
+            background: transparent;
+            color: #52677b;
+            font-size: 25px;
+            line-height: 1;
+            cursor: pointer
+        }
+
+        #approvalStatusModal .approval-modal-body {
+            padding: 18px
+        }
+
+            #approvalStatusModal .approval-modal-body label {
+                display: block;
+                margin-bottom: 7px;
+                color: #52677b;
+                font-size: .85rem;
+                font-weight: 600
+            }
+
+        #approvalStatusModal .approval-status-select {
+            display: block;
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #cbd7e3;
+            border-radius: 6px;
+            background: #fff;
+            color: #344e68
+        }
+
+        #approvalStatusModal .approval-apply-all {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            margin: 13px 0 4px !important;
+            color: #344e68 !important;
+            font-weight: 600 !important
+        }
+
+            #approvalStatusModal .approval-apply-all input {
+                width: 16px;
+                height: 16px;
+                margin: 0
+            }
+
+    .my-approvals-page .approval-row-select {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: #3478bd
+    }
+
+    #approvalStatusModal .approval-modal-body small {
+        display: block;
+        margin-top: 10px;
+        color: #8795a4;
+        line-height: 1.45
+    }
+
+    #approvalStatusModal .approval-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 18px;
+        border-top: 1px solid #e8edf3
+    }
+
+    .my-approvals-page .k-grid td.approval-status-plain-cell {
+        cursor: pointer;
+        color: #1769aa;
+        font-weight: 650
+    }
+
+        .my-approvals-page .k-grid td.approval-status-plain-cell:hover {
+            background: #f0f6fc
+        }
+
+    @@media(max-width:767px) {
+        .my-approvals-page {
+            padding: .75rem
+        }
+
+            .my-approvals-page .approvals-summary {
+                grid-template-columns: 1fr
+            }
+
+            .my-approvals-page .approvals-page-heading {
+                align-items: flex-start
+            }
+
+            .my-approvals-page .approvals-actions {
+                align-items: flex-end;
+                flex-direction: column
+            }
+    }
 </style>
 
 @section Scripts {
@@ -130,243 +399,520 @@
     <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
 
-<script>
-(function () {
-    "use strict";
+    <script>
+        (function () {
+            "use strict";
 
-    var pendingUrl = '@Url.Action("Pending", "MyApprovals", new { client = clientSlug })';
-    var processUrl = '@Url.Action("Process", "MyApprovals", new { client = clientSlug })';
-    var csrfToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-    var gridRefs = {};
-    var staged = new Map();
-    var activeStatusTarget = null;
-    var modalElement = document.getElementById("approvalStatusModal");
+            var pendingUrl = '@Url.Action("Pending", "MyApprovals", new { client = clientSlug })';
+            var processUrl = '@Url.Action("Process", "MyApprovals", new { client = clientSlug })';
+            var csrfToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            var gridRefs = {};
+            var staged = new Map();
+            var activeStatusTarget = null;
+            var modalElement = document.getElementById("approvalStatusModal");
 
-    var definitions = {
-        advance: {
-            elementId:"advanceApprovalsGrid", countId:"advanceCount", label:"Advance",
-            fields:["employeeCode","employeeName","designation","department","advanceType","requestDate","amount","approverName","status"],
-            metadata:[
-                {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
-                {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
-                {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
-                {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
-                {field:"advanceType",sourceName:"advanceType",title:"Advance Type",width:155,dataType:"string",alignment:"left",order:4},
-                {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:5},
-                {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:6},
-                {field:"approverName",sourceName:"approverName",title:"Approver",width:170,dataType:"string",alignment:"left",order:7},
-                {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:8}
-            ]
-        },
-        asset: {
-            elementId:"assetApprovalsGrid", countId:"assetCount", label:"Asset",
-            fields:["employeeCode","employeeName","designation","department","requestCode","requestDate","assetCategoryName","assetCode","assetName","status"],
-            metadata:[
-                {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
-                {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
-                {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
-                {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
-                {field:"requestCode",sourceName:"requestCode",title:"Asset Request Code",width:160,dataType:"string",alignment:"left",order:4},
-                {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:5},
-                {field:"assetCategoryName",sourceName:"assetCategoryName",title:"Asset Category",width:150,dataType:"string",alignment:"left",order:6},
-                {field:"assetCode",sourceName:"assetCode",title:"Asset Code",width:120,dataType:"string",alignment:"left",order:7},
-                {field:"assetName",sourceName:"assetName",title:"Asset Name",width:280,dataType:"string",alignment:"left",order:8},
-                {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:9}
-            ]
-        },
-        reimbursement: {
-            elementId:"reimbursementApprovalsGrid", countId:"reimbursementCount", label:"Reimbursement",
-            fields:["employeeCode","employeeName","designation","department","requestCode","reimbursementTitle","requestDate","amount","status"],
-            metadata:[
-                {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
-                {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
-                {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
-                {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
-                {field:"requestCode",sourceName:"requestCode",title:"Request Code",width:145,dataType:"string",alignment:"left",order:4},
-                {field:"reimbursementTitle",sourceName:"reimbursementTitle",title:"Reimbursement",width:210,dataType:"string",alignment:"left",order:5},
-                {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:6},
-                {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:7},
-                {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:8}
-            ]
-        }
-    };
-
-    function alertMessage(message, success) {
-        var box = document.getElementById("approvalAlert");
-        box.className = "approvals-alert " + (success ? "success" : "error");
-        box.textContent = message || (success ? "Completed successfully." : "The operation could not be completed.");
-        box.style.display = "block";
-    }
-    function clearAlert() {
-        var box = document.getElementById("approvalAlert");
-        box.style.display = "none";
-        box.textContent = "";
-    }
-    function escapeHtml(value) {
-        return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
-            return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
-        });
-    }
-    function stageKey(category, id) { return category + ":" + id; }
-
-    function buildGrid(category, rows) {
-        var def = definitions[category];
-        var host = document.getElementById(def.elementId);
-        var data = (rows || []).map(function (row) {
-            var copy = Object.assign({}, row);
-            copy.requestId = Number(row.requestId || row.id || 0);
-            copy.status = staged.get(stageKey(category, copy.requestId))?.status || row.status || "Pending";
-            return copy;
-        });
-        document.getElementById(def.countId).textContent = data.length;
-
-        if (!window.StaffSyncKendoGrid ||
-            typeof window.StaffSyncKendoGrid.initialize !== "function") {
-            host.innerHTML = '<div class="text-danger p-3">StaffSync Kendo Grid framework is not loaded. Check ~/js/staffsync-kendo-grid.js.</div>';
-            return;
-        }
-
-        if (gridRefs[category] && gridRefs[category].dataSource) {
-            gridRefs[category].dataSource.data(data);
-            gridRefs[category].dataSource.page(1);
-            return;
-        }
-
-        gridRefs[category] = window.StaffSyncKendoGrid.initialize(host, {
-            payload: {
-                data: data,
-                columns: def.fields,
-                columnMetadata: def.metadata
-            },
-            gridOptions: {
-                dataSource: { pageSize:20 },
-                pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
-                sortable:true,
-                filterable:true,
-                groupable:false,
-                noRecords:{ template:"No " + def.label.toLowerCase() + " approval requests found." },
-                height:390,
-                selectable:"row"
+            // Keep the dialog as a direct child of BODY so parent containers,
+            // grid wrappers and overflow/transform styles cannot clip or cover it.
+            if (modalElement && modalElement.parentElement !== document.body) {
+                document.body.appendChild(modalElement);
             }
-        });
 
-        // Status editing is intentionally activated by selecting a row, matching the
-        // desktop workflow where the approver selects a request before choosing status.
-        var gridWidget = window.jQuery(host).data("kendoGrid");
-        if (gridWidget) {
-            gridWidget.tbody.off("dblclick.myApprovals").on("dblclick.myApprovals", "td", function () {
-                var cell = window.jQuery(this);
-                var field = gridWidget.thead.find("th").eq(cell.index()).attr("data-field");
-                if (field !== "status") return;
-                var item = gridWidget.dataItem(cell.closest("tr"));
-                if (item) openStatusEditor(category, item);
-            });
-            gridWidget.tbody.off("click.myApprovalsStatusStyle").on("mouseenter.myApprovalsStatusStyle", "td", function () {
-                var field = gridWidget.thead.find("th").eq(window.jQuery(this).index()).attr("data-field");
-                window.jQuery(this).toggleClass("approval-status-cell", field === "status");
-            });
-        }
-    }
-
-    function openStatusEditor(category, item) {
-        if (!item || !item.requestId) return;
-        activeStatusTarget = { category:category, requestId:Number(item.requestId), item:item };
-        document.getElementById("approvalStatusSelect").value = item.status || "Pending";
-        modalElement.style.display = "flex";
-        modalElement.classList.add("is-open");
-        modalElement.setAttribute("aria-hidden", "false");
-        document.getElementById("approvalStatusSelect").focus();
-    }
-    function hideStatusModal() {
-        modalElement.classList.remove("is-open");
-        modalElement.style.display = "none";
-        modalElement.setAttribute("aria-hidden", "true");
-        activeStatusTarget = null;
-    }
-    function updateStagedSummary() {
-        var count = staged.size;
-        document.getElementById("stagedApprovalCount").textContent =
-            count ? count + " request status change(s) staged" : "No status changes selected";
-        document.getElementById("processApprovals").disabled = count === 0;
-    }
-
-    document.getElementById("applyApprovalStatus").addEventListener("click", function () {
-        if (!activeStatusTarget) return;
-        var status = document.getElementById("approvalStatusSelect").value;
-        var key = stageKey(activeStatusTarget.category, activeStatusTarget.requestId);
-        staged.set(key, {
-            category:activeStatusTarget.category,
-            requestId:activeStatusTarget.requestId,
-            status:status
-        });
-        // Update the visible Kendo cell immediately; the database is not changed
-        // until Process Status is clicked.
-        activeStatusTarget.item.set("status", status);
-        updateStagedSummary();
-        hideStatusModal();
-    });
-
-    document.getElementById("closeApprovalStatus").addEventListener("click", hideStatusModal);
-    document.getElementById("cancelApprovalStatus").addEventListener("click", hideStatusModal);
-    modalElement.addEventListener("click", function (event) {
-        if (event.target === modalElement) hideStatusModal();
-    });
-    document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && modalElement.classList.contains("is-open")) hideStatusModal();
-    });
-
-    async function loadApprovals() {
-        clearAlert();
-        document.getElementById("refreshApprovals").disabled = true;
-        try {
-            var response = await fetch(pendingUrl, { headers:{ "Accept":"application/json" }, cache:"no-store" });
-            var result = await response.json();
-            if (!response.ok || result.success === false) throw new Error(result.message || "Unable to load approval requests.");
-            buildGrid("advance", result.advanceRequests || []);
-            buildGrid("asset", result.assetRequests || []);
-            buildGrid("reimbursement", result.reimbursementRequests || []);
-            staged.clear();
-            updateStagedSummary();
-        } catch (error) {
-            alertMessage(error.message || "Unable to load approval requests.", false);
-        } finally {
-            document.getElementById("refreshApprovals").disabled = false;
-        }
-    }
-
-    document.getElementById("processApprovals").addEventListener("click", async function () {
-        if (!staged.size) return;
-        if (!window.confirm("Save " + staged.size + " staged status change(s) to the database?")) return;
-        var button = this;
-        button.disabled = true;
-        try {
-            var response = await fetch(processUrl, {
-                method:"POST",
-                headers:{
-                    "Content-Type":"application/json",
-                    "Accept":"application/json",
-                    "RequestVerificationToken":csrfToken
+            var definitions = {
+                advance: {
+                    elementId:"advanceApprovalsGrid", countId:"advanceCount", label:"Advance",
+                    fields:["employeeCode","employeeName","designation","department","advanceType","requestDate","amount","approverName","status"],
+                    metadata:[
+                        {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
+                        {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
+                        {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
+                        {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
+                        {field:"advanceType",sourceName:"advanceType",title:"Advance Type",width:155,dataType:"string",alignment:"left",order:4},
+                        {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:5},
+                        {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:6},
+                        {field:"approverName",sourceName:"approverName",title:"Approver",width:170,dataType:"string",alignment:"left",order:7},
+                        {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:8}
+                    ]
                 },
-                body:JSON.stringify({ items:Array.from(staged.values()) })
+                asset: {
+                    elementId:"assetApprovalsGrid", countId:"assetCount", label:"Asset",
+                    fields:["employeeCode","employeeName","designation","department","requestCode","requestDate","assetCategoryName","assetCode","assetName","status"],
+                    metadata:[
+                        {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
+                        {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
+                        {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
+                        {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
+                        {field:"requestCode",sourceName:"requestCode",title:"Asset Request Code",width:160,dataType:"string",alignment:"left",order:4},
+                        {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:5},
+                        {field:"assetCategoryName",sourceName:"assetCategoryName",title:"Asset Category",width:150,dataType:"string",alignment:"left",order:6},
+                        {field:"assetCode",sourceName:"assetCode",title:"Asset Code",width:120,dataType:"string",alignment:"left",order:7},
+                        {field:"assetName",sourceName:"assetName",title:"Asset Name",width:280,dataType:"string",alignment:"left",order:8},
+                        {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:9}
+                    ]
+                },
+                reimbursement: {
+                    elementId:"reimbursementApprovalsGrid", countId:"reimbursementCount", label:"Reimbursement",
+                    fields:["employeeCode","employeeName","designation","department","requestCode","reimbursementTitle","requestDate","amount","status"],
+                    metadata:[
+                        {field:"employeeCode",sourceName:"employeeCode",title:"Employee Code",width:115,dataType:"string",alignment:"left",order:0},
+                        {field:"employeeName",sourceName:"employeeName",title:"Employee Name",width:190,dataType:"string",alignment:"left",order:1},
+                        {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
+                        {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
+                        {field:"requestCode",sourceName:"requestCode",title:"Request Code",width:145,dataType:"string",alignment:"left",order:4},
+                        {field:"reimbursementTitle",sourceName:"reimbursementTitle",title:"Reimbursement",width:210,dataType:"string",alignment:"left",order:5},
+                        {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:125,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:6},
+                        {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:7},
+                        {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:8}
+                    ]
+                }
+            };
+
+            function alertMessage(message, success) {
+                var box = document.getElementById("approvalAlert");
+                box.className = "approvals-alert " + (success ? "success" : "error");
+                box.textContent = message || (success ? "Completed successfully." : "The operation could not be completed.");
+                box.style.display = "block";
+            }
+            function clearAlert() {
+                var box = document.getElementById("approvalAlert");
+                box.style.display = "none";
+                box.textContent = "";
+            }
+            function escapeHtml(value) {
+                return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+                    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+                });
+            }
+            function stageKey(category, id) { return category + ":" + id; }
+
+            function resolveApprovalRequestId(category, row) {
+                if (!row || typeof row !== "object") return 0;
+
+                // IntegrationService/DAL payloads may expose the Access field name
+                // rather than the normalized API-contract name. Resolve the correct
+                // request key by category before falling back to any *RequestID field.
+                var categoryKeys = {
+                    advance: [
+                        "requestId", "RequestId", "RequestID", "requestID",
+                        "EmpAdvanceRequestID", "AdvanceRequestID", "EmpAdvRequestID",
+                        "AdvanceRequestId", "EmpAdvanceRequestId"
+                    ],
+                    asset: [
+                        "requestId", "RequestId", "RequestID", "requestID",
+                        "AssetRequestID", "AssetRequestId"
+                    ],
+                    reimbursement: [
+                        "requestId", "RequestId", "RequestID", "requestID",
+                        "EmpReimbursmentRequestID", "EmpReimbursementRequestID",
+                        "ReimbursmentRequestID", "ReimbursementRequestID",
+                        "ReimbursmentRequestId", "ReimbursementRequestId"
+                    ]
+                };
+
+                var keys = categoryKeys[String(category || "").toLowerCase()] || [];
+                keys = keys.concat(["request_id", "id", "ID"]);
+
+                for (var i = 0; i < keys.length; i++) {
+                    var value = row[keys[i]];
+                    if (value !== null && value !== undefined && String(value).trim() !== "") {
+                        var parsed = Number(value);
+                        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+                    }
+                }
+
+                // Last-resort case-insensitive lookup for fields whose casing differs.
+                var allKeys = Object.keys(row);
+                for (var j = 0; j < allKeys.length; j++) {
+                    if (/request.?id/i.test(allKeys[j])) {
+                        var candidate = Number(row[allKeys[j]]);
+                        if (Number.isFinite(candidate) && candidate > 0) return candidate;
+                    }
+                }
+
+                return 0;
+            }
+
+            function buildGrid(category, rows) {
+                var def = definitions[category];
+                var host = document.getElementById(def.elementId);
+                var data = (rows || []).map(function (row) {
+                    var copy = Object.assign({}, row);
+                    copy.requestId = resolveApprovalRequestId(category, row);
+                    copy.selected = !!row.selected;
+                    copy.status = staged.get(stageKey(category, copy.requestId))?.status || row.status || "Pending";
+                    return copy;
+                });
+                document.getElementById(def.countId).textContent = data.length;
+
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    host.innerHTML = '<div class="text-danger p-3">StaffSync Kendo Grid framework is not loaded. Check ~/js/staffsync-kendo-grid.js.</div>';
+                    return;
+                }
+
+                // Always recreate the Kendo widget from the newly fetched API rows.
+                // The shared StaffSyncKendoGrid helper can retain an older DataSource
+                // reference; updating that reference alone may leave the visible grid
+                // showing its previous rows. Destroying the widget and rebuilding it
+                // guarantees that the rendered grid, its DataSource and its row models
+                // all originate from this Pending API response.
+                var existingWidget = window.jQuery(host).data("kendoGrid");
+                if (existingWidget) {
+                    existingWidget.destroy();
+                }
+
+                // Kendo destroy() detaches widget behavior but intentionally leaves
+                // generated markup behind. Clear the host before initializing again.
+                host.innerHTML = "";
+                delete gridRefs[category];
+
+                gridRefs[category] = window.StaffSyncKendoGrid.initialize(host, {
+                    payload: {
+                        data: data,
+                        columns: def.fields,
+                        columnMetadata: def.metadata
+                    },
+                    gridOptions: {
+                        dataSource: { pageSize:20 },
+                        pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
+                        sortable:true,
+                        filterable:true,
+                        groupable:false,
+                        noRecords:{ template:"No " + def.label.toLowerCase() + " approval requests found." },
+                        height:390,
+                        selectable:"row"
+                    }
+                });
+
+                // Status editing is intentionally activated by selecting a row, matching the
+                // desktop workflow where the approver selects a request before choosing status.
+                var gridWidget = window.jQuery(host).data("kendoGrid");
+                if (gridWidget) {
+                    // Add the desktop-style Select checkbox column without changing the
+                    // shared StaffSync grid helper or the existing data columns.
+                    if (!gridWidget._staffSyncSelectColumnAdded) {
+                        var existingColumns = gridWidget.columns.slice();
+
+                        // Render Status as plain text (not a hyperlink or inline editor).
+                        // The popup is opened only by the explicit cell click handler below.
+                        existingColumns.forEach(function (column) {
+                            var fieldName = String(column.field || "").toLowerCase();
+                            var titleName = String(column.title || "").trim().toLowerCase();
+                            if (fieldName === "status" || titleName === "status") {
+                                column.template = function (dataItem) {
+                                    // Keep the primary key in the rendered cell as well as
+                                    // the Kendo data item. Some shared grid-helper versions
+                                    // rebuild the initial DataSource model using only visible
+                                    // fields, which can omit non-column fields such as requestId.
+                                    var requestId = resolveApprovalRequestId(category, dataItem);
+                                    var statusText = escapeHtml(dataItem && dataItem.status ? dataItem.status : "Pending");
+                                    return '<span class="approval-status-value" data-request-id="' +
+                                        String(requestId || 0) + '">' + statusText + '</span>';
+                                };
+                                column.attributes = Object.assign({}, column.attributes || {}, {
+                                    "class": "approval-status-plain-cell",
+                                    style: "cursor:pointer"
+                                });
+                                column.editable = false;
+                            }
+                        });
+
+                        gridWidget.setOptions({
+                            columns: [{
+                                field: "selected",
+                                title: "Select",
+                                width: 68,
+                                sortable: false,
+                                filterable: false,
+                                attributes: { style: "text-align:center" },
+                                headerAttributes: { style: "text-align:center" },
+                                template: function (dataItem) {
+                                    var isChecked = dataItem && dataItem.selected === true;
+                                    return '<input type="checkbox" class="approval-row-select"' +
+                                        (isChecked ? ' checked="checked"' : '') +
+                                        ' aria-label="Select request" />';
+                                }
+                            }].concat(existingColumns)
+                        });
+                        gridWidget._staffSyncSelectColumnAdded = true;
+                    }
+
+                    gridWidget.tbody.off("change.myApprovalsSelect").on("change.myApprovalsSelect", ".approval-row-select", function () {
+                        var item = gridWidget.dataItem(window.jQuery(this).closest("tr"));
+                        if (item) {
+                            item.set("selected", this.checked);
+                            updateStagedSummary();
+                        }
+                    });
+
+                    // Bind directly to the Status cell class. Do not calculate the
+                    // column index: the shared Kendo helper may insert/reorder columns,
+                    // which makes a calculated td index unreliable.
+                    gridWidget.tbody.off("click.myApprovalsStatus", "td.approval-status-plain-cell");
+                    gridWidget.tbody.on("click.myApprovalsStatus", "td.approval-status-plain-cell", function (event) {
+                        if (window.jQuery(event.target).closest("input,button,select,.approval-row-select").length) return;
+
+                        var cell = window.jQuery(this);
+                        var rowElement = cell.closest("tr");
+                        var item = gridWidget.dataItem(rowElement);
+                        if (!item) {
+                            console.error("My Approvals: clicked Status cell but Kendo data item was not found.", category);
+                            return;
+                        }
+
+                        // Prefer the row's normalized model key; fall back to the
+                        // request ID rendered into the status cell for first-load cases.
+                        var cellRequestId = Number(cell.find(".approval-status-value").attr("data-request-id") || 0);
+                        var itemRequestId = resolveApprovalRequestId(category, item);
+                        var requestId = itemRequestId || cellRequestId;
+
+                        if (requestId > 0 && !itemRequestId) {
+                            // Restore the missing key on the Kendo item so checkbox
+                            // staging and Process Status use the same request ID.
+                            if (typeof item.set === "function") item.set("requestId", requestId);
+                            else item.requestId = requestId;
+                        }
+
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        openStatusEditor(category, item, requestId);
+                    });
+
+                    gridWidget.tbody.off("mouseenter.myApprovalsStatusStyle").on("mouseenter.myApprovalsStatusStyle", "td", function () {
+                        var cellIndex = window.jQuery(this).index();
+                        var column = gridWidget.columns && gridWidget.columns[cellIndex];
+                        var field = column && column.field ? column.field : "";
+                        var title = column && column.title ? String(column.title).trim().toLowerCase() : "";
+                        if (!field) {
+                            var header = gridWidget.thead.find("th").eq(cellIndex);
+                            field = header.attr("data-field") || "";
+                            if (!field && String(header.text() || "").trim().toLowerCase() === "status") field = "status";
+                        }
+                        window.jQuery(this).toggleClass("approval-status-cell",
+                            String(field).toLowerCase() === "status" || title === "status");
+                    });
+                }
+            }
+
+            function openStatusEditor(category, item, clickedRequestId) {
+                if (!item) {
+                    alertMessage("Unable to open Approval Status: the selected grid row was not found.", false);
+                    return;
+                }
+
+                var resolvedRequestId = Number(clickedRequestId || 0) ||
+                    resolveApprovalRequestId(category, item);
+
+                if (!resolvedRequestId) {
+                    console.error("My Approvals: request ID is missing from clicked row.", item);
+                    alertMessage("Unable to open Approval Status: Request ID is missing for this row.", false);
+                    return;
+                }
+
+                if (!modalElement) {
+                    console.error("My Approvals: #approvalStatusModal was not found in the page.");
+                    alertMessage("Approval Status popup could not be found. Please verify the My Approvals view markup.", false);
+                    return;
+                }
+
+                activeStatusTarget = {
+                    category: category,
+                    requestId: resolvedRequestId,
+                    item: item
+                };
+
+                var statusSelect = document.getElementById("approvalStatusSelect");
+                var applyToAll = document.getElementById("applyStatusToAllRows");
+
+                if (statusSelect) statusSelect.value = item.status || "Pending";
+                if (applyToAll) applyToAll.checked = false;
+
+                // Force visibility with inline !important to override any site-wide
+                // modal/display rules. The modal is already moved under BODY above.
+                modalElement.style.setProperty("position", "fixed", "important");
+                modalElement.style.setProperty("inset", "0", "important");
+                modalElement.style.setProperty("z-index", "2147483000", "important");
+                modalElement.style.setProperty("display", "flex", "important");
+                modalElement.style.setProperty("align-items", "center", "important");
+                modalElement.style.setProperty("justify-content", "center", "important");
+                modalElement.style.setProperty("visibility", "visible", "important");
+                modalElement.style.setProperty("opacity", "1", "important");
+                modalElement.style.setProperty("pointer-events", "auto", "important");
+
+                modalElement.classList.add("is-open");
+                modalElement.setAttribute("aria-hidden", "false");
+
+                if (statusSelect) {
+                    window.setTimeout(function () { statusSelect.focus(); }, 0);
+                }
+            }
+
+            function hideStatusModal() {
+                if (!modalElement) return;
+                modalElement.classList.remove("is-open");
+                modalElement.style.setProperty("display", "none", "important");
+                modalElement.setAttribute("aria-hidden", "true");
+                activeStatusTarget = null;
+            }
+            function getSelectedApprovalItems() {
+                var selected = new Map();
+                Object.keys(gridRefs).forEach(function (category) {
+                    var grid = gridRefs[category];
+                    if (!grid || !grid.dataSource) return;
+                    grid.dataSource.data().forEach(function (item) {
+                        if (!item.selected) return;
+                        var requestId = Number(item.requestId || 0);
+                        if (!requestId) return;
+                        var key = stageKey(category, requestId);
+                        selected.set(key, {
+                            category: category,
+                            requestId: requestId,
+                            status: item.status || "Pending"
+                        });
+                    });
+                });
+                return Array.from(selected.values());
+            }
+
+            function updateStagedSummary() {
+                var selectedItems = getSelectedApprovalItems();
+                var count = selectedItems.length;
+                document.getElementById("stagedApprovalCount").textContent =
+                    count ? count + " selected request(s) ready to process" : "No requests selected";
+                document.getElementById("processApprovals").disabled = count === 0;
+            }
+
+            document.getElementById("applyApprovalStatus").addEventListener("click", function () {
+                if (!activeStatusTarget) return;
+                var status = document.getElementById("approvalStatusSelect").value;
+                var applyToAll = document.getElementById("applyStatusToAllRows").checked;
+                var category = activeStatusTarget.category;
+                var requestId = Number(activeStatusTarget.requestId);
+                var grid = gridRefs[category];
+                if (!grid || !grid.dataSource) return;
+
+                var affectedRequestIds = new Set();
+                if (applyToAll) {
+                    // Desktop frmAdvanceApprovalList behavior: select every row in the
+                    // current category grid and apply the chosen status to all rows.
+                    grid.dataSource.data().forEach(function (item) {
+                        item.set("selected", true);
+                        item.set("status", status);
+                        var id = Number(item.requestId || 0);
+                        if (id) affectedRequestIds.add(id);
+                    });
+                } else {
+                    // Only the row whose Status cell was clicked is selected/updated.
+                    activeStatusTarget.item.set("selected", true);
+                    activeStatusTarget.item.set("status", status);
+                    if (requestId) affectedRequestIds.add(requestId);
+                }
+
+                // A request can have multiple asset-detail rows. Keep all visible detail
+                // rows for the same request in sync, but submit that request only once.
+                affectedRequestIds.forEach(function (id) {
+                    grid.dataSource.data().forEach(function (item) {
+                        if (Number(item.requestId || 0) === id) {
+                            item.set("selected", true);
+                            item.set("status", status);
+                        }
+                    });
+                    staged.set(stageKey(category, id), {
+                        category: category,
+                        requestId: id,
+                        status: status
+                    });
+                });
+
+                updateStagedSummary();
+                hideStatusModal();
             });
-            var result = await response.json();
-            if (!response.ok || result.success === false) throw new Error(result.message || "Unable to process approval statuses.");
-            var processedCount = Number(result.processed || (result.results ? result.results.length : 0));
-            staged.clear();
-            await loadApprovals();
-            alertMessage(processedCount + " approval status change(s) saved successfully.", true);
-        } catch (error) {
-            alertMessage(error.message || "Unable to process approval statuses.", false);
-            updateStagedSummary();
-        }
-    });
 
-    document.getElementById("refreshApprovals").addEventListener("click", loadApprovals);
+            document.getElementById("closeApprovalStatus").addEventListener("click", hideStatusModal);
+            document.getElementById("cancelApprovalStatus").addEventListener("click", hideStatusModal);
+            modalElement.addEventListener("click", function (event) {
+                if (event.target === modalElement) hideStatusModal();
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && modalElement.classList.contains("is-open")) hideStatusModal();
+            });
 
-    if (document.readyState === "loading")
-        document.addEventListener("DOMContentLoaded", loadApprovals);
-    else
-        loadApprovals();
-})();
-</script>
+            async function loadApprovals() {
+                clearAlert();
+                document.getElementById("refreshApprovals").disabled = true;
+                try {
+                    var refreshUrl = pendingUrl + (pendingUrl.indexOf("?") >= 0 ? "&" : "?") +
+                        "_refresh=" + new Date().getTime();
+                    var response = await fetch(refreshUrl, {
+                        headers:{
+                            "Accept":"application/json",
+                            "Cache-Control":"no-cache, no-store, max-age=0",
+                            "Pragma":"no-cache"
+                        },
+                        cache:"no-store"
+                    });
+                    var result = await response.json();
+                    if (!response.ok || result.success === false) throw new Error(result.message || "Unable to load approval requests.");
+                    // A refresh must display the latest persisted values from the API.
+                    // Clear client-side staged edits before mapping the returned rows.
+                    staged.clear();
+
+                    buildGrid("advance", result.advanceRequests || []);
+                    buildGrid("asset", result.assetRequests || []);
+                    buildGrid("reimbursement", result.reimbursementRequests || []);
+
+                    Object.keys(gridRefs).forEach(function (category) {
+                        var grid = gridRefs[category];
+                        if (grid && grid.dataSource) {
+                            grid.dataSource.data().forEach(function (item) { item.set("selected", false); });
+                        }
+                    });
+                    updateStagedSummary();
+                } catch (error) {
+                    alertMessage(error.message || "Unable to load approval requests.", false);
+                } finally {
+                    document.getElementById("refreshApprovals").disabled = false;
+                }
+            }
+
+            document.getElementById("processApprovals").addEventListener("click", async function () {
+                var selectedItems = getSelectedApprovalItems();
+                if (!selectedItems.length) return;
+                if (!window.confirm("Process " + selectedItems.length + " selected request(s)?")) return;
+                var button = this;
+                button.disabled = true;
+                try {
+                    var response = await fetch(processUrl, {
+                        method:"POST",
+                        headers:{
+                            "Content-Type":"application/json",
+                            "Accept":"application/json",
+                            "RequestVerificationToken":csrfToken
+                        },
+                        body:JSON.stringify({ items:selectedItems })
+                    });
+                    var result = await response.json();
+                    if (!response.ok || result.success === false) throw new Error(result.message || "Unable to process approval statuses.");
+                    var processedCount = Number(result.processed || (result.results ? result.results.length : 0));
+                    staged.clear();
+
+                    // Re-fetch the pending queues from IntegrationService and rebind all
+                    // three grids before showing the success message.
+                    await loadApprovals();
+
+                    alertMessage(processedCount + " approval status change(s) saved successfully. The approval grids have been refreshed.", true);
+                } catch (error) {
+                    alertMessage(error.message || "Unable to process approval statuses.", false);
+                    updateStagedSummary();
+                }
+            });
+
+            document.getElementById("refreshApprovals").addEventListener("click", loadApprovals);
+
+            if (document.readyState === "loading")
+                document.addEventListener("DOMContentLoaded", loadApprovals);
+            else
+                loadApprovals();
+        })();
+    </script>
 }

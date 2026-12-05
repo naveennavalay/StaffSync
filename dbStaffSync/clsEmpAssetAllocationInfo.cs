@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -58,38 +58,77 @@ namespace dbStaffSync
             return affectedRows;
         }
 
-        public int InsertEmployeeAssetAllocationShortInformation(int PersonalInfoID, int AssetID, DateTime TransDate, string Description, int AssetRequestID)
+        public int InsertEmployeeAssetAllocationShortInformation(
+            int PersonalInfoID,
+            int AssetID,
+            DateTime TransDate,
+            string Description,
+            int AssetRequestID)
         {
-            int affectedRows = 0;
+            if (PersonalInfoID <= 0 || AssetID <= 0 || AssetRequestID <= 0)
+                return 0;
+
             try
             {
-
-                Response<int> maxRowCount = objGenFunc.getMaxRowCount("EmpAssetAllocation", "EmpAssetAllocationID");
-
+                // Prevent duplicate employee allocation rows if the API retries the same approval.
                 conn = dbStaffSync.openDBConnection();
-                dtDataset = new DataSet();
 
-                string strQuery = "INSERT INTO EmpAssetAllocation (EmpAssetAllocationID, PersonalInfoID, AssetID, TransDate, CurrentAssetStatusID, Description, ParentEmpAssetAllocationID, AssetRequestID) VALUES " +
-                 "(" + maxRowCount.Data + "," + PersonalInfoID + "," + AssetID + ",#" + TransDate.ToString("dd-MMM-yyyy") + "#, 2, '" + Description + "', 0," + AssetRequestID + ")";
+                using (OleDbCommand existsCommand = conn.CreateCommand())
+                {
+                    existsCommand.CommandType = CommandType.Text;
+                    existsCommand.CommandText =
+                        @"SELECT TOP 1 EmpAssetAllocationID
+                          FROM EmpAssetAllocation
+                          WHERE PersonalInfoID = ?
+                            AND AssetID = ?
+                            AND AssetRequestID = ?";
 
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                affectedRows = cmd.ExecuteNonQuery();
-                if (affectedRows > 0)
-                    affectedRows = maxRowCount.Data;
+                    existsCommand.Parameters.AddWithValue("@p1", PersonalInfoID);
+                    existsCommand.Parameters.AddWithValue("@p2", AssetID);
+                    existsCommand.Parameters.AddWithValue("@p3", AssetRequestID);
+
+                    object existingId = existsCommand.ExecuteScalar();
+                    if (existingId != null && existingId != DBNull.Value)
+                        return Convert.ToInt32(existingId);
+                }
+
+                Response<int> maxRowCount =
+                    objGenFunc.getMaxRowCount("EmpAssetAllocation", "EmpAssetAllocationID");
+
+                if (maxRowCount == null || maxRowCount.Data <= 0)
+                    return 0;
+
+                using (OleDbCommand insertCommand = conn.CreateCommand())
+                {
+                    insertCommand.CommandType = CommandType.Text;
+                    insertCommand.CommandText =
+                        @"INSERT INTO EmpAssetAllocation
+                          (EmpAssetAllocationID, PersonalInfoID, AssetID, TransDate,
+                           CurrentAssetStatusID, Description, ParentEmpAssetAllocationID, AssetRequestID)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+                    // OleDb uses positional parameter binding; keep this order aligned with VALUES.
+                    insertCommand.Parameters.AddWithValue("@p1", maxRowCount.Data);
+                    insertCommand.Parameters.AddWithValue("@p2", PersonalInfoID);
+                    insertCommand.Parameters.AddWithValue("@p3", AssetID);
+                    insertCommand.Parameters.AddWithValue("@p4", TransDate);
+                    insertCommand.Parameters.AddWithValue("@p5", 2);
+                    insertCommand.Parameters.AddWithValue("@p6", Description ?? String.Empty);
+                    insertCommand.Parameters.AddWithValue("@p7", 0);
+                    insertCommand.Parameters.AddWithValue("@p8", AssetRequestID);
+
+                    int affectedRows = insertCommand.ExecuteNonQuery();
+                    return affectedRows > 0 ? maxRowCount.Data : 0;
+                }
             }
-            catch (Exception ex)
+            catch
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                throw;
             }
             finally
             {
                 conn = dbStaffSync.closeDBConnection();
             }
-
-            return affectedRows;
         }
 
 
