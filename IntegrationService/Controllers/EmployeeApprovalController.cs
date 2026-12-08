@@ -352,6 +352,11 @@ namespace IntegrationService.Controllers
                         reimbursementTitle = "",
                         requestDate = GetDate(row, "EmpAdvanceRequestDate"),
                         amount = GetDecimal(row, "AdvanceAmount"),
+                        // Keep approver code and name as separate response fields.
+                        // This is a display-only mapping; approval processing is unchanged.
+                        approverEmpCode = stage == "First"
+                            ? GetString(row, "ApproverEmpCode1")
+                            : GetString(row, "ApproverEmpCode2"),
                         approverName = stage == "First"
                             ? GetString(row, "ApproverEmpName1")
                             : GetString(row, "ApproverEmpName2"),
