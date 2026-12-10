@@ -1172,50 +1172,132 @@ namespace dbStaffSync
             return affectedRows;
         }
 
-        public int UpdateAssetRequestSecondApprover(int AssetRequestID, string FirstApproverStatus)
+
+        public int UpdateAssetRequestSecondApprover(
+            int AssetRequestID,
+            string FirstApproverStatus)
         {
+            if (AssetRequestID <= 0)
+                throw new ArgumentException("Invalid Asset Request ID.");
+
+            if (string.IsNullOrWhiteSpace(FirstApproverStatus))
+                throw new ArgumentException("Approval status is required.");
+
             int affectedRows = 0;
+
             try
             {
                 conn = dbStaffSync.openDBConnection();
-                dtDataset = new DataSet();
 
-                string strQuery = "";
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
 
+                    switch (FirstApproverStatus)
+                    {
+                        case "Approved":
+                            cmd.CommandText =
+                                @"UPDATE EmpAssetRequest
+                          SET AssetRequestStatus = True,
+                              RequestedToStatus = True,
+                              RequestedDate = ?
+                          WHERE AssetRequestID = ?";
+
+                            cmd.Parameters.Add(
+                                "?", OleDbType.Date).Value = DateTime.Today;
+
+                            cmd.Parameters.Add(
+                                "?", OleDbType.Integer).Value = AssetRequestID;
+                            break;
+
+                        case "In Progress":
+                            cmd.CommandText =
+                                @"UPDATE EmpAssetRequest
+                          SET AssetRequestStatus = False,
+                              RequestedToStatus = False
+                          WHERE AssetRequestID = ?";
+
+                            cmd.Parameters.Add(
+                                "?", OleDbType.Integer).Value = AssetRequestID;
+                            break;
+
+                        case "Cancelled":
+                        case "Rejected":
+                            cmd.CommandText =
+                                @"UPDATE EmpAssetRequest
+                          SET IsActive = False,
+                              IsDeleted = True,
+                              AssetRequestStatus = False
+                          WHERE AssetRequestID = ?";
+
+                            cmd.Parameters.Add(
+                                "?", OleDbType.Integer).Value = AssetRequestID;
+                            break;
+
+                        default:
+                            throw new ArgumentException(
+                                "Unsupported approval status: " +
+                                FirstApproverStatus);
+                    }
+
+                    affectedRows = cmd.ExecuteNonQuery();
+                }
+
+                if (affectedRows <= 0)
+                {
+                    throw new InvalidOperationException(
+                        "No asset request record was updated. AssetRequestID: " +
+                        AssetRequestID);
+                }
+
+                // Verify that the final approval status was actually saved.
                 if (FirstApproverStatus == "Approved")
                 {
-                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestStatus = True, RequestedToStatus = True, RequestedDate = #" + DateTime.Today.ToString("dd-MMM-yyyy") + "# WHERE AssetRequestID = " + AssetRequestID;
-                }
-                else if (FirstApproverStatus == "In Progress")
-                {
-                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestStatus = False, RequestedToStatus = False WHERE AssetRequestID = " + AssetRequestID;
-                }
-                else if (FirstApproverStatus == "Cancelled")
-                {
-                    strQuery = "UPDATE EmpAssetRequest SET IsActive = False, IsDeleted = True, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
-                }
-                else if (FirstApproverStatus == "Rejected")
-                {
-                    strQuery = "UPDATE EmpAssetRequest SET IsActive = False, IsDeleted = True, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
+                    using (OleDbCommand verifyCmd = conn.CreateCommand())
+                    {
+                        verifyCmd.CommandType = CommandType.Text;
+                        verifyCmd.CommandText =
+                            @"SELECT AssetRequestStatus
+                      FROM EmpAssetRequest
+                      WHERE AssetRequestID = ?";
+
+                        verifyCmd.Parameters.Add(
+                            "?", OleDbType.Integer).Value = AssetRequestID;
+
+                        object result = verifyCmd.ExecuteScalar();
+
+                        bool isApproved =
+                            result != null &&
+                            result != DBNull.Value &&
+                            Convert.ToBoolean(result);
+
+                        if (!isApproved)
+                        {
+                            throw new InvalidOperationException(
+                                "Final approval verification failed for " +
+                                "AssetRequestID: " + AssetRequestID);
+                        }
+                    }
                 }
 
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                affectedRows = cmd.ExecuteNonQuery();
-                if (affectedRows > 0)
-                    affectedRows = AssetRequestID;
+                return AssetRequestID;
             }
             catch (Exception ex)
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                System.Diagnostics.Trace.TraceError(
+                    "[ASSET SECOND APPROVAL UPDATE FAILED] " +
+                    "AssetRequestID: " + AssetRequestID +
+                    ", Status: " + FirstApproverStatus +
+                    ", Error: " + ex);
+
+                // Do not silently return zero. Let the API report the failure.
+                throw;
             }
             finally
             {
                 conn = dbStaffSync.closeDBConnection();
             }
-            return affectedRows;
         }
+
     }
 }

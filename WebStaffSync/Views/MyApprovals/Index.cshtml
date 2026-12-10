@@ -780,28 +780,17 @@
                     return;
                 }
 
-                if (gridRefs[category] && gridRefs[category].dataSource) {
-                    // Rebind both the shared helper reference and the actual Kendo widget.
-                    // Clearing first ensures the grid discards any stale row models after
-                    // Process Status, then the latest API rows are applied.
-                    var existingRef = gridRefs[category];
-                    var existingWidget = window.jQuery(host).data("kendoGrid");
+                // Recreate an existing grid instead of reusing its previous DataSource.
+                // This ensures the grid is initialized from the latest pending API rows.
+                var existingWidget = window.jQuery(host).data("kendoGrid");
 
-                    if (existingRef.dataSource) {
-                        existingRef.dataSource.data([]);
-                        existingRef.dataSource.data(data);
-                        if (typeof existingRef.dataSource.page === "function")
-                            existingRef.dataSource.page(1);
-                    }
-
-                    if (existingWidget && existingWidget.dataSource) {
-                        existingWidget.dataSource.data([]);
-                        existingWidget.dataSource.data(data);
-                        existingWidget.dataSource.page(1);
-                        existingWidget.refresh();
-                    }
-                    return;
+                if (existingWidget) {
+                    existingWidget.destroy();
                 }
+
+                // Remove old widget markup and reset the shared helper reference.
+                window.jQuery(host).empty();
+                gridRefs[category] = null;
 
                 gridRefs[category] = window.StaffSyncKendoGrid.initialize(host, {
                     payload: {
@@ -1222,8 +1211,11 @@
                         }
                     });
                     updateStagedSummary();
+                    return true;
                 } catch (error) {
+                    console.error("My Approvals refresh failed:", error);
                     alertMessage(error.message || "Unable to load approval requests.", false);
+                    return false;
                 } finally {
                     document.getElementById("refreshApprovals").disabled = false;
                 }
@@ -1252,14 +1244,28 @@
                     var processedCount = Number(result.processed || (result.results ? result.results.length : 0));
                     staged.clear();
 
-                    // Re-fetch the pending queues from IntegrationService and rebind all
-                    // three grids before showing the success message.
-                    await loadApprovals();
+                    // Fetch the latest pending queues and rebuild all three grids.
+                    var refreshSucceeded = await loadApprovals();
 
-                    alertMessage(processedCount + " approval status change(s) saved successfully. The approval grids have been refreshed.", true);
+                    if (!refreshSucceeded) {
+                        alertMessage(
+                            processedCount +
+                            " approval status change(s) were saved, but the grids could not be refreshed. Please click Refresh.",
+                            false
+                        );
+                        return;
+                    }
+
+                    alertMessage(
+                        processedCount +
+                        " approval status change(s) saved successfully. The approval grids have been refreshed.",
+                        true
+                    );
                 } catch (error) {
                     alertMessage(error.message || "Unable to process approval statuses.", false);
                     updateStagedSummary();
+                } finally {
+                    button.disabled = false;
                 }
             });
 
