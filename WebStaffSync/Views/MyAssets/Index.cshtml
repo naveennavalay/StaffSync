@@ -21,34 +21,27 @@
 
     <div id="myAssetsStatus" class="alert alert-info py-2" role="status" aria-live="polite" hidden></div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="summary-label">Total Assigned Assets</div>
-                <div class="summary-value" id="totalAssignedAssets">—</div>
-                <div class="summary-note">Assets currently assigned to you</div>
-            </div>
+    @* Four summary cards follow the MyAdvances summary-card design. Counts are populated from DashboardData. *@
+    <div class="asset-summary-grid mb-4">
+        <div class="asset-summary-card asset-card-assigned">
+            <div class="summary-label">Total Assigned Assets</div>
+            <div class="summary-value" id="totalAssignedAssets">—</div>
+            <div class="summary-note">Assets currently assigned to you</div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="summary-label">Active Assets</div>
-                <div class="summary-value" id="activeAssets">—</div>
-                <div class="summary-note">Currently active assignments</div>
-            </div>
+        <div class="asset-summary-card asset-card-active">
+            <div class="summary-label">Active Assets</div>
+            <div class="summary-value" id="activeAssets">—</div>
+            <div class="summary-note">Currently active assignments</div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="summary-label">Under Maintenance</div>
-                <div class="summary-value" id="underMaintenance">—</div>
-                <div class="summary-note">Assets marked for maintenance</div>
-            </div>
+        <div class="asset-summary-card asset-card-maintenance">
+            <div class="summary-label">Under Maintenance</div>
+            <div class="summary-value" id="underMaintenance">—</div>
+            <div class="summary-note">Assets marked for maintenance</div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="summary-label">Returned Assets</div>
-                <div class="summary-value" id="returnedAssets">—</div>
-                <div class="summary-note">Previously returned assets</div>
-            </div>
+        <div class="asset-summary-card asset-card-returned">
+            <div class="summary-label">Returned Assets</div>
+            <div class="summary-value" id="returnedAssets">—</div>
+            <div class="summary-note">Previously returned assets</div>
         </div>
     </div>
 
@@ -123,61 +116,103 @@
             background: #27ad85;
         }
 
-        .assets-page .summary-card, .assets-page .content-panel {
+        .assets-page .content-panel {
             height: 100%;
             background: #fff;
             border: 1px solid #e4eaf3;
             border-radius: 12px;
             box-shadow: 0 5px 18px rgba(26,52,89,.035);
         }
+        /* Summary cards intentionally mirror the four-card layout and visual treatment in MyAdvances. */
+        .assets-page .asset-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+        }
 
-        .assets-page .summary-card {
-            padding: 18px 20px;
+        .assets-page .asset-summary-card {
+            min-width: 0;
+            min-height: 88px;
+            padding: 13px 17px;
+            border: 1px solid rgba(55,85,120,.10);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(30,55,80,.045);
+        }
+
+        .assets-page .asset-card-assigned {
+            background: #eaf3ff;
+            border-left: 4px solid #4387d8;
+        }
+
+        .assets-page .asset-card-active {
+            background: #e9f7ef;
+            border-left: 4px solid #36a269;
+        }
+
+        .assets-page .asset-card-maintenance {
+            background: #f1edff;
+            border-left: 4px solid #8870ce;
+        }
+
+        .assets-page .asset-card-returned {
+            background: #fff4e5;
+            border-left: 4px solid #e4a13b;
         }
 
         .assets-page .summary-label {
-            color: #8292aa;
-            font-size: 11px;
-            font-weight: 600;
-            margin-bottom: 10px;
+            color: #61758a;
+            font-size: .88rem;
         }
 
         .assets-page .summary-value {
-            color: #24466f;
-            font-size: 25px;
-            font-weight: 700;
-            line-height: 1.1;
+            color: #284f75;
+            font-size: 1.7rem;
+            font-weight: 650;
+            margin-top: 7px;
+            line-height: 1.15;
         }
 
         .assets-page .summary-note {
-            color: #9aa8ba;
-            font-size: 10px;
-            margin-top: 7px;
+            color: #8192a5;
+            font-size: .72rem;
+            margin-top: 5px;
         }
 
-        .assets-page .panel-heading {
-            color: #24466f;
-            font-size: 15px;
+    @@media (max-width: 991.98px) {
+        .assets-page .asset-summary-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .assets-page .asset-summary-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .assets-page .panel-heading {
+        color: #24466f;
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 5px;
+    }
+
+    .assets-page .empty-message {
+        color: #8797ad;
+        text-align: center;
+        padding: 28px 12px;
+        font-size: 12px;
+    }
+
+    .assets-page .k-grid {
+        border-color: #e4eaf3;
+        font-size: 12px;
+    }
+
+        .assets-page .k-grid th {
             font-weight: 700;
-            margin: 0 0 5px;
+            color: #385777;
         }
-
-        .assets-page .empty-message {
-            color: #8797ad;
-            text-align: center;
-            padding: 28px 12px;
-            font-size: 12px;
-        }
-
-        .assets-page .k-grid {
-            border-color: #e4eaf3;
-            font-size: 12px;
-        }
-
-            .assets-page .k-grid th {
-                font-weight: 700;
-                color: #385777;
-            }
 
     @@media(max-width:767px) {
         .assets-page .page-heading {
