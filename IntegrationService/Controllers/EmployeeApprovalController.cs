@@ -105,44 +105,124 @@ namespace IntegrationService.Controllers
             }
         }
 
+
         [HttpPost, Route("{employeeId:int}/process")]
         public IHttpActionResult Process(int employeeId, ApprovalBatchRequest model)
         {
-            if (!ValidateRequest(employeeId, out var clientId, out var error)) return error;
+            if (!ValidateRequest(employeeId, out var clientId, out var error))
+                return error;
+
             if (model == null || model.Items == null || model.Items.Count == 0)
                 return BadRequest("Select at least one approval request.");
-            if (model.Items.Count > 100)
-                return BadRequest("A maximum of 100 requests can be processed at once.");
-            if (model.Items.Any(x => x == null || x.RequestId <= 0 ||
-                !new[] { "advance", "asset", "reimbursement" }.Contains(x.Category ?? "", StringComparer.OrdinalIgnoreCase) ||
-                !ValidStatuses.Contains(x.Status ?? "", StringComparer.OrdinalIgnoreCase)))
-                return BadRequest("One or more approval items contain an invalid category, request ID or status.");
-            if (model.Items.GroupBy(x => (x.Category ?? "").ToLowerInvariant() + ":" + x.RequestId).Any(g => g.Count() > 1))
-                return BadRequest("Duplicate request items are not allowed.");
+
+            // IMPORTANT:
+            // Process ONLY rows having Approved status.
+            // Ignore Pending, In Progress, Rejected and Cancelled rows.
+            var approvedItems = model.Items
+                .Where(x => x != null &&
+                    string.Equals(x.Status, "Approved",
+                        StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (approvedItems.Count == 0)
+                return BadRequest("No approved requests available for processing.");
+
+            if (approvedItems.Count > 100)
+                return BadRequest("A maximum of 100 approved requests can be processed at once.");
+
+            if (approvedItems.Any(x =>
+                x.RequestId <= 0 ||
+                !new[] { "advance", "asset", "reimbursement" }
+                    .Contains(x.Category ?? "", StringComparer.OrdinalIgnoreCase)))
+            {
+                return BadRequest("One or more approved items contain an invalid category or request ID.");
+            }
+
+            if (approvedItems.GroupBy(x =>
+                (x.Category ?? "").ToLowerInvariant() + ":" + x.RequestId)
+                .Any(g => g.Count() > 1))
+            {
+                return BadRequest("Duplicate approved request items are not allowed.");
+            }
 
             var results = new List<object>();
+
             try
             {
-                foreach (var item in model.Items)
+                // Process only Approved items and record the duration of each request.
+                foreach (var item in approvedItems)
                 {
-                    var result = ProcessOne(employeeId, clientId, item);
-                    results.Add(new { item.Category, item.RequestId, success = result, status = item.Status });
-                    if (!result)
-                        return Content(HttpStatusCode.Conflict, new
+                    var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+                    System.Diagnostics.Trace.WriteLine(
+                        "[APPROVAL START] Category: " + item.Category +
+                        ", RequestID: " + item.RequestId +
+                        ", EmployeeID: " + employeeId);
+
+                    try
+                    {
+                        var result = ProcessOne(employeeId, clientId, item);
+
+                        results.Add(new
                         {
-                            success = false,
-                            message = "A request could not be updated. Refresh the queue and verify its current approval stage.",
-                            results
+                            item.Category,
+                            item.RequestId,
+                            success = result,
+                            status = item.Status
                         });
+
+                        stopwatch.Stop();
+                        System.Diagnostics.Trace.WriteLine(
+                            "[APPROVAL END] Category: " + item.Category +
+                            ", RequestID: " + item.RequestId +
+                            ", Success: " + result +
+                            ", Duration: " + stopwatch.ElapsedMilliseconds + " ms");
+
+                        if (!result)
+                        {
+                            return Content(HttpStatusCode.Conflict, new
+                            {
+                                success = false,
+                                message = "An approved request could not be processed. Refresh the queue and verify its current approval stage.",
+                                results
+                            });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        stopwatch.Stop();
+                        System.Diagnostics.Trace.TraceError(
+                            "[APPROVAL ERROR] Category: " + item.Category +
+                            ", RequestID: " + item.RequestId +
+                            ", Duration: " + stopwatch.ElapsedMilliseconds +
+                            " ms. Error: " + ex);
+                        throw;
+                    }
                 }
-                return Ok(new { success = true, processed = results.Count, results });
+
+                return Ok(new
+                {
+                    success = true,
+                    processed = results.Count,
+                    results
+                });
             }
             catch (Exception ex)
             {
-                return Content(HttpStatusCode.InternalServerError,
-                    new { success = false, message = "Approval processing failed.", detail = ex.Message, results });
+                System.Diagnostics.Trace.TraceError(
+                    "[APPROVAL PROCESS FAILED] EmployeeID: " + employeeId +
+                    ", ClientID: " + clientId +
+                    ", Error: " + ex);
+
+                return Content(HttpStatusCode.InternalServerError, new
+                {
+                    success = false,
+                    message = "Approval processing failed.",
+                    detail = ex.Message,
+                    results
+                });
             }
         }
+
 
         private bool ProcessOne(int employeeId, int clientId, ApprovalUpdateItem item)
         {
@@ -210,28 +290,65 @@ namespace IntegrationService.Controllers
                 // after second-level approval. Preserve those side effects here.
                 if (!isFirst && status == "Approved")
                 {
-                    var associated = assetDal.getEmployeeAssetRequestInfoDetails(item.RequestId) ?? new List<ModelStaffSync.AssetsAssociatedWithRequest>();
+                    var associated = RunTimed(
+                        "GetEmployeeAssetRequestInfoDetails",
+                        item.RequestId,
+                        () => assetDal.getEmployeeAssetRequestInfoDetails(item.RequestId))
+                        ?? new List<ModelStaffSync.AssetsAssociatedWithRequest>();
                     var allocation = new clsEmpAssetAllocationInfo();
                     foreach (var requestedAsset in associated)
                     {
                         int assetId = requestedAsset.AssetID;
-                        var selected = assetInfo.getSelectedAssetInfo(assetId);
-                        var specific = assetDal.getSpecificAssetRegisterInfo(assetId, item.RequestId);
+                        var selected = RunTimed(
+                            "GetSelectedAssetInfo",
+                            item.RequestId,
+                            () => assetInfo.getSelectedAssetInfo(assetId));
+                        var specific = RunTimed(
+                            "GetSpecificAssetRegisterInfo",
+                            item.RequestId,
+                            () => assetDal.getSpecificAssetRegisterInfo(assetId, item.RequestId));
                         if (selected == null || specific == null) throw new InvalidOperationException("Asset inventory details are missing for request " + item.RequestId + ".");
                         decimal newBalance = selected.OutstandingQuantity - specific.CBalance;
-                        int registerId = assetDal.InsertAssetRegisterInfo(assetId, today,
-                            selected.OutstandingQuantity, 0, specific.CBalance, newBalance,
-                            "Dr", "To Asset Issue", item.RequestId);
+                        int registerId = RunTimed(
+                            "InsertAssetRegisterInfo",
+                            item.RequestId,
+                            () => assetDal.InsertAssetRegisterInfo(assetId, today,
+                                selected.OutstandingQuantity, 0, specific.CBalance, newBalance,
+                                "Dr", "To Asset Issue", item.RequestId));
                         if (registerId <= 0) throw new InvalidOperationException("Unable to create asset register transaction.");
-                        if (assetInfo.UpdateAssetRegisterBalanceInfo(assetId, newBalance) <= 0)
+                        int balanceUpdated = RunTimed(
+                            "UpdateAssetRegisterBalanceInfo",
+                            item.RequestId,
+                            () => assetInfo.UpdateAssetRegisterBalanceInfo(assetId, newBalance));
+                        if (balanceUpdated <= 0)
                             throw new InvalidOperationException("Unable to update asset inventory balance.");
-                        int personalInfoId = GetInt(row, "PersonalInfoID");
+                        
+                        //int personalInfoId = GetInt(row, "PersonalInfoID");
+
+                        // Get the employee who raised the asset request
+                        int requesterEmpID = GetInt(row, "EmpID");
+
+                        // Retrieve employee master information
+                        var employeeMaster = RunTimed(
+                            "GetEmpPersonalPersonalInfo",
+                            item.RequestId,
+                            () => new clsEmployeePersonalInfo().GetEmpPersonalPersonalInfo(requesterEmpID));
+
+                        // Get PersonalInfoID from employee master
+                        int personalInfoId = GetInt(employeeMaster, "PersonalInfoID");
+
+                        if (personalInfoId <= 0)
+                            throw new InvalidOperationException("Unable to retrieve PersonalInfoID for Employee ID: " + requesterEmpID);
+
                         string empCode = GetString(row, "EmpCode");
                         string empName = GetString(row, "EmpName");
-                        allocation.InsertEmployeeAssetAllocationShortInformation(personalInfoId, assetId, today,
-                            "Asset Request : \"" + code + "\" approved to issue \"" + selected.AssetName +
-                            "\" to Employee Code : \"" + empCode + "\" and Employee Name : \"" + empName + "\"",
-                            item.RequestId);
+                        RunTimedAction(
+                            "InsertEmployeeAssetAllocationShortInformation",
+                            item.RequestId,
+                            () => allocation.InsertEmployeeAssetAllocationShortInformation(personalInfoId, assetId, today,
+                                "Asset Request : \"" + code + "\" approved to issue \"" + selected.AssetName +
+                                "\" to Employee Code : \"" + empCode + "\" and Employee Name : \"" + empName + "\"",
+                                item.RequestId));
                     }
                 }
                 WriteAudit(employeeId, item.RequestId,
@@ -268,6 +385,36 @@ namespace IntegrationService.Controllers
                     "ReimbursRequestStatusRequestStatusUpdate", clientId);
                 return true;
             }
+        }
+
+        // Diagnostic wrapper used to identify slow synchronous DAL calls.
+        // It does not change the return value or exception behaviour of the operation.
+        private T RunTimed<T>(string operation, int requestId, Func<T> action)
+        {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            System.Diagnostics.Trace.WriteLine(
+                "[DAL START] " + operation + ", RequestID: " + requestId);
+
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                stopwatch.Stop();
+                System.Diagnostics.Trace.WriteLine(
+                    "[DAL END] " + operation + ", RequestID: " + requestId +
+                    ", Duration: " + stopwatch.ElapsedMilliseconds + " ms");
+            }
+        }
+
+        private void RunTimedAction(string operation, int requestId, Action action)
+        {
+            RunTimed(operation, requestId, () =>
+            {
+                action();
+                return true;
+            });
         }
 
         private void WriteAudit(int employeeId, int requestId, string description, string eventGroup, int clientId)
@@ -352,11 +499,6 @@ namespace IntegrationService.Controllers
                         reimbursementTitle = "",
                         requestDate = GetDate(row, "EmpAdvanceRequestDate"),
                         amount = GetDecimal(row, "AdvanceAmount"),
-                        // Keep approver code and name as separate response fields.
-                        // This is a display-only mapping; approval processing is unchanged.
-                        approverEmpCode = stage == "First"
-                            ? GetString(row, "ApproverEmpCode1")
-                            : GetString(row, "ApproverEmpCode2"),
                         approverName = stage == "First"
                             ? GetString(row, "ApproverEmpName1")
                             : GetString(row, "ApproverEmpName2"),
@@ -372,6 +514,7 @@ namespace IntegrationService.Controllers
                         category,
                         approvalStage = stage,
                         requestId = GetInt(row, "AssetRequestID"),
+                        assetRequestDetailId = GetInt(row, "AssetRequestDetailID"),
                         employeeCode = GetString(row, "EmpCode"),
                         employeeName = GetString(row, "EmpName"),
                         designation = GetString(row, "DesignationTitle"),
@@ -439,5 +582,13 @@ namespace IntegrationService.Controllers
     }
 
     public sealed class ApprovalBatchRequest { public List<ApprovalUpdateItem> Items { get; set; } = new List<ApprovalUpdateItem>(); }
-    public sealed class ApprovalUpdateItem { public string Category { get; set; } public int RequestId { get; set; } public string Status { get; set; } }
+    public sealed class ApprovalUpdateItem
+    {
+        public string Category { get; set; }
+        public int RequestId { get; set; }
+        // Carries the selected child asset row. Asset persistence will use this
+        // key in the follow-up detail-level processing change.
+        public int AssetRequestDetailId { get; set; }
+        public string Status { get; set; }
+    }
 }

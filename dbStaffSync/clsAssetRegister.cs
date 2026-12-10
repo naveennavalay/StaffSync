@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -510,6 +510,7 @@ namespace dbStaffSync
                         P.DepartmentTitle,
                         C.AssetCatMasID,
                         C.AssetName AS AssetCategoryName,
+                        RD.AssetRequestDetailID,
                         A.AssetID,
                         A.AssetCode,
                         A.AssetName,
@@ -620,6 +621,7 @@ namespace dbStaffSync
                         P.DepartmentTitle,
                         C.AssetCatMasID,
                         C.AssetName AS AssetCategoryName,
+                        RD.AssetRequestDetailID,
                         A.AssetID,
                         A.AssetCode,
                         A.AssetName,

@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -248,6 +248,10 @@ namespace ModelStaffSync
         [DisplayName("Department")] 
         public string DepartmentTitle { get; set; }
         public int PersonalInfoID { get; set; }
+
+        // Unique key for the individual asset row within a parent request.
+        // Required by WebStaffSync to stage and identify one asset independently.
+        public int AssetRequestDetailID { get; set; }
 
         // Asset detail fields returned by the approval-list query.
         // Required for DataTable JSON deserialization in dbStaffSync.

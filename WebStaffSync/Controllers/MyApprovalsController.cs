@@ -57,14 +57,51 @@ namespace WebStaffSync.Controllers
             CancellationToken cancellationToken)
         {
             if (model?.Items == null || model.Items.Count == 0)
-                return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "Select at least one request." }));
+                return Task.FromResult<IActionResult>(BadRequest(new
+                {
+                    success = false,
+                    message = "Select at least one request."
+                }));
 
-            if (model.Items.Any(x => x.RequestId <= 0 ||
-                !new[] { "Pending", "In Progress", "Approved", "Cancelled", "Rejected" }
-                    .Contains(x.Status, StringComparer.OrdinalIgnoreCase)))
-                return Task.FromResult<IActionResult>(BadRequest(new { success = false, message = "Invalid request or status." }));
+            // Only rows explicitly marked Approved are eligible for processing.
+            // Pending, In Progress, Rejected and Cancelled rows are ignored.
+            var approvedItems = model.Items
+                .Where(x => x != null &&
+                    string.Equals(x.Status, "Approved", StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-            return Proxy(HttpMethod.Post, "process", client, model, cancellationToken);
+            if (approvedItems.Count == 0)
+                return Task.FromResult<IActionResult>(BadRequest(new
+                {
+                    success = false,
+                    message = "No approved requests available for processing."
+                }));
+
+            if (approvedItems.Any(x => x.RequestId <= 0 ||
+                !new[] { "advance", "asset", "reimbursement" }
+                    .Contains(x.Category ?? "", StringComparer.OrdinalIgnoreCase)))
+                return Task.FromResult<IActionResult>(BadRequest(new
+                {
+                    success = false,
+                    message = "Invalid approved request or category."
+                }));
+
+            if (approvedItems.GroupBy(x =>
+                    (x.Category ?? "").ToLowerInvariant() + ":" + x.RequestId)
+                .Any(g => g.Count() > 1))
+                return Task.FromResult<IActionResult>(BadRequest(new
+                {
+                    success = false,
+                    message = "Duplicate approved request items are not allowed."
+                }));
+
+            // Forward only Approved rows to IntegrationService.
+            var approvedModel = new ApprovalBatchRequest
+            {
+                Items = approvedItems
+            };
+
+            return Proxy(HttpMethod.Post, "process", client, approvedModel, cancellationToken);
         }
 
         private async Task<IActionResult> Proxy(
@@ -90,17 +127,35 @@ namespace WebStaffSync.Controllers
 
             // IntegrationService endpoint contract is documented in Integration/MyApprovals-API-Contract.md.
             var endpoint = $"api/employee-approvals/{employeeId}/{operation}";
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 var clientHttp = _httpClientFactory.CreateClient("IntegrationService");
+
+                // Temporary diagnostic timeout: the previous 30-second timeout
+                // cancelled approval processing before IntegrationService replied.
+                // Keep this at two minutes while the DAL timing logs identify the slow operation.
+                clientHttp.Timeout = System.TimeSpan.FromMinutes(2);
+
                 using var request = new HttpRequestMessage(method, endpoint);
                 request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
                 if (payload != null)
                     request.Content = System.Net.Http.Json.JsonContent.Create(payload);
 
+                _logger.LogInformation(
+                    "My Approvals {Operation} started for employee {EmployeeId}.",
+                    operation, employeeId);
+
                 using var response = await clientHttp.SendAsync(
                     request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                stopwatch.Stop();
+
+                _logger.LogInformation(
+                    "My Approvals {Operation} completed for employee {EmployeeId}. " +
+                    "HTTP status: {StatusCode}; duration: {DurationMs} ms.",
+                    operation, employeeId, (int)response.StatusCode,
+                    stopwatch.ElapsedMilliseconds);
 
                 // Approval queues are live workflow data; never serve a cached response.
                 Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
@@ -114,10 +169,32 @@ namespace WebStaffSync.Controllers
                     Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
                 };
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Preserve cancellation initiated by the browser/request pipeline.
+                throw;
+            }
+            catch (OperationCanceledException ex)
+            {
+                stopwatch.Stop();
+                _logger.LogError(ex,
+                    "My Approvals {Operation} timed out for employee {EmployeeId} " +
+                    "after {DurationMs} ms.",
+                    operation, employeeId, stopwatch.ElapsedMilliseconds);
+
+                return StatusCode((int)HttpStatusCode.GatewayTimeout, new
+                {
+                    success = false,
+                    message = "Approval processing timed out. Verify the request status before retrying."
+                });
+            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "My Approvals {Operation} failed for employee {EmployeeId}.", operation, employeeId);
+                stopwatch.Stop();
+                _logger.LogError(ex,
+                    "My Approvals {Operation} failed for employee {EmployeeId} " +
+                    "after {DurationMs} ms.",
+                    operation, employeeId, stopwatch.ElapsedMilliseconds);
                 return StatusCode((int)HttpStatusCode.BadGateway,
                     new { success = false, message = "Approval service is currently unavailable." });
             }
