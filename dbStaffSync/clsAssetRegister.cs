@@ -18,6 +18,101 @@ namespace dbStaffSync
         DataSet dtDataset;
         clsGenFunc objGenFunc = new clsGenFunc();
 
+        // -----------------------------------------------------------------------------
+        // My Assets dashboard - ADD THIS METHOD INSIDE the existing clsAssetRegister
+        // class, before its final closing brace. Do not replace existing DAL methods.
+        // -----------------------------------------------------------------------------
+        public DataTable GetEmployeeAssetDashboardInformation(int employeeId, int clientId)
+        {
+            if (employeeId <= 0)
+                throw new ArgumentException("A valid employee ID is required.", "employeeId");
+            if (clientId <= 0)
+                throw new ArgumentException("A valid client ID is required.", "clientId");
+
+            DataTable result = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                string sql = @"SELECT
+                                        E.EmpID,
+                                        R.AssetRequestID,
+                                        EA.EmpAssetAllocationID,
+                                        EA.AssetID,
+                                        A.AssetCode,
+                                        A.AssetName,
+                                        A.AssetDescription,
+                                        C.AssetCatMasID,
+                                        C.AssetCode AS CategoryCode,
+                                        C.AssetName AS AssetCategoryName,
+                                        AMD.SerialNumber,
+                                        AMD.ModelNumber,
+                                        AMD.AssetTag,
+                                        RD.AssetRequestQty AS RequestedQuantity,
+                                        R.AssetRequestDate AS RequestDate,
+                                        R.RequestedDate AS ApprovedDate,
+                                        EA.IssueDate AS AllottedDate,
+                                        EA.IssueCondition,
+                                        EA.IssuedBy,
+                                        EA.IssueRemarks,
+                                        EA.ReturnDate,
+                                        EA.ReturnCondition,
+                                        EA.ReturnedTo,
+                                        EA.ReturnRemarks
+                                    FROM
+                                        (
+                                            (
+                                                (
+                                                    (
+                                                        (
+                                                            EmpAssetRequest AS R
+                                                            INNER JOIN EmpMas AS E ON R.AssetRequestByID = E.EmpID
+                                                        )
+                                                        INNER JOIN EmpAssetAllocation AS EA ON R.AssetRequestID = EA.AssetRequestID
+                                                    )
+                                                    INNER JOIN EmpAssetRequestDetails AS RD ON (R.AssetRequestID = RD.AssetRequestID)
+                                                    AND (EA.AssetID = RD.AssetID)
+                                                )
+                                                INNER JOIN AssetMas AS A ON EA.AssetID = A.AssetID
+                                            )
+                                            INNER JOIN AssetCategoryMas AS C ON A.AssetCatMasID = C.AssetCatMasID
+                                        )
+                                        LEFT JOIN AssetMasMoreDetails AS AMD ON A.AssetID = AMD.AssetID
+                                    WHERE
+                                        E.EmpID = ?
+                                        AND E.ClientID = ?
+                                    ORDER BY
+                                        EA.IssueDate DESC,
+                                        EA.EmpAssetAllocationID DESC;";
+
+                using (OleDbCommand command = conn.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = sql;
+
+                    // OleDb parameters are positional. Keep this order aligned with the ? marks.
+                    command.Parameters.Add("?", OleDbType.Integer).Value = employeeId;
+                    command.Parameters.Add("?", OleDbType.Integer).Value = clientId;
+
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                    {
+                        adapter.Fill(result);
+                    }
+                }
+
+                return result;
+            }
+            catch
+            {
+                throw;
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         //public AssetInfo getAssetRegisterInfo(int txtAssetID)
         //{
         //    List<AssetInfo> objAssetInfoList = new List<AssetInfo>();

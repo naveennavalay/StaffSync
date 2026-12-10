@@ -14,6 +14,10 @@ namespace DALStaffSync
     {
         dbStaffSync.clsAssetRegister objAssetsRegisterInfo = new dbStaffSync.clsAssetRegister();
 
+        public DataTable GetEmployeeAssetDashboardInformation(int employeeId, int clientId)
+        {
+            return objAssetsRegisterInfo.GetEmployeeAssetDashboardInformation(employeeId, clientId);
+        }
 
         public List<CurrentAssetStatusModel> GetCurrentAssetStatus()
         {

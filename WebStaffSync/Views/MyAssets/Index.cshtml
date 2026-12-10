@@ -4,151 +4,182 @@
     ViewData["PageDescription"] = "View the assets assigned to you and their assignment details.";
 }
 
+<div class="assets-page container-fluid">
+    <div class="d-flex justify-content-between align-items-center page-heading mb-4">
+        <div>
+            <div class="page-eyebrow">Employee Self-Service</div>
+            <h1 class="page-title">My Assets</h1>
+            <p class="page-description">View the assets assigned to you and their assignment details.</p>
+        </div>
+        <div class="d-flex align-items-center" style="gap:10px">
+            <span class="page-status"><span class="status-dot"></span>Asset overview</span>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="refreshMyAssets">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <div id="myAssetsStatus" class="alert alert-info py-2" role="status" aria-live="polite" hidden></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="summary-card">
+                <div class="summary-label">Total Assigned Assets</div>
+                <div class="summary-value" id="totalAssignedAssets">—</div>
+                <div class="summary-note">Assets currently assigned to you</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="summary-card">
+                <div class="summary-label">Active Assets</div>
+                <div class="summary-value" id="activeAssets">—</div>
+                <div class="summary-note">Currently active assignments</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="summary-card">
+                <div class="summary-label">Under Maintenance</div>
+                <div class="summary-value" id="underMaintenance">—</div>
+                <div class="summary-note">Assets marked for maintenance</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="summary-card">
+                <div class="summary-label">Returned Assets</div>
+                <div class="summary-value" id="returnedAssets">—</div>
+                <div class="summary-note">Previously returned assets</div>
+            </div>
+        </div>
+    </div>
+
+    <section class="content-panel mb-4">
+        <div class="p-4 border-bottom">
+            <h2 class="panel-heading">Assigned Assets</h2>
+            <p class="panel-subtitle">Details of assets currently assigned to you.</p>
+        </div>
+        <div class="p-3">
+            <div id="assignedAssetsGrid"></div>
+            <div id="assignedAssetsEmpty" class="empty-message" hidden>No assets are currently assigned to you.</div>
+        </div>
+    </section>
+
+    <section class="content-panel">
+        <div class="p-4 border-bottom">
+            <h2 class="panel-heading">Asset Assignment History</h2>
+            <p class="panel-subtitle">Review assets previously assigned to you and their return details.</p>
+        </div>
+        <div class="p-3">
+            <div id="assetAssignmentHistoryGrid"></div>
+            <div id="assetHistoryEmpty" class="empty-message" hidden>No asset assignment history is available.</div>
+        </div>
+    </section>
+</div>
+
 <style>
     .assets-page {
         color: #183153;
+        padding: 1.25rem;
     }
 
-    .assets-page .page-eyebrow {
-        color: #3978ef;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        margin-bottom: 7px;
-    }
+        .assets-page .page-eyebrow {
+            color: #3978ef;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
 
-    .assets-page .page-title {
-        color: #183153;
-        font-size: 27px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
+        .assets-page .page-title {
+            color: #183153;
+            font-size: 27px;
+            font-weight: 700;
+            margin: 0 0 5px;
+        }
 
-    .assets-page .page-description {
-        color: #8292aa;
-        font-size: 13px;
-        margin: 0;
-    }
+        .assets-page .page-description, .assets-page .panel-subtitle {
+            color: #8797ad;
+            font-size: 12px;
+            margin: 0;
+        }
 
-    .assets-page .page-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 13px;
-        border: 1px solid #d9eee6;
-        border-radius: 9px;
-        background: #f3fbf7;
-        color: #218b6d;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
+        .assets-page .page-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            border: 1px solid #d9eee6;
+            border-radius: 9px;
+            background: #f3fbf7;
+            color: #218b6d;
+            font-size: 11px;
+            font-weight: 600;
+        }
 
-    .assets-page .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #27ad85;
-    }
+        .assets-page .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #27ad85;
+        }
 
-    .assets-page .summary-card,
-    .assets-page .content-panel {
-        height: 100%;
-        background: #fff;
-        border: 1px solid #e4eaf3;
-        border-radius: 12px;
-        box-shadow: 0 5px 18px rgba(26, 52, 89, .035);
-    }
+        .assets-page .summary-card, .assets-page .content-panel {
+            height: 100%;
+            background: #fff;
+            border: 1px solid #e4eaf3;
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(26,52,89,.035);
+        }
 
-    .assets-page .summary-card {
-        padding: 18px 20px;
-    }
+        .assets-page .summary-card {
+            padding: 18px 20px;
+        }
 
-    .assets-page .summary-label {
-        color: #8292aa;
-        font-size: 11px;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
+        .assets-page .summary-label {
+            color: #8292aa;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
 
-    .assets-page .summary-value {
-        color: #24466f;
-        font-size: 25px;
-        font-weight: 700;
-        line-height: 1.1;
-    }
+        .assets-page .summary-value {
+            color: #24466f;
+            font-size: 25px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
 
-    .assets-page .summary-note {
-        color: #9aa8ba;
-        font-size: 10px;
-        margin-top: 7px;
-    }
+        .assets-page .summary-note {
+            color: #9aa8ba;
+            font-size: 10px;
+            margin-top: 7px;
+        }
 
-    .assets-page .summary-icon {
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 11px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 18px;
-    }
+        .assets-page .panel-heading {
+            color: #24466f;
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0 0 5px;
+        }
 
-    .assets-page .panel-heading {
-        color: #24466f;
-        font-size: 15px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
+        .assets-page .empty-message {
+            color: #8797ad;
+            text-align: center;
+            padding: 28px 12px;
+            font-size: 12px;
+        }
 
-    .assets-page .panel-subtitle {
-        color: #8a9ab1;
-        font-size: 11px;
-        margin: 0;
-    }
+        .assets-page .k-grid {
+            border-color: #e4eaf3;
+            font-size: 12px;
+        }
 
-    .assets-page .data-placeholder {
-        min-height: 205px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 26px;
-    }
+            .assets-page .k-grid th {
+                font-weight: 700;
+                color: #385777;
+            }
 
-    .assets-page .placeholder-icon {
-        width: 56px;
-        height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 15px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 24px;
-        margin-bottom: 14px;
-    }
-
-    .assets-page .placeholder-title {
-        color: #24466f;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 6px;
-    }
-
-    .assets-page .placeholder-text {
-        color: #8797ad;
-        font-size: 12px;
-        max-width: 490px;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    @@media (max-width: 767px) {
+    @@media(max-width:767px) {
         .assets-page .page-heading {
             align-items: flex-start !important;
             flex-direction: column;
@@ -157,111 +188,241 @@
     }
 </style>
 
-<div class="assets-page">
-    <div class="d-flex justify-content-between align-items-center page-heading mb-4">
-        <div>
-            <div class="page-eyebrow">Employee Self-Service</div>
-            <h1 class="page-title">My Assets</h1>
-            <p class="page-description">
-                View the assets assigned to you and their assignment details.
-            </p>
-        </div>
+@section Scripts {
+    @* Match the shared Kendo CDN/framework sequence used by MyAdvances/Index.cshtml. *@
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
 
-        <div class="page-status">
-            <span class="status-dot"></span>
-            Asset overview
-        </div>
-    </div>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
+    <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
 
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Total Assigned Assets</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Assets currently assigned to you</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">▣</div>
-                </div>
-            </div>
-        </div>
+    <script>
+        (function () {
+            "use strict";
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Active Assets</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Currently active assignments</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">✓</div>
-                </div>
-            </div>
-        </div>
+            var assignedAssetsData = [];
+            var assignmentHistoryData = [];
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Under Maintenance</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Assets marked for maintenance</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">⚙</div>
-                </div>
-            </div>
-        </div>
+            var dashboardUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                            Url.Action("DashboardData", "MyAssets", new { client = ViewBag.ClientSlug })
+                    ));
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Returned Assets</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Previously returned assets</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">↩</div>
-                </div>
-            </div>
-        </div>
-    </div>
+        function getValue(item, camelName, pascalName) {
+            if (!item) return null;
+            if (item[camelName] !== undefined && item[camelName] !== null) return item[camelName];
+            if (item[pascalName] !== undefined && item[pascalName] !== null) return item[pascalName];
 
-    <section class="content-panel mb-4">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Assigned Assets</h2>
-            <p class="panel-subtitle">
-                Details of assets currently assigned to you.
-            </p>
-        </div>
+                // Access/DataTable JSON serializers may preserve different column casing.
+                var target = String(pascalName || camelName).toLowerCase();
+                var key = Object.keys(item).find(function (name) {
+                    return name.toLowerCase() === target;
+                });
+                return key ? item[key] : null;
+            }
 
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▣</div>
-            <div class="placeholder-title">Your assigned assets will appear here</div>
-            <p class="placeholder-text">
-                The assigned assets grid will display the asset code, asset name,
-                category, serial number, assignment date, condition and current status
-                using your employee-specific asset records.
-            </p>
-        </div>
-    </section>
+            function toNumber(value) {
+                if (value === null || value === undefined || value === "") return 0;
+                var number = Number(value);
+                return Number.isFinite(number) ? number : 0;
+            }
 
-    <section class="content-panel">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Asset Assignment History</h2>
-            <p class="panel-subtitle">
-                Review assets previously assigned to you and their return details.
-            </p>
-        </div>
+            function normalizeAsset(item) {
+                return {
+                    EmpID: getValue(item, "empId", "EmpID"),
+                    EmpAssetAllocationID: getValue(item, "empAssetAllocationId", "EmpAssetAllocationID"),
+                    AssetID: getValue(item, "assetId", "AssetID"),
+                    AssetCode: getValue(item, "assetCode", "AssetCode") || "",
+                    AssetName: getValue(item, "assetName", "AssetName") || "",
+                    AssetDescription: getValue(item, "assetDescription", "AssetDescription") || "",
+                    AssetCategoryName: getValue(item, "assetCategoryName", "AssetCategoryName") || "",
+                    SerialNumber: getValue(item, "serialNumber", "SerialNumber") || "",
+                    ModelNumber: getValue(item, "modelNumber", "ModelNumber") || "",
+                    AssetTag: getValue(item, "assetTag", "AssetTag") || "",
+                    IssueDate: getValue(item, "issueDate", "IssueDate"),
+                    IssueCondition: getValue(item, "issueCondition", "IssueCondition") || "",
+                    IssuedBy: getValue(item, "issuedBy", "IssuedBy"),
+                    IssueRemarks: getValue(item, "issueRemarks", "IssueRemarks") || "",
+                    ReturnDate: getValue(item, "returnDate", "ReturnDate"),
+                    ReturnCondition: getValue(item, "returnCondition", "ReturnCondition") || "",
+                    ReturnedTo: getValue(item, "returnedTo", "ReturnedTo"),
+                    ReturnRemarks: getValue(item, "returnRemarks", "ReturnRemarks") || "",
+                    CurrentAssetStatusName: getValue(item, "currentAssetStatusName", "CurrentAssetStatusName") || ""
+                };
+            }
 
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▦</div>
-            <div class="placeholder-title">Asset history will appear here</div>
-            <p class="placeholder-text">
-                Assignment history will show the asset, assigned date, returned date
-                and assignment status once connected to the existing StaffSync
-                asset management data.
-            </p>
-        </div>
-    </section>
-</div>
+            function formatDate(value) {
+                if (!value) return "—";
+                var parsed = kendo.parseDate(value);
+                if (parsed) return kendo.toString(parsed, "dd-MMM-yyyy");
+                var nativeDate = new Date(value);
+                return isNaN(nativeDate.getTime()) ? kendo.htmlEncode(String(value))
+                    : kendo.toString(nativeDate, "dd-MMM-yyyy");
+            }
+
+            function setStatus(message, type) {
+                var status = document.getElementById("myAssetsStatus");
+                status.textContent = message || "";
+                status.className = "alert py-2 " +
+                    (type === "error" ? "alert-danger" : type === "success" ? "alert-success" : "alert-info");
+                status.hidden = !message;
+            }
+
+            function setSummary(summary, assigned, history) {
+                summary = summary || {};
+                document.getElementById("totalAssignedAssets").textContent =
+                    getValue(summary, "totalAssignedAssets", "TotalAssignedAssets") ?? assigned.length;
+                document.getElementById("activeAssets").textContent =
+                    getValue(summary, "activeAssets", "ActiveAssets") ?? assigned.length;
+                document.getElementById("underMaintenance").textContent =
+                    getValue(summary, "underMaintenance", "UnderMaintenance") ?? 0;
+                document.getElementById("returnedAssets").textContent =
+                    getValue(summary, "returnedAssets", "ReturnedAssets") ??
+                    history.filter(function (row) { return !!row.ReturnDate; }).length;
+            }
+
+            function initializeGrid(elementId, rows, metadata, emptyId, emptyText) {
+                var element = document.getElementById(elementId);
+                var empty = document.getElementById(emptyId);
+                if (!element || !empty) return;
+
+                if (window.jQuery) {
+                    var existing = window.jQuery(element).data("kendoGrid");
+                    if (existing) {
+                        existing.destroy();
+                        window.jQuery(element).empty();
+                    }
+                }
+
+                var hasData = Array.isArray(rows) && rows.length > 0;
+                element.style.display = hasData ? "block" : "none";
+                empty.hidden = hasData;
+                empty.textContent = emptyText;
+                if (!hasData) return;
+
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    throw new Error("StaffSync Kendo Grid framework is not loaded. Check ~/js/staffsync-kendo-grid.js.");
+                }
+
+                window.StaffSyncKendoGrid.initialize(element, {
+                    payload: {
+                        data: rows,
+                        columns: metadata.map(function (column) { return column.field; }),
+                        columnMetadata: metadata
+                    },
+                    gridOptions: {
+                        dataSource: {
+                            pageSize: 20
+                        },
+                        pageable: {
+                            refresh: true,
+                            pageSizes: [10, 20, 50, 100],
+                            buttonCount: 5
+                        },
+                        sortable: true,
+                        filterable: true,
+                        resizable: true,
+                        reorderable: true,
+                        scrollable: true,
+                        groupable: false,
+                        height: 390,
+                        noRecords: { template: emptyText }
+                    }
+                });
+            }
+
+            var assignedColumns = [
+                { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
+                { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:210, dataType:"string", alignment:"left", order:1 },
+                { field:"AssetDescription", sourceName:"AssetDescription", title:"Description", width:260, dataType:"string", alignment:"left", order:2 },
+                { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:155, dataType:"string", alignment:"left", order:3 },
+                { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:145, dataType:"string", alignment:"left", order:4 },
+                { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:145, dataType:"string", alignment:"left", order:5 },
+                { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:120, dataType:"string", alignment:"left", order:6 },
+                { field:"IssueDate", sourceName:"IssueDate", title:"Allotted Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:7 },
+                { field:"IssueCondition", sourceName:"IssueCondition", title:"Issue Condition", width:150, dataType:"string", alignment:"left", order:8 },
+                { field:"IssuedBy", sourceName:"IssuedBy", title:"Issued By", width:115, dataType:"number", alignment:"center", order:9 },
+                { field:"CurrentAssetStatusName", sourceName:"CurrentAssetStatusName", title:"Current Status", width:145, dataType:"string", alignment:"left", order:10 },
+                { field:"IssueRemarks", sourceName:"IssueRemarks", title:"Issue Remarks", width:210, dataType:"string", alignment:"left", order:11 }
+            ];
+
+            var historyColumns = [
+                { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
+                { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:200, dataType:"string", alignment:"left", order:1 },
+                { field:"AssetDescription", sourceName:"AssetDescription", title:"Description", width:250, dataType:"string", alignment:"left", order:2 },
+                { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:150, dataType:"string", alignment:"left", order:3 },
+                { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:140, dataType:"string", alignment:"left", order:4 },
+                { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:140, dataType:"string", alignment:"left", order:5 },
+                { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:115, dataType:"string", alignment:"left", order:6 },
+                { field:"IssueDate", sourceName:"IssueDate", title:"Allotted Date", width:130, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:7 },
+                { field:"IssueCondition", sourceName:"IssueCondition", title:"Issue Condition", width:140, dataType:"string", alignment:"left", order:8 },
+                { field:"ReturnDate", sourceName:"ReturnDate", title:"Returned Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:9 },
+                { field:"ReturnCondition", sourceName:"ReturnCondition", title:"Return Condition", width:145, dataType:"string", alignment:"left", order:10 },
+                { field:"ReturnedTo", sourceName:"ReturnedTo", title:"Returned To", width:120, dataType:"number", alignment:"center", order:11 },
+                { field:"ReturnRemarks", sourceName:"ReturnRemarks", title:"Return Remarks", width:210, dataType:"string", alignment:"left", order:12 },
+                { field:"CurrentAssetStatusName", sourceName:"CurrentAssetStatusName", title:"Current Status", width:145, dataType:"string", alignment:"left", order:13 }
+            ];
+
+            async function loadMyAssets() {
+                var refreshButton = document.getElementById("refreshMyAssets");
+                refreshButton.disabled = true;
+                setStatus("Loading your asset information...", "info");
+
+                try {
+                    var separator = dashboardUrl.indexOf("?") >= 0 ? "&" : "?";
+                    var response = await fetch(dashboardUrl + separator + "_refresh=" + Date.now(), {
+                        method: "GET",
+                        headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    });
+
+                    var responseText = await response.text();
+                    var result;
+                    try { result = responseText ? JSON.parse(responseText) : {}; }
+                    catch (_) {
+                        throw new Error("The asset service returned an invalid response. HTTP " + response.status + ".");
+                    }
+
+                    if (!response.ok || !result || result.success !== true) {
+                        throw new Error((result && result.message) ||
+                            "Asset service returned HTTP " + response.status + ".");
+                    }
+
+                    var assignedRows = getValue(result, "assignedAssets", "AssignedAssets");
+                    var historyRows = getValue(result, "assignmentHistory", "AssignmentHistory");
+                    var summary = getValue(result, "summary", "Summary") || {};
+
+                    assignedAssetsData = Array.isArray(assignedRows) ? assignedRows.map(normalizeAsset) : [];
+                    assignmentHistoryData = Array.isArray(historyRows) ? historyRows.map(normalizeAsset) : [];
+
+                    setSummary(summary, assignedAssetsData, assignmentHistoryData);
+                    initializeGrid("assignedAssetsGrid", assignedAssetsData, assignedColumns,
+                        "assignedAssetsEmpty", "No assets are currently assigned to you.");
+                    initializeGrid("assetAssignmentHistoryGrid", assignmentHistoryData, historyColumns,
+                        "assetHistoryEmpty", "No asset assignment history is available.");
+
+                    setStatus("Asset information loaded successfully.", "success");
+                }
+                catch (error) {
+                    console.error("My Assets loading failed:", error);
+                    setStatus(error && error.message ? error.message : "Unable to load employee asset information.", "error");
+                    document.getElementById("totalAssignedAssets").textContent = "—";
+                    document.getElementById("activeAssets").textContent = "—";
+                    document.getElementById("underMaintenance").textContent = "—";
+                    document.getElementById("returnedAssets").textContent = "—";
+                }
+                finally {
+                    refreshButton.disabled = false;
+                }
+            }
+
+            document.getElementById("refreshMyAssets").addEventListener("click", loadMyAssets);
+            loadMyAssets();
+        })();
+    </script>
+}
