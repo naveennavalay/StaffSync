@@ -59,6 +59,11 @@ namespace DALStaffSync
             return objAssetsRegisterInfo.UpdatgeEmployeeAssetAllocationInfo(EmpAssetAllocationID, AssetID, IssueDate, IssueCondition, IssuedBy, IssueRemarks, CurrentAssetStatusID, AssetRequestID);
         }
 
+        public List<AssetApproverPendingList> EmployeeSpecificApprovalPendingAssetList(int txtEmpID)
+        {
+            return objAssetsRegisterInfo.EmployeeSpecificApprovalPendingAssetList(txtEmpID);
+        }
+
         public List<AssetApproverPendingList> ApprovalPendingAssetApprovalList(int txtClientID)
         {
             return objAssetsRegisterInfo.ApprovalPendingAssetApprovalList(txtClientID);

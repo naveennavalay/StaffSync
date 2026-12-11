@@ -113,6 +113,82 @@ namespace dbStaffSync
             }
         }
 
+
+        /// <summary>
+        /// Returns one row per asset request raised by the employee that has not
+        /// completed the approval workflow. Multiple requested asset detail rows
+        /// are grouped under their parent AssetRequestID.
+        /// </summary>
+        public DataTable GetEmployeePendingAssetRequests(int employeeId, int clientId)
+        {
+            if (employeeId <= 0)
+                throw new ArgumentException("A valid employee ID is required.", "employeeId");
+            if (clientId <= 0)
+                throw new ArgumentException("A valid client ID is required.", "clientId");
+
+            DataTable result = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                string sql = @"
+                    SELECT
+                        R.AssetRequestID,
+                        R.AssetRequestCode AS RequestReference,
+                        R.AssetRequestDate AS RequestDate,
+                        First(R.AssetRequestComments) AS RequestComments,
+                        Count(RD.AssetRequestDetailID) AS RequestedAssets,
+                        Sum(RD.AssetRequestQty) AS RequestedQuantity,
+                        IIf(R.AssetRequestByStatus = False,
+                            'Pending with First Approver',
+                            IIf(R.RequestedToStatus = True AND R.AssetRequestStatus = False,
+                                'Pending with Second Approver',
+                                'Awaiting Approval')) AS CurrentApprovalStage
+                    FROM
+                        EmpAssetRequest AS R
+                        INNER JOIN EmpAssetRequestDetails AS RD
+                            ON R.AssetRequestID = RD.AssetRequestID
+                    WHERE
+                        R.AssetRequestByID = ?
+                        AND R.AssetRequestStatus = False
+                        AND R.IsActive = True
+                        AND R.IsDeleted = False
+                    GROUP BY
+                        R.AssetRequestID,
+                        R.AssetRequestCode,
+                        R.AssetRequestDate,
+                        R.AssetRequestByStatus,
+                        R.RequestedToStatus,
+                        R.AssetRequestStatus
+                    ORDER BY
+                        R.AssetRequestDate DESC,
+                        R.AssetRequestID DESC;";
+
+                using (OleDbCommand command = conn.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = sql;
+                    command.Parameters.Add("?", OleDbType.Integer).Value = employeeId;
+
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                    {
+                        adapter.Fill(result);
+                    }
+                }
+
+                return result;
+            }
+            catch
+            {
+                throw;
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         //public AssetInfo getAssetRegisterInfo(int txtAssetID)
         //{
         //    List<AssetInfo> objAssetInfoList = new List<AssetInfo>();
@@ -312,24 +388,24 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "SELECT " + 
-                                        " AssetRegister.AssetRegID, " + 
-                                        " AssetRegister.AssetID, " + 
-                                        " AssetRegister.AssetTRDate, " + 
-                                        " AssetRegister.OBalance, " + 
-                                        " AssetRegister.CrBalance, " + 
-                                        " AssetRegister.DrBalance, " + 
-                                        " AssetRegister.CBalance, " + 
-                                        " AssetRegister.TRType, " + 
-                                        " AssetRegister.Comments, " + 
-                                        " AssetRegister.OrderID, " + 
-                                        " AssetRegister.EmpAdvanceRequestID " + 
-                                    " FROM " + 
-                                        " AssetRegister " + 
-                                    " WHERE " + 
-                                            " AssetRegister.AssetID = " + AssetID + 
-                                            " AND AssetRegister.AssetTRDate = #" + AssetTRDate.ToString("dd-MMM-yyyy") + "# " + 
-                                            " AND AssetRegister.TRType = 'Rq' " + 
+                string strQuery = "SELECT " +
+                                        " AssetRegister.AssetRegID, " +
+                                        " AssetRegister.AssetID, " +
+                                        " AssetRegister.AssetTRDate, " +
+                                        " AssetRegister.OBalance, " +
+                                        " AssetRegister.CrBalance, " +
+                                        " AssetRegister.DrBalance, " +
+                                        " AssetRegister.CBalance, " +
+                                        " AssetRegister.TRType, " +
+                                        " AssetRegister.Comments, " +
+                                        " AssetRegister.OrderID, " +
+                                        " AssetRegister.EmpAdvanceRequestID " +
+                                    " FROM " +
+                                        " AssetRegister " +
+                                    " WHERE " +
+                                            " AssetRegister.AssetID = " + AssetID +
+                                            " AND AssetRegister.AssetTRDate = #" + AssetTRDate.ToString("dd-MMM-yyyy") + "# " +
+                                            " AND AssetRegister.TRType = 'Rq' " +
                                             " AND AssetRegister.EmpAdvanceRequestID = " + EmpAssetRequestID +
                                         ";";
 
@@ -372,7 +448,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO AssetRegister (AssetRegID, AssetID, AssetTRDate, OBalance, CrBalance, DrBalance, CBalance, TRType, Comments, OrderID, EmpAdvanceRequestID) VALUES " +
-                 "(" + maxRowCount.Data + "," + txtAssetID + ", '" + dtAssetTRDate.ToString("dd-MMM-yyyy") + "', " + txtOBalance + "," + txtCrBalance + ", " + txtDrBalance + ", " + txtCBalance + ", '" + txtTRType + "', '" + txtComments + "', " + maxRowCount.Data  + ", " + txtEmpAdvanceRequestID + ")";
+                 "(" + maxRowCount.Data + "," + txtAssetID + ", '" + dtAssetTRDate.ToString("dd-MMM-yyyy") + "', " + txtOBalance + "," + txtCrBalance + ", " + txtDrBalance + ", " + txtCBalance + ", '" + txtTRType + "', '" + txtComments + "', " + maxRowCount.Data + ", " + txtEmpAdvanceRequestID + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
@@ -490,6 +566,110 @@ namespace dbStaffSync
                 conn = dbStaffSync.closeDBConnection();
             }
             return affectedRows;
+        }
+
+        public List<AssetApproverPendingList> EmployeeSpecificApprovalPendingAssetList(int txtEmpID)
+        {
+            List<AssetApproverPendingList> objAssetApproverPendingListInfo = new List<AssetApproverPendingList>();
+            DataTable dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                string strQuery = @"SELECT
+                                        R.AssetRequestID,
+                                        R.AssetRequestCode,
+                                        R.AssetRequestDate,
+                                        E.EmpID AS EmpID,
+                                        E.EmpCode AS EmpCode,
+                                        E.EmpName AS EmpName,
+                                        D.DesignationTitle,
+                                        P.DepartmentTitle,
+                                        C.AssetCatMasID,
+                                        C.AssetName AS AssetCategoryName,
+                                        A.AssetID,
+                                        A.AssetCode,
+                                        A.AssetName,
+                                        RD.AssetRequestDetailID,
+                                        RD.AssetRequestQty AS AssetRequestQty,
+                                        R.AssetRequestByID,
+                                        R.AssetRequestComments AS AssetRequestComments,
+                                        AP.EmpID AS ApproverID,
+                                        AP.EmpCode AS ApproverCode,
+                                        AP.EmpName AS ApproverName,
+                                        R.RequestedDate,
+                                        R.AssetRequestByStatus,
+                                        IIf(
+                                            R.AssetRequestByStatus = False,
+                                            ""Pending with First Approver"",
+                                            ""Pending with Second Approver""
+                                        ) AS RequestStatus,
+                                        CL.ClientID
+                                    FROM
+                                        (
+                                            (
+                                                DesigMas AS D
+                                                INNER JOIN (
+                                                    DepMas AS P
+                                                    INNER JOIN (
+                                                        ClientMas AS CL
+                                                        INNER JOIN (
+                                                            (
+                                                                (
+                                                                    EmpAssetRequest AS R
+                                                                    INNER JOIN EmpAssetRequestDetails AS RD ON R.AssetRequestID = RD.AssetRequestID
+                                                                )
+                                                                INNER JOIN EmpMas AS E ON R.AssetRequestByID = E.EmpID
+                                                            )
+                                                            INNER JOIN EmpMas AS AP ON R.RequestedTo = AP.EmpID
+                                                        ) ON CL.ClientID = E.ClientID
+                                                    ) ON P.DepartmentID = E.DepartmentID
+                                                ) ON D.DesignationID = E.EmpDesignationID
+                                            )
+                                            INNER JOIN (
+                                                AssetCategoryMas AS C
+                                                INNER JOIN AssetMas AS A ON C.AssetCatMasID = A.AssetCatMasID
+                                            ) ON A.AssetID = RD.AssetID
+                                        )
+                                    WHERE
+                                        E.EmpID = " + txtEmpID + @"
+                                        AND R.AssetRequestStatus = False
+                                        AND R.IsActive = True
+                                        AND R.IsDeleted = False
+                                        AND C.ClientID = CL.ClientID
+                                        AND (
+                                            (R.AssetRequestByStatus = False AND R.RequestedToStatus = False)
+                                            OR
+                                            (R.AssetRequestByStatus = True AND R.RequestedToStatus = True)
+                                        )
+                                    ORDER BY
+                                        R.AssetRequestID,
+                                        R.AssetRequestDate;";
+
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+                cmd.ExecuteNonQuery();
+
+                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
+                da.Fill(dt);
+
+                string DataTableToJSon = "";
+                DataTableToJSon = JsonConvert.SerializeObject(dt);
+                objAssetApproverPendingListInfo = JsonConvert.DeserializeObject<List<AssetApproverPendingList>>(DataTableToJSon);
+            }
+            catch (Exception ex)
+            {
+                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                conn = dbStaffSync.closeDBConnection();
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return objAssetApproverPendingListInfo;
         }
 
         public List<AssetApproverPendingList> ApprovalPendingAssetApprovalList(int txtClientID)
@@ -1042,7 +1222,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.closeDBConnection();
             }
 
-            if(objSelectedAssetMasterInfoList.Count > 0)
+            if (objSelectedAssetMasterInfoList.Count > 0)
                 return objSelectedAssetMasterInfoList[0];
             else
                 return new SelectedAssetMasterInfo();
@@ -1437,7 +1617,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = @"UPDATE AssetMas SET " + InventoryCounterColumnName + " = " + InventoryCounterColumnName + " + " + Quantity + " WHERE AssetID = " + assetID ;
+                string strQuery = @"UPDATE AssetMas SET " + InventoryCounterColumnName + " = " + InventoryCounterColumnName + " + " + Quantity + " WHERE AssetID = " + assetID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

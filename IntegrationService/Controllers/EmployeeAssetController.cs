@@ -65,6 +65,10 @@ namespace IntegrationService.Controllers
                     modelNumber = ReadString(row, "ModelNumber"),
                     assetTag = ReadString(row, "AssetTag"),
                     issueDate = ReadDate(row, "AllottedDate"),
+                    // Analytics-only date: prefer actual allotment date, then approval/request date.
+                    analyticsDate = ReadDate(row, "AllottedDate")
+                        ?? ReadDate(row, "ApprovedDate")
+                        ?? ReadDate(row, "RequestDate"),
                     issueCondition = ReadString(row, "IssueCondition"),
                     issuedBy = ReadInt(row, "IssuedBy"),
                     issueRemarks = ReadString(row, "IssueRemarks"),
@@ -77,18 +81,18 @@ namespace IntegrationService.Controllers
                     assetRequestId = ReadInt(row, "AssetRequestID")
                 }).ToList();
 
+                // Allocation rows are authoritative for employee assignments.
+                // Do not discard an allocation merely because IssueDate is blank;
+                // older/imported allocation records may legitimately have no date.
                 var assigned = allRows
                     .Where(x => !x.returnDate.HasValue)
                     .ToList();
 
                 var history = allRows
-                    .Where(x => x.issueDate.HasValue || x.returnDate.HasValue)
-                    .OrderByDescending(x => x.issueDate ?? x.returnDate)
+                    .OrderByDescending(x => x.issueDate ?? DateTime.MinValue)
                     .ToList();
 
-                int maintenanceCount = 0; //assigned.Count(x =>
-                //    (x.currentAssetStatusName ?? String.Empty)
-                //    .IndexOf("maint", StringComparison.OrdinalIgnoreCase) >= 0);
+                int maintenanceCount = 0;
 
                 var payload = new
                 {
@@ -97,10 +101,7 @@ namespace IntegrationService.Controllers
                     summary = new
                     {
                         totalAssignedAssets = assigned.Count,
-                        //activeAssets = assigned.Count(x =>
-                        //    (x.currentAssetStatusName ?? String.Empty)
-                        //    .IndexOf("active", StringComparison.OrdinalIgnoreCase) >= 0
-                        //    || String.IsNullOrWhiteSpace(x.currentAssetStatusName)),
+                        activeAssets = assigned.Count - maintenanceCount,
                         underMaintenance = maintenanceCount,
                         returnedAssets = history.Count(x => x.returnDate.HasValue)
                     },
@@ -131,6 +132,50 @@ namespace IntegrationService.Controllers
                 {
                     success = false,
                     message = "Unable to load employee asset information.",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        [HttpGet, Route("pending/{employeeId:int}")]
+        public IHttpActionResult PendingRequests(int employeeId)
+        {
+            if (employeeId <= 0)
+                return BadRequest("A valid employee identity is required.");
+
+            if (!IsTrustedWebStaffSyncRequest())
+                return Content(HttpStatusCode.Unauthorized, new
+                {
+                    success = false,
+                    message = "The request is not authorised."
+                });
+
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+
+                var table = new clsAssetRegister().EmployeeSpecificApprovalPendingAssetList(employeeId);
+
+                var pendingRequests = table
+                    .Select(item => new
+                    {
+                        requestId = item.AssetRequestID,
+                        requestReference = item.AssetRequestCode,
+                        requestDate = item.AssetRequestDate,
+                        requestComments = item.AssetRequestComments,
+                        approvalStatus = item.RequestStatus
+                    })
+                    .ToList();
+
+                return Ok(new { success = true, employeeId, pendingRequests });
+            }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, new
+                {
+                    success = false,
+                    message = "Unable to load pending asset requests.",
                     detail = ex.Message
                 });
             }

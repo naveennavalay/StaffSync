@@ -1,0 +1,58 @@
+/* StaffSync common page and API processing indicator */
+.staffsync-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100000;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 160ms ease, visibility 160ms ease;
+}
+
+.staffsync-progress.is-active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.staffsync-progress-track {
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    background: rgba(39, 125, 220, 0.16);
+}
+
+.staffsync-progress-indicator {
+    width: 34%;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(90deg, #2878d0, #48a3f5);
+    transform: translateX(-110%);
+    animation: staffSyncProgressSweep 1.15s ease-in-out infinite;
+}
+
+.staffsync-progress-message {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    max-width: min(360px, calc(100vw - 28px));
+    padding: 6px 11px;
+    border: 1px solid rgba(39, 125, 220, 0.12);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #526174;
+    box-shadow: 0 3px 12px rgba(20, 40, 70, 0.08);
+    font: 500 12px/1.35 "DM Sans", sans-serif;
+}
+
+@keyframes staffSyncProgressSweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .staffsync-progress-indicator {
+        animation-duration: 2.5s;
+    }
+}

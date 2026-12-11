@@ -275,7 +275,10 @@ namespace ModelStaffSync
 
         [DisplayName("Asset Request Date")]
         public DateTime AssetRequestDate { set; get; }
-        
+
+        [DisplayName("Asset Request Quantity")]
+        public decimal AssetRequestQty { set; get; }
+
         public int AssetRequestByID { set; get; }
 
         [DisplayName("Comments")] 
@@ -292,6 +295,11 @@ namespace ModelStaffSync
 
         [DisplayName("Status")] 
         public string RequestStatus { set; get; }
+        // Approver assigned to the current approval stage.
+        public int ApproverID { get; set; }
+        public string ApproverCode { get; set; }
+        public string ApproverName { get; set; }
+
         public int ClientID { get; set; }
     }
 

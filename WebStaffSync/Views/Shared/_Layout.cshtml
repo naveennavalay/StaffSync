@@ -19,9 +19,25 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/staffsync-progress.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="app-body">
+    <!-- Common page/API processing indicator. Starts visible for the initial page load. -->
+    <div id="staffSyncProgress"
+         class="staffsync-progress is-active"
+         role="progressbar"
+         aria-label="Loading page content"
+         aria-valuemin="0"
+         aria-valuemax="100"
+         aria-hidden="false">
+        <div class="staffsync-progress-track">
+            <div class="staffsync-progress-indicator"></div>
+        </div>
+        <span id="staffSyncProgressMessage" class="staffsync-progress-message">
+            Loading your information...
+        </span>
+    </div>
     <div class="app-shell">
         <aside class="app-sidebar" id="appSidebar">
             <a class="sidebar-brand" asp-controller="Home" asp-action="Index" asp-route-client="@clientSlug" aria-label="WebStaffSync home">
@@ -140,6 +156,7 @@
         </div>
     </div>
 
+    <script src="~/js/staffsync-progress.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @* Shared helper is loaded globally so every page can use the same Kendo Grid metadata rules. *@
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
