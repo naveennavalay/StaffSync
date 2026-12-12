@@ -592,6 +592,93 @@ namespace dbStaffSync
             return objReimbursementTransactionListInfo;
         }
 
+        // ADD THIS METHOD INSIDE the existing dbStaffSync.clsEmpReimbursRequestInfo class.
+        // This is additive: retain every existing method unchanged.
+        // Returns the employee's own reimbursement request rows (not the approver's queue).
+        /// <summary>
+        /// Returns all active reimbursement requests raised by the employee that
+        /// are still awaiting approval. Approver employee details are resolved
+        /// through separate LEFT JOINs so a missing approver record never hides a request.
+        /// </summary>
+        public DataTable GetEmployeeReimbursementDashboardRequests(int employeeId)
+        {
+            if (employeeId <= 0)
+                throw new ArgumentException("A valid employee ID is required.", "employeeId");
+
+            DataTable result = new DataTable("EmployeeReimbursementRequests");
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                string sql = @"SELECT
+                                    E.EmpID,
+                                    RI.ReimbursRequestID,
+                                    RI.ReimbursRequestCode AS RequestCode,
+                                    RI.ReimbursRequestDate AS RequestDate,
+                                    RH.ReimbTitle AS ReimbursementTitle,
+                                    RI.ReimbursRequestAmount AS RequestAmount,
+                                    RI.ReimbursAproveBy1,
+                                    A1.EmpCode AS FirstApproverEmpCode,
+                                    A1.EmpName AS FirstApproverEmpName,
+                                    RI.ReimbursAproveStatus1 AS FirstApprovalComplete,
+                                    RI.ReimbursAproveComments1 AS FirstApprovalComments,
+                                    RI.ReimbursAproveBy2,
+                                    A2.EmpCode AS SecondApproverEmpCode,
+                                    A2.EmpName AS SecondApproverEmpName,
+                                    RI.ReimbursAproveStatus2 AS SecondApprovalComplete,
+                                    RI.ReimbursAproveComments2 AS SecondApprovalComments,
+                                    RI.ReimbursRequestFinalStatus AS FinalApprovalComplete,
+                                    RI.IsActive AS RequestIsActive,
+                                    RI.IsDeleted AS RequestIsDeleted,
+                                    IIf(RI.ReimbursAproveStatus1 = False,
+                                        'Pending with First Approver',
+                                        IIf(RI.ReimbursAproveStatus2 = False,
+                                            'Pending with Second Approver',
+                                            'Approval Completed')) AS ApprovalStage
+                                FROM
+                                    (((
+                                        (EmpMas AS E
+                                            INNER JOIN PersonalInfoMas AS P
+                                                ON E.EmpID = P.EmpID)
+                                        INNER JOIN ReimbursRequestInfo AS RI
+                                            ON P.PersonalInfoID = RI.PersonalInfoID)
+                                        INNER JOIN ReimbursementHeaderMas AS RH
+                                            ON RI.ReimbID = RH.ReimbID)
+                                        LEFT JOIN EmpMas AS A1
+                                            ON RI.ReimbursAproveBy1 = A1.EmpID)
+                                    LEFT JOIN EmpMas AS A2
+                                        ON RI.ReimbursAproveBy2 = A2.EmpID
+                                WHERE
+                                    E.EmpID = ?
+                                    AND RI.ReimbursAproveStatus1 = False
+                                    AND RI.ReimbursAproveStatus2 = False
+                                    AND RI.ReimbursRequestFinalStatus = False
+                                    AND RI.IsActive = True
+                                    AND RI.IsDeleted = False
+                                ORDER BY
+                                    RI.ReimbursRequestID DESC,
+                                    RI.ReimbursRequestDate DESC;";
+
+                using (OleDbCommand command = conn.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = sql;
+                    // OleDb parameters are positional. Keep this order aligned with '?'.
+                    command.Parameters.Add("?", OleDbType.Integer).Value = employeeId;
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                        adapter.Fill(result);
+                }
+                return result;
+            }
+            catch
+            {
+                throw;
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         public int UpdateReimbursmentRequestFirstApprover(int ReimbursRequestID, string FirstApproverStatus)
         {
             int affectedRows = 0;

@@ -160,6 +160,7 @@
     <Compile Include="Controllers\EmployeeAssetController.cs" />
     <Compile Include="Controllers\EmployeeAttendanceController.cs" />
     <Compile Include="Controllers\EmployeeLeavesController.cs" />
+    <Compile Include="Controllers\EmployeeReimbursementController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\AuthenticationController.cs" />
     <Compile Include="Controllers\EmployeeProfileController.cs" />

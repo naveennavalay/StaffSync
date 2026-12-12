@@ -1,267 +1,57 @@
 @{
     ViewData["Title"] = "My Reimbursements";
     ViewData["PageTitle"] = "My Reimbursements";
-    ViewData["PageDescription"] = "View your reimbursement claims, approval status and payment history.";
+    ViewData["PageDescription"] = "Track your reimbursement claims, approvals and payment history.";
 }
-
-<style>
-    .reimbursements-page {
-        color: #183153;
-    }
-
-    .reimbursements-page .page-eyebrow {
-        color: #3978ef;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        margin-bottom: 7px;
-    }
-
-    .reimbursements-page .page-title {
-        color: #183153;
-        font-size: 27px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .reimbursements-page .page-description {
-        color: #8292aa;
-        font-size: 13px;
-        margin: 0;
-    }
-
-    .reimbursements-page .page-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 13px;
-        border: 1px solid #d9eee6;
-        border-radius: 9px;
-        background: #f3fbf7;
-        color: #218b6d;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .reimbursements-page .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #27ad85;
-    }
-
-    .reimbursements-page .summary-card,
-    .reimbursements-page .content-panel {
-        height: 100%;
-        background: #fff;
-        border: 1px solid #e4eaf3;
-        border-radius: 12px;
-        box-shadow: 0 5px 18px rgba(26, 52, 89, .035);
-    }
-
-    .reimbursements-page .summary-card {
-        padding: 18px 20px;
-    }
-
-    .reimbursements-page .summary-label {
-        color: #8292aa;
-        font-size: 11px;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
-
-    .reimbursements-page .summary-value {
-        color: #24466f;
-        font-size: 25px;
-        font-weight: 700;
-        line-height: 1.1;
-    }
-
-    .reimbursements-page .summary-note {
-        color: #9aa8ba;
-        font-size: 10px;
-        margin-top: 7px;
-    }
-
-    .reimbursements-page .summary-icon {
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 11px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 18px;
-    }
-
-    .reimbursements-page .panel-heading {
-        color: #24466f;
-        font-size: 15px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .reimbursements-page .panel-subtitle {
-        color: #8a9ab1;
-        font-size: 11px;
-        margin: 0;
-    }
-
-    .reimbursements-page .data-placeholder {
-        min-height: 205px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 26px;
-    }
-
-    .reimbursements-page .placeholder-icon {
-        width: 56px;
-        height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 15px;
-        background: #edf4ff;
-        color: #3978ef;
-        font-size: 24px;
-        margin-bottom: 14px;
-    }
-
-    .reimbursements-page .placeholder-title {
-        color: #24466f;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 6px;
-    }
-
-    .reimbursements-page .placeholder-text {
-        color: #8797ad;
-        font-size: 12px;
-        max-width: 490px;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    @@media (max-width: 767px) {
-        .reimbursements-page .page-heading {
-            align-items: flex-start !important;
-            flex-direction: column;
-            gap: 14px;
-        }
-    }
-</style>
-
-<div class="reimbursements-page">
+<div class="reimbursements-page container-fluid">
     <div class="d-flex justify-content-between align-items-center page-heading mb-4">
-        <div>
-            <div class="page-eyebrow">Employee Self-Service</div>
-            <h1 class="page-title">My Reimbursements</h1>
-            <p class="page-description">
-                View your reimbursement claims, approval status and payment history.
-            </p>
-        </div>
-
-        <div class="page-status">
-            <span class="status-dot"></span>
-            Reimbursement overview
-        </div>
+        <div><div class="page-eyebrow">Employee Self-Service</div><h1 class="page-title">My Reimbursements</h1><p class="page-description">Track your reimbursement claims, approval progress and payment history.</p></div>
+        <div class="d-flex align-items-center" style="gap:10px"><span class="page-status"><span class="status-dot"></span>Reimbursement overview</span><button class="btn btn-outline-primary btn-sm" id="refreshMyReimbursements"><i class="fas fa-sync-alt mr-1"></i>Refresh</button></div>
     </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Total Claimed</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Total amount submitted</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">₹</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Pending Claims</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Awaiting review or approval</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">◷</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Approved Amount</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Amount approved for payment</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">✓</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="summary-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="summary-label">Reimbursed Amount</div>
-                        <div class="summary-value">—</div>
-                        <div class="summary-note">Amount paid to you</div>
-                    </div>
-                    <div class="summary-icon" aria-hidden="true">▤</div>
-                </div>
-            </div>
-        </div>
+    <div id="myReimbursementsStatus" class="alert alert-info py-2" role="status" hidden></div>
+    <div class="reimb-summary-grid mb-4">
+        <div class="reimb-summary-card card-pending"><div class="summary-label">Approval Pending</div><div class="summary-value" id="pendingCount">—</div><div class="summary-note">Awaiting first or second-level approval</div></div>
+        <div class="reimb-summary-card card-approved"><div class="summary-label">Approved Reimbursements</div><div class="summary-value" id="approvedCount">—</div><div class="summary-note">Claims approved through the workflow</div></div>
+        <div class="reimb-summary-card card-history"><div class="summary-label">Reimbursement History</div><div class="summary-value" id="historyCount">—</div><div class="summary-note">Recorded reimbursement transactions</div></div>
+        <div class="reimb-summary-card card-requested"><div class="summary-label">Total Requested</div><div class="summary-value" id="totalRequested">—</div><div class="summary-note">Total claim amount submitted</div></div>
+        <div class="reimb-summary-card card-paid"><div class="summary-label">Total Approved</div><div class="summary-value" id="totalApproved">—</div><div class="summary-note">Amount approved through workflow</div></div>
     </div>
-
-    <section class="content-panel mb-4">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Reimbursement Claims</h2>
-            <p class="panel-subtitle">
-                Review the reimbursement claims submitted by you and their current status.
-            </p>
-        </div>
-
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▤</div>
-            <div class="placeholder-title">Your reimbursement claims will appear here</div>
-            <p class="placeholder-text">
-                The claims grid will display the claim date, claim reference,
-                reimbursement category, claimed amount, approved amount and
-                approval status using your employee-specific reimbursement records.
-            </p>
+    <section class="analytics-section mb-4">
+        <div class="analytics-heading mb-3"><div><h2 class="panel-heading mb-1">Reimbursement Analytics</h2><p class="panel-subtitle">Month-wise trends and request-versus-approved comparison.</p></div><span class="analytics-period">All available requests</span></div>
+        <div class="analytics-grid">
+            <article class="analytics-card analytics-wide"><div class="analytics-card-heading"><div><h3>Monthly Reimbursement</h3><p>Requested amount by month and reimbursement title</p></div><span class="analytics-icon blue"><i class="fas fa-chart-column"></i></span></div><div id="monthlyReimbursementChart" class="reimb-chart"></div><div id="monthlyReimbursementEmpty" class="analytics-empty" hidden>No dated reimbursement requests are available.</div></article>
+            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Requested vs Approved</h3><p>Amount comparison by reimbursement title</p></div><span class="analytics-icon purple"><i class="fas fa-chart-bar"></i></span></div><div id="requestApprovedChart" class="reimb-chart"></div><div id="requestApprovedEmpty" class="analytics-empty" hidden>No reimbursement amounts are available.</div></article>
+            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Reimbursement Status</h3><p>Distribution of submitted claims</p></div><span class="analytics-icon green"><i class="fas fa-chart-pie"></i></span></div><div id="reimbursementStatusChart" class="reimb-chart"></div><div id="reimbursementStatusEmpty" class="analytics-empty" hidden>No reimbursement statuses are available.</div></article>
         </div>
     </section>
-
-    <section class="content-panel">
-        <div class="p-4 border-bottom">
-            <h2 class="panel-heading">Reimbursement Payment History</h2>
-            <p class="panel-subtitle">
-                Review reimbursement amounts processed and paid.
-            </p>
-        </div>
-
-        <div class="data-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">▦</div>
-            <div class="placeholder-title">Payment history will appear here</div>
-            <p class="placeholder-text">
-                Payment entries will show the payment date, claim reference,
-                reimbursed amount and payment details once connected to the
-                existing StaffSync reimbursement and payroll data.
-            </p>
-        </div>
-    </section>
+    <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approval Pending Reimbursements</h2><p class="panel-subtitle">Your claims awaiting first- or second-level approval.</p></div><span class="panel-count pending" id="pendingGridCount">0</span></div><div class="grid-host"><div id="pendingReimbursementsGrid"></div><div id="pendingGridEmpty" class="analytics-empty" hidden>No pending reimbursement claims found.</div></div></section>
+    <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approved Reimbursements</h2><p class="panel-subtitle">Claims for which the reimbursement approval workflow is complete.</p></div><span class="panel-count approved" id="approvedGridCount">0</span></div><div class="grid-host"><div id="approvedReimbursementsGrid"></div><div id="approvedGridEmpty" class="analytics-empty" hidden>No approved reimbursement claims found.</div></div></section>
+    <section class="content-panel"><div class="panel-head"><div><h2 class="panel-heading">History of Reimbursements</h2><p class="panel-subtitle">Reimbursement payment and transaction history.</p></div><span class="panel-count history" id="historyGridCount">0</span></div><div class="grid-host"><div id="reimbursementHistoryGrid"></div><div id="historyGridEmpty" class="analytics-empty" hidden>No reimbursement history is available.</div></div></section>
 </div>
+<style>
+.reimbursements-page{padding:1.25rem;color:#183153}.reimbursements-page .page-eyebrow{color:#3978ef;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px}.reimbursements-page .page-title{color:#183153;font-size:27px;font-weight:700;margin:0 0 5px}.reimbursements-page .page-description,.reimbursements-page .panel-subtitle{color:#8797ad;font-size:12px;margin:0}.reimbursements-page .page-status{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #d9eee6;border-radius:9px;background:#f3fbf7;color:#218b6d;font-size:11px;font-weight:600}.reimbursements-page .status-dot{width:8px;height:8px;border-radius:50%;background:#27ad85}.reimb-summary-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.reimb-summary-card{min-width:0;min-height:88px;padding:13px 17px;border:1px solid rgba(55,85,120,.10);border-radius:12px;box-shadow:0 2px 8px rgba(30,55,80,.045)}.card-pending{background:#fff4e5;border-left:4px solid #e4a13b}.card-approved{background:#e9f7ef;border-left:4px solid #36a269}.card-history{background:#f1edff;border-left:4px solid #8870ce}.card-requested{background:#eaf3ff;border-left:4px solid #4387d8}.card-paid{background:#e8f7f5;border-left:4px solid #319b91}.summary-label{color:#61758a;font-size:11px}.summary-value{color:#284f75;font-size:22px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.summary-note{color:#8795a4;font-size:10px;margin-top:4px}.content-panel,.analytics-card{background:#fff;border:1px solid #e4eaf3;border-radius:12px;box-shadow:0 5px 18px rgba(26,52,89,.035);overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #edf1f6}.panel-heading{color:#294c70;font-size:15px;font-weight:700;margin:0 0 4px}.panel-count{padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;background:#edf4ff;color:#3978ef}.panel-count.pending{background:#fff4e5;color:#c78320}.panel-count.approved{background:#e9f7ef;color:#218b6d}.panel-count.history{background:#f1edff;color:#7561c8}.grid-host{padding:12px 16px 16px}.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.analytics-card{padding:16px;min-width:0}.analytics-wide{grid-column:span 2}.analytics-card-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.analytics-card-heading h3{color:#294c70;font-size:14px;font-weight:700;margin:0 0 4px}.analytics-card-heading p{color:#8a9aaf;font-size:11px;margin:0}.analytics-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px}.analytics-icon.blue{background:#eaf3ff;color:#4387d8}.analytics-icon.purple{background:#f1edff;color:#8870ce}.analytics-icon.green{background:#e9f7ef;color:#36a269}.reimb-chart{height:300px;width:100%}.analytics-empty{padding:28px 14px;text-align:center;color:#8795a4;font-size:12px}.reimbursements-page .k-grid{border:0;font-size:12px}.reimbursements-page .k-grid .k-grid-header{background:#f4f8fc}.reimbursements-page .k-grid .k-header{color:#52677b;font-weight:700}.reimbursements-page .k-grid td{padding-top:10px;padding-bottom:10px}
+@@media(max-width:1100px){.reimb-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@@media(max-width:767px){.reimb-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:1fr}.analytics-wide{grid-column:span 1}.reimbursements-page .page-heading{align-items:flex-start!important;flex-direction:column;gap:12px}}
+</style>
+@section Scripts {
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="https://unpkg.com/jszip/dist/jszip.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script><script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+<script>
+(function(){"use strict";
+var url=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("DashboardData","MyReimbursements",new{client=ViewBag.ClientSlug})));
+function val(o,a,b){return o?(o[a]!==undefined&&o[a]!==null?o[a]:o[b]):null}function num(v){var n=Number(v);return Number.isFinite(n)?n:0}function money(v){return "₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function statusMsg(t,error){var e=document.getElementById("myReimbursementsStatus");e.textContent=t||"";e.hidden=!t;e.className="alert py-2 "+(error?"alert-danger":"alert-info")}
+function grid(id,emptyId,rows,cols,message){var el=document.getElementById(id),empty=document.getElementById(emptyId);if($(el).data("kendoGrid"))$(el).data("kendoGrid").destroy();$(el).empty();empty.hidden=rows.length>0;el.style.display=rows.length?"block":"none";if(!rows.length)return;if(!window.StaffSyncKendoGrid){empty.hidden=false;empty.textContent="StaffSync Kendo Grid framework is not loaded.";return}var meta=cols.map(function(c,i){return {field:c[0],sourceName:c[0],title:c[1],width:c[2],dataType:c[3]||"string",alignment:c[3]==="number"?"right":"left",order:i,format:c[3]==="number"?"n2":c[3]==="date"?"dd-MMM-yyyy":undefined}});StaffSyncKendoGrid.initialize(el,{payload:{data:rows,columns:meta.map(x=>x.field),columnMetadata:meta},gridOptions:{dataSource:{pageSize:10},pageable:{refresh:true,pageSizes:[10,20,50]},sortable:true,filterable:true,resizable:true,reorderable:true,scrollable:true,height:350,noRecords:{template:message}}})}
+function chart(id,kind,data,options){var el=$("#"+id);if(el.data("kendoChart"))el.data("kendoChart").destroy();el.empty();if(!data.length){el.next(".analytics-empty").prop("hidden",false);return}el.next(".analytics-empty").prop("hidden",true);el.kendoChart(options)}
+function buildCharts(rows){var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],monthly={};rows.forEach(function(r){if(!r.requestDate)return;var d=new Date(r.requestDate);if(isNaN(d))return;var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),title=r.reimbursementTitle||"Other";monthly[key]=monthly[key]||{month:months[d.getMonth()]+" "+d.getFullYear()};monthly[key][title]=(monthly[key][title]||0)+num(r.requestAmount)});var monthlyData=Object.keys(monthly).sort().map(k=>monthly[k]);var titles=[...new Set(rows.map(r=>r.reimbursementTitle||"Other"))];var series=titles.map(t=>({field:t,name:t,type:"column"}));chart("monthlyReimbursementChart","column",monthlyData,{legend:{position:"bottom"},series:series,categoryAxis:{field:"month",labels:{rotation:-35}},valueAxis:{labels:{format:"₹{0:n0}"},line:{visible:false}},tooltip:{visible:true,template:"#= series.name # : ₹#= kendo.toString(value,'n2') #"}});
+var byTitle=titles.map(t=>({title:t,requested:rows.filter(r=>(r.reimbursementTitle||"Other")===t).reduce((s,r)=>s+num(r.requestAmount),0),approved:rows.filter(r=>(r.reimbursementTitle||"Other")===t).reduce((s,r)=>s+num(r.approvedAmount),0)}));chart("requestApprovedChart","bar",byTitle,{legend:{position:"bottom"},series:[{field:"requested",name:"Request Amount",type:"bar"},{field:"approved",name:"Approved Amount",type:"bar"}],categoryAxis:{field:"title"},valueAxis:{labels:{format:"₹{0:n0}"}},tooltip:{visible:true,template:"#= series.name # : ₹#= kendo.toString(value,'n2') #"}});
+var counts={};rows.forEach(r=>{var s=r.status||"Unknown";counts[s]=(counts[s]||0)+1});var statusData=Object.keys(counts).map(k=>({category:k,value:counts[k]}));chart("reimbursementStatusChart","donut",statusData,{legend:{position:"bottom"},series:[{type:"donut",field:"value",categoryField:"category",labels:{visible:true,template:"#= category #: #= value #"}}],tooltip:{visible:true,template:"#= category #: #= value #"}})}
+async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount],["historyCount",s.historyCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);document.getElementById("totalRequested").textContent=money(s.totalRequested);document.getElementById("totalApproved").textContent=money(s.totalApproved);
+var pending=data.pendingRequests||[],approved=data.approvedRequests||[],history=data.history||[],all=data.allRequests||[];pending=pending.map(function(r){r.firstApprovalComplete=r.firstApprovalComplete?"Completed":"Pending";r.secondApprovalComplete=r.secondApprovalComplete?"Completed":"Pending";return r;});document.getElementById("pendingGridCount").textContent=pending.length;document.getElementById("approvedGridCount").textContent=approved.length;document.getElementById("historyGridCount").textContent=history.length;
+var common=[["requestCode","Request Code",145],["requestDate","Request Date",125,"date"],["reimbursementTitle","Reimbursement Title",175],["requestAmount","Request Amount",130,"number"],["firstApproverEmpCode","First Approver Code",135],["firstApproverEmpName","First Approver Name",165],["firstApprovalComplete","First Approval",115],["secondApproverEmpCode","Second Approver Code",140],["secondApproverEmpName","Second Approver Name",165],["secondApprovalComplete","Second Approval",120],["approvalStage","Approval Stage",165],["firstApprovalComments","First Approval Comments",220],["secondApprovalComments","Second Approval Comments",220]];
+grid("pendingReimbursementsGrid","pendingGridEmpty",pending,common,"No pending reimbursement claims found.");grid("approvedReimbursementsGrid","approvedGridEmpty",approved,[["requestCode","Request Code",145],["requestDate","Request Date",130,"date"],["reimbursementTitle","Reimbursement Type",180],["description","Description",220],["approvedAmount","Approved Amount",145,"number"],["status","Approval Status",150]],"No approved reimbursement claims found.");grid("reimbursementHistoryGrid","historyGridEmpty",history,[["requestCode","Request Code",145],["reimbursementTitle","Reimbursement Type",180],["transactionDate","Transaction Date",140,"date"],["requestAmount","Request Amount",140,"number"],["approvedAmount","Approved Amount",140,"number"],["balanceAmount","Balance",130,"number"],["status","Status",150],["comments","Comments",220]],"No reimbursement history is available.");buildCharts(all);statusMsg("");}catch(e){console.error(e);statusMsg(e.message||"Unable to load reimbursement information.",true)}finally{b.disabled=false}}
+document.getElementById("refreshMyReimbursements").addEventListener("click",load);load();
+})();
+</script>
+}

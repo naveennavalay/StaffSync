@@ -62,6 +62,11 @@ namespace DALStaffSync
                 ReimbursAproveStatus1, ReimbursAproveDate1, ReimbursAproveBy1, ReimbursAproveComments1, ReimbursAproveStatus2, ReimbursApproveDate2, ReimbursAproveBy2, ReimbursAproveComments2, ReimbursRequestFinalStatus, IncludeInNextPayslipProcess);
         }
 
+        public DataTable GetEmployeeReimbursementDashboardRequests(int employeeId)
+        {
+            return objEmpReimbursRequestInfo.GetEmployeeReimbursementDashboardRequests(employeeId);
+        }
+
         public int UpdateReimbursmentRequestFirstApprover(int ReimbursRequestID, string FirstApproverStatus)
         {
             return objEmpReimbursRequestInfo.UpdateReimbursmentRequestFirstApprover(ReimbursRequestID, FirstApproverStatus);
