@@ -29,6 +29,7 @@ namespace IntegrationService.Controllers
             try
             {
                 var dal = new clsEmpReimbursRequestInfo();
+                DataTable reimbursementTypes = dal.GetActiveReimbursementTypes();
                 DataTable requests = dal.GetEmployeeReimbursementDashboardRequests(employeeId);
                 DataTable approvedTransactionTable = dal.GetEmployeeApprovedReimbursementTransactions(employeeId);
                 var approvedTransactions = approvedTransactionTable.AsEnumerable().Select(r => new
@@ -124,6 +125,7 @@ namespace IntegrationService.Controllers
                             .Select(g => g.OrderByDescending(x => x.transactionDate).ThenByDescending(x => x.orderId).First())
                             .Sum(x => x.closingBalance)
                     },
+                    reimbursementTypes = reimbursementTypes.AsEnumerable().Select(r => new { reimbID = ReadInt(r, "ReimbID"), reimbursementTitle = ReadString(r, "ReimbTitle") }).ToList(),
                     pendingRequests = pending,
                     approvedRequests = approvedRequestRows,
                     approvedTransactions = approvedTransactions,
@@ -141,6 +143,47 @@ namespace IntegrationService.Controllers
             {
                 return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to load employee reimbursement information.", detail = ex.Message });
             }
+        }
+
+
+        [HttpPost, Route("{employeeId:int}/requests")]
+        public IHttpActionResult CreateRequest(int employeeId, CreateReimbursementRequestModel model)
+        {
+            if (employeeId <= 0) return BadRequest("A valid employee identity is required.");
+            if (!IsTrustedWebStaffSyncRequest())
+                return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            if (model == null) return BadRequest("Request details are required.");
+            if (model.ReimbID <= 0) return BadRequest("Please select a valid reimbursement type.");
+            if (model.Amount <= 0m) return BadRequest("Please enter an amount greater than zero.");
+            if (model.RequestDate == default(DateTime) || model.RequestDate.Date > DateTime.Today)
+                return BadRequest("Please select a valid request date that is not in the future.");
+            if (model.Description != null && model.Description.Length > 4000)
+                return BadRequest("The request description cannot exceed 4000 characters.");
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+                var dal = new clsEmpReimbursRequestInfo();
+                int requestId = dal.CreateEmployeeReimbursementRequest(employeeId, model.ReimbID, model.RequestDate.Date,
+                    model.Amount, model.IncludeInNextPayslipProcess, model.Description ?? String.Empty);
+                if (requestId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "The reimbursement request could not be saved." });
+                return Ok(new { success = true, requestId, requestCode = "RMB-REQ-" + requestId.ToString().PadLeft(4, '0'), message = "Reimbursement request submitted successfully." });
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to save the reimbursement request.", detail = ex.Message });
+            }
+        }
+
+        public sealed class CreateReimbursementRequestModel
+        {
+            public int ReimbID { get; set; }
+            public decimal Amount { get; set; }
+            public DateTime RequestDate { get; set; }
+            public bool IncludeInNextPayslipProcess { get; set; }
+            public string Description { get; set; }
         }
 
         private bool IsTrustedWebStaffSyncRequest()

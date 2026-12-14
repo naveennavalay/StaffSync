@@ -1,5 +1,7 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebStaffSync.Infrastructure;
@@ -25,6 +27,47 @@ namespace WebStaffSync.Controllers
             ViewBag.ClientSlug = slug;
             ViewBag.EmployeeName = User.Identity?.Name ?? "Employee";
             return View();
+        }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateRequest(string? client, [FromBody] CreateReimbursementRequestInput model, CancellationToken cancellationToken)
+        {
+            if (TenantRouteHelper.GetConfiguredSlug(_configuration) is null) return StatusCode(500, new { success = false, message = "Tenant configuration is missing." });
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out var slug, out var redirect)) return NotFound(new { success = false, message = "Invalid client route." });
+            if (redirect) return BadRequest(new { success = false, message = "Please reload the page and try again." });
+            var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idText, out var employeeId) || employeeId <= 0) return Challenge();
+            if (model == null || model.ReimbID <= 0 || model.Amount <= 0 || model.RequestDate == default || model.RequestDate.Date > DateTime.Today)
+                return BadRequest(new { success = false, message = "Please provide a valid reimbursement type, amount and request date." });
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (String.IsNullOrWhiteSpace(apiKey)) return StatusCode(500, new { success = false, message = "IntegrationService:ProfileApiKey is not configured." });
+            try
+            {
+                var api = _httpClientFactory.CreateClient("IntegrationService");
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"api/employee-reimbursements/{employeeId}/requests");
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+                request.Content = new StringContent(JsonSerializer.Serialize(model), Encoding.UTF8, "application/json");
+                using var response = await api.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                return new ContentResult { StatusCode = (int)response.StatusCode, ContentType = "application/json; charset=utf-8", Content = body };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unable to create a reimbursement request for employee {EmployeeId}.", employeeId);
+                return StatusCode((int)HttpStatusCode.BadGateway, new { success = false, message = "Reimbursement service is currently unavailable." });
+            }
+        }
+
+        public sealed class CreateReimbursementRequestInput
+        {
+            public int ReimbID { get; set; }
+            public decimal Amount { get; set; }
+            public DateTime RequestDate { get; set; }
+            public bool IncludeInNextPayslipProcess { get; set; }
+            public string? Description { get; set; }
         }
 
         [HttpGet]

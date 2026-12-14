@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -979,5 +979,98 @@ namespace dbStaffSync
 
             return affectedRows;
         }
+
+        /// <summary>Returns active reimbursement master rows for the web request dropdown.</summary>
+        public DataTable GetActiveReimbursementTypes()
+        {
+            DataTable result = new DataTable("ReimbursementTypes");
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand command = conn.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = "SELECT ReimbID, ReimbTitle FROM ReimbursementHeaderMas WHERE IsActive = True AND IsDeleted = False ORDER BY ReimbTitle";
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command)) adapter.Fill(result);
+                }
+                return result;
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
+        /// <summary>
+        /// Creates the initial employee request using the same business values as the WinForms Save flow.
+        /// Employee, PersonalInfoID and reporting manager are resolved from the authenticated employee ID.
+        /// Only ReimbursRequestInfo is inserted at submission time, matching the desktop workflow.
+        /// </summary>
+        public int CreateEmployeeReimbursementRequest(int employeeId, int reimbId, DateTime requestDate, decimal amount, bool includeInNextPayslipProcess, string description)
+        {
+            if (employeeId <= 0) throw new ArgumentException("A valid employee identity is required.", "employeeId");
+            if (reimbId <= 0) throw new ArgumentException("A valid reimbursement type is required.", "reimbId");
+            if (amount <= 0m) throw new ArgumentException("The reimbursement amount must be greater than zero.", "amount");
+            if (requestDate == DateTime.MinValue || requestDate.Date > DateTime.Today) throw new ArgumentException("The request date is invalid.", "requestDate");
+
+            int personalInfoId = 0;
+            int reportingManagerId = 0;
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand lookup = conn.CreateCommand())
+                {
+                    lookup.CommandType = CommandType.Text;
+                    lookup.CommandText = "SELECT TOP 1 P.PersonalInfoID, E.EmpRepManID FROM EmpMas AS E INNER JOIN PersonalInfoMas AS P ON E.EmpID = P.EmpID WHERE E.EmpID = ? AND E.IsActive = True AND E.IsDeleted = False ORDER BY P.PersonalInfoID";
+                    lookup.Parameters.Add("?", OleDbType.Integer).Value = employeeId;
+                    using (OleDbDataReader reader = lookup.ExecuteReader())
+                    {
+                        if (!reader.Read()) throw new ArgumentException("The employee profile is not active or no personal profile is available.");
+                        personalInfoId = Convert.ToInt32(reader["PersonalInfoID"]);
+                        reportingManagerId = reader["EmpRepManID"] == DBNull.Value ? employeeId : Convert.ToInt32(reader["EmpRepManID"]);
+                    }
+                }
+                using (OleDbCommand typeLookup = conn.CreateCommand())
+                {
+                    typeLookup.CommandType = CommandType.Text;
+                    typeLookup.CommandText = "SELECT COUNT(*) FROM ReimbursementHeaderMas WHERE ReimbID = ? AND IsActive = True AND IsDeleted = False";
+                    typeLookup.Parameters.Add("?", OleDbType.Integer).Value = reimbId;
+                    if (Convert.ToInt32(typeLookup.ExecuteScalar()) == 0) throw new ArgumentException("The selected reimbursement type is no longer active.");
+                }
+
+                // Follow the established StaffSync ID/code convention (getMaxRowCount returns the next ID).
+                Response<int> nextId = objGenFunc.getMaxRowCount("ReimbursRequestInfo", "ReimbursRequestID");
+                if (nextId == null || nextId.Data <= 0) throw new InvalidOperationException("Unable to allocate a reimbursement request ID.");
+                int requestId = nextId.Data;
+                using (OleDbCommand insert = conn.CreateCommand())
+                {
+                    insert.CommandType = CommandType.Text;
+                    insert.CommandText = @"INSERT INTO ReimbursRequestInfo
+                        (ReimbursRequestID, ReimbursRequestCode, PersonalInfoID, IsActive, IsDeleted, ReimbID,
+                         ReimbursRequestDate, ReimbursRequestAmount, ReimbursAproveStatus1, ReimbursAproveDate1,
+                         ReimbursAproveBy1, ReimbursAproveComments1, ReimbursAproveStatus2, ReimbursApproveDate2,
+                         ReimbursAproveBy2, ReimbursAproveComments2, ReimbursRequestFinalStatus, IncludeInNextPayslipProcess)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    insert.Parameters.Add("?", OleDbType.Integer).Value = requestId;
+                    insert.Parameters.Add("?", OleDbType.VarWChar, 30).Value = "RMB-REQ-" + requestId.ToString().PadLeft(4, '0');
+                    insert.Parameters.Add("?", OleDbType.Integer).Value = personalInfoId;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = true;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = false;
+                    insert.Parameters.Add("?", OleDbType.Integer).Value = reimbId;
+                    insert.Parameters.Add("?", OleDbType.Date).Value = requestDate.Date;
+                    insert.Parameters.Add("?", OleDbType.Currency).Value = amount;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = false;
+                    insert.Parameters.Add("?", OleDbType.Date).Value = DBNull.Value;
+                    insert.Parameters.Add("?", OleDbType.Integer).Value = reportingManagerId;
+                    insert.Parameters.Add("?", OleDbType.LongVarWChar).Value = description ?? String.Empty;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = false;
+                    insert.Parameters.Add("?", OleDbType.Date).Value = DBNull.Value;
+                    insert.Parameters.Add("?", OleDbType.Integer).Value = reportingManagerId;
+                    insert.Parameters.Add("?", OleDbType.LongVarWChar).Value = description ?? String.Empty;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = false;
+                    insert.Parameters.Add("?", OleDbType.Boolean).Value = includeInNextPayslipProcess;
+                    return insert.ExecuteNonQuery() > 0 ? requestId : 0;
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
     }
 }
