@@ -31,6 +31,42 @@ ViewData["PageDescription"] = "Track your reimbursement claims, approvals and pa
     <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approved Reimbursement Transactions</h2><p class="panel-subtitle">Every credit, debit and balance entry recorded against fully approved reimbursement requests.</p></div><span class="panel-count approved" id="approvedTransactionGridCount">0</span></div><div class="grid-host"><div id="approvedReimbursementTransactionsGrid"></div><div id="approvedTransactionGridEmpty" class="analytics-empty" hidden>No transactions are recorded for approved reimbursements.</div></div></section>
     <section class="content-panel"><div class="panel-head"><div><h2 class="panel-heading">History of Reimbursements</h2><p class="panel-subtitle">Reimbursement payment and transaction history.</p></div><span class="panel-count history" id="historyGridCount">0</span></div><div class="grid-host"><div id="reimbursementHistoryGrid"></div><div id="historyGridEmpty" class="analytics-empty" hidden>No reimbursement history is available.</div></div></section>
 </div>
+
+<div id="reimbursementRequestModal" class="reimb-request-modal" aria-hidden="true">
+    <div class="reimb-request-backdrop" data-reimb-close></div>
+    <div class="reimb-request-dialog" role="dialog" aria-modal="true" aria-labelledby="reimbRequestModalTitle">
+        <div class="reimb-request-modal-head">
+            <div><h2 id="reimbRequestModalTitle">Reimbursement Request</h2><p>Enter the reimbursement details below.</p></div>
+            <button type="button" class="reimb-modal-x" id="closeReimbursementRequest" aria-label="Close">&times;</button>
+        </div>
+        <form id="reimbursementRequestForm" novalidate>
+            <div class="reimb-request-fields">
+                <label for="reimbRequestType">Reimbursement Type</label>
+                <select id="reimbRequestType" class="form-control" required><option value="">Select reimbursement type</option></select>
+
+                <label for="reimbRequestAmount">Amount</label>
+                <input id="reimbRequestAmount" class="form-control reimb-amount-input" type="number" min="0.01" step="0.01" value="0" required />
+
+                <label for="reimbRequestDate">Request Date</label>
+                <div class="reimb-date-row">
+                    <input id="reimbRequestDate" class="form-control reimb-date-input" type="date" required />
+                    <div class="reimb-payslip-option"><label for="reimbIncludeNextPayslip">Include in next payslip process</label><input id="reimbIncludeNextPayslip" type="checkbox" /></div>
+                </div>
+
+                <label for="reimbRequestDescription">Request Description</label>
+                <textarea id="reimbRequestDescription" class="form-control" rows="5" placeholder="Enter request details..."></textarea>
+            </div>
+            <div id="reimbRequestFormMessage" class="reimb-request-form-message" role="status" hidden></div>
+            <div class="reimb-request-actions">
+                <button type="button" class="btn btn-primary" id="generateReimbursementDescription"><i class="fas fa-file-alt mr-1"></i>Generate</button>
+                <button type="button" class="btn btn-success" id="saveReimbursementRequest"><i class="fas fa-save mr-1"></i>Save</button>
+                <button type="button" class="btn btn-secondary" id="cancelReimbursementRequest"><i class="fas fa-file-circle-xmark mr-1"></i>Cancel</button>
+                <button type="button" class="btn btn-outline-secondary reimb-close-me" id="closeReimbursementRequestBottom"><i class="fas fa-reply mr-1"></i>Close Me</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <style>
     .reimbursements-page {
         padding: 1.25rem;
@@ -320,7 +356,211 @@ ViewData["PageDescription"] = "Track your reimbursement claims, approvals and pa
             gap: 12px
         }
     }
-</style>
+
+    .reimb-request-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1060;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px
+    }
+
+        .reimb-request-modal.is-open {
+            display: flex
+        }
+
+    .reimb-request-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(18,38,58,.48)
+    }
+
+    .reimb-request-dialog {
+        position: relative;
+        z-index: 1;
+        width: min(780px,96vw);
+        max-height: 92vh;
+        overflow: auto;
+        background: #d8e8f4;
+        border: 1px solid #b9cddd;
+        border-radius: 8px;
+        box-shadow: 0 18px 55px rgba(15,35,55,.28);
+        padding: 20px 24px 18px;
+        color: #172b42
+    }
+
+    .reimb-request-modal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 16px
+    }
+
+        .reimb-request-modal-head h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 4px;
+            color: #183153
+        }
+
+        .reimb-request-modal-head p {
+            font-size: 12px;
+            color: #64788d;
+            margin: 0
+        }
+
+    .reimb-modal-x {
+        border: 0;
+        background: transparent;
+        font-size: 25px;
+        line-height: 1;
+        color: #60758a;
+        cursor: pointer
+    }
+
+    .reimb-request-fields {
+        display: grid;
+        grid-template-columns: 140px minmax(0,1fr);
+        gap: 12px 12px;
+        align-items: center
+    }
+
+        .reimb-request-fields > label {
+            font-size: 13px;
+            font-weight: 600;
+            text-align: right;
+            margin: 0;
+            color: #1d2b3b;
+            line-height: 1.35
+        }
+
+        .reimb-request-fields .form-control {
+            font-size: 13px;
+            border: 1px solid #b7c9d8;
+            border-radius: 3px;
+            min-height: 34px;
+            background: #f8fbfd;
+            color: #172b42;
+            box-sizing: border-box
+        }
+
+    #reimbRequestType {
+        width: 100%
+    }
+
+    .reimb-amount-input {
+        width: 180px;
+        max-width: 100%
+    }
+
+    .reimb-date-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-width: 0;
+        flex-wrap: wrap
+    }
+
+    .reimb-date-input {
+        width: 180px;
+        max-width: 100%
+    }
+
+    .reimb-payslip-option {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #34516c;
+        white-space: nowrap
+    }
+
+        .reimb-payslip-option label {
+            margin: 0;
+            line-height: 1.35
+        }
+
+        .reimb-payslip-option input {
+            width: 15px;
+            height: 15px;
+            margin: 0;
+            flex: 0 0 auto
+        }
+
+    #reimbRequestDescription {
+        width: 100%;
+        resize: vertical;
+        min-height: 112px
+    }
+
+    .reimb-request-form-message {
+        margin: 12px 0 0 152px;
+        padding: 8px 10px;
+        border-radius: 5px;
+        background: #fff4e5;
+        color: #8a5a12;
+        font-size: 12px
+    }
+
+    .reimb-request-actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 28px;
+        flex-wrap: wrap
+    }
+
+        .reimb-request-actions .btn {
+            min-width: 112px;
+            font-size: 13px
+        }
+
+        .reimb-request-actions .reimb-close-me {
+            margin-left: auto;
+            min-width: 125px
+        }
+
+    body.reimb-modal-open {
+        overflow: hidden
+    }
+    @@media(max - width:650px) {
+        .reimb-request-dialog
+
+    {
+        padding: 16px
+    }
+
+    .reimb-request-fields {
+        grid-template-columns: 1fr;
+        gap: 6px
+    }
+
+        .reimb-request-fields > label {
+            text-align: left;
+            margin-top: 7px
+        }
+
+    .reimb-date-row {
+        gap: 10px
+    }
+
+    .reimb-payslip-option {
+        white-space: normal
+    }
+
+    .reimb-request-form-message {
+        margin-left: 0
+    }
+
+    .reimb-request-actions .reimb-close-me {
+        margin-left: 0
+    }
+
+    }</style>
 @section Scripts {
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
@@ -331,6 +571,20 @@ ViewData["PageDescription"] = "Track your reimbursement claims, approvals and pa
         var url=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("DashboardData", "MyReimbursements", new { client = ViewBag.ClientSlug })));
         function val(o,a,b){return o?(o[a]!==undefined&&o[a]!==null?o[a]:o[b]):null}function num(v){var n=Number(v);return Number.isFinite(n)?n:0}function money(v){return "₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
         function statusMsg(t,error){var e=document.getElementById("myReimbursementsStatus");e.textContent=t||"";e.hidden=!t;e.className="alert py-2 "+(error?"alert-danger":"alert-info")}
+        var reimbursementTypes=[];
+        function openReimbursementRequest(){var modal=document.getElementById("reimbursementRequestModal");modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("reimb-modal-open");document.getElementById("reimbRequestFormMessage").hidden=true;document.getElementById("reimbRequestType").focus()}
+        function closeReimbursementRequest(){var modal=document.getElementById("reimbursementRequestModal");modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("reimb-modal-open")}
+        function populateReimbursementTypes(data){var source=data.reimbursementTypes||data.reimbursementCategories||[];var names=[];source.forEach(function(item){var name=typeof item==="string"?item:(item.reimbursementTitle||item.reimbursementType||item.title||item.name||item.text);if(name)names.push(String(name))});(data.allRequests||[]).forEach(function(item){var name=item.reimbursementTitle||item.reimbursementType||item.title;if(name)names.push(String(name))});(data.pendingRequests||[]).forEach(function(item){var name=item.reimbursementTitle||item.reimbursementType||item.title;if(name)names.push(String(name))});(data.approvedRequests||[]).forEach(function(item){var name=item.reimbursementTitle||item.reimbursementType||item.title;if(name)names.push(String(name))});reimbursementTypes=Array.from(new Set(names.map(function(x){return x.trim()}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b)});var select=document.getElementById("reimbRequestType"),previous=select.value;select.innerHTML='<option value="">Select reimbursement type</option>';reimbursementTypes.forEach(function(name){var option=document.createElement("option");option.value=name;option.textContent=name;select.appendChild(option)});if(previous&&reimbursementTypes.includes(previous))select.value=previous}
+        function showReimbFormMessage(message){var el=document.getElementById("reimbRequestFormMessage");el.textContent=message;el.hidden=false}
+        function generateReimbursementDescription(){var title=document.getElementById("reimbRequestType").value;var amount=Number(document.getElementById("reimbRequestAmount").value);if(!title){showReimbFormMessage("Please select a reimbursement type first.");return}if(!Number.isFinite(amount)||amount<0){showReimbFormMessage("Please enter a valid reimbursement amount.");return}document.getElementById("reimbRequestDescription").value='Please approve my "'+title+'" reimbursement amount of '+amount.toFixed(2)+'/- .\n\nMore details as below:';document.getElementById("reimbRequestFormMessage").hidden=true}
+        document.getElementById("newReimbursementRequest").addEventListener("click",openReimbursementRequest);
+        ["closeReimbursementRequest","closeReimbursementRequestBottom","cancelReimbursementRequest"].forEach(function(id){document.getElementById(id).addEventListener("click",closeReimbursementRequest)});
+        document.querySelector("#reimbursementRequestModal [data-reimb-close]").addEventListener("click",closeReimbursementRequest);
+        document.getElementById("generateReimbursementDescription").addEventListener("click",generateReimbursementDescription);
+        document.getElementById("reimbRequestType").addEventListener("change",function(){document.getElementById("reimbRequestFormMessage").hidden=true});
+        document.getElementById("saveReimbursementRequest").addEventListener("click",function(){var title=document.getElementById("reimbRequestType").value;var amount=Number(document.getElementById("reimbRequestAmount").value);var date=document.getElementById("reimbRequestDate").value;if(!title){showReimbFormMessage("Please select a reimbursement type.");return}if(!Number.isFinite(amount)||amount<=0){showReimbFormMessage("Please enter an amount greater than zero.");return}if(!date){showReimbFormMessage("Please select the request date.");return}showReimbFormMessage("The request form is ready. Saving requires a reimbursement-create action in the MyReimbursements controller; the current page exposes only the DashboardData action.")});
+        document.getElementById("reimbRequestDate").value=(function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
+        document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("reimbursementRequestModal").classList.contains("is-open"))closeReimbursementRequest()});
         function grid(id,emptyId,rows,cols,message){var el=document.getElementById(id),empty=document.getElementById(emptyId);if($(el).data("kendoGrid"))$(el).data("kendoGrid").destroy();$(el).empty();empty.hidden=rows.length>0;el.style.display=rows.length?"block":"none";if(!rows.length)return;if(!window.StaffSyncKendoGrid){empty.hidden=false;empty.textContent="StaffSync Kendo Grid framework is not loaded.";return}var meta=cols.map(function(c,i){return {field:c[0],sourceName:c[0],title:c[1],width:c[2],dataType:c[3]||"string",alignment:c[3]==="number"?"right":"left",order:i,hidden:c[4]===true,format:c[3]==="number"?"n2":c[3]==="date"?"dd-MMM-yyyy":undefined}});StaffSyncKendoGrid.initialize(el,{payload:{data:rows,columns:meta.map(x=>x.field),columnMetadata:meta},gridOptions:{dataSource:{pageSize:10},pageable:{refresh:true,pageSizes:[10,20,50]},sortable:true,filterable:false,resizable:true,reorderable:true,scrollable:true,height:350,noRecords:{template:message}}});var kendoGrid=$(el).data("kendoGrid");if(kendoGrid)meta.filter(function(c){return c.hidden}).forEach(function(c){kendoGrid.hideColumn(c.field)})}
         function glossyColumnVisual(e){
             var rect=e.rect;
@@ -756,7 +1010,7 @@ ViewData["PageDescription"] = "Track your reimbursement claims, approvals and pa
             });
             return chartTotals;
         }
-        async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount],["historyCount",s.historyCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);
+        async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};populateReimbursementTypes(data);[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount],["historyCount",s.historyCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);
         var pending=data.pendingRequests||[],approved=data.approvedRequests||[],approvedTransactions=data.approvedTransactions||[],history=data.history||[],all=data.allRequests||[];
         // Normalize history API field-name variants for the History of Reimbursements grid.
         // Keep original row properties and only populate a display field when its current value is missing.
