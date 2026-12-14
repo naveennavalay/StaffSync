@@ -67,6 +67,11 @@ namespace DALStaffSync
             return objEmpReimbursRequestInfo.GetEmployeeReimbursementDashboardRequests(employeeId);
         }
 
+        public DataTable GetEmployeeApprovedReimbursementTransactions(int employeeId)
+        {
+            return objEmpReimbursRequestInfo.GetEmployeeApprovedReimbursementTransactions(employeeId);
+        }
+
         public int UpdateReimbursmentRequestFirstApprover(int ReimbursRequestID, string FirstApproverStatus)
         {
             return objEmpReimbursRequestInfo.UpdateReimbursmentRequestFirstApprover(ReimbursRequestID, FirstApproverStatus);

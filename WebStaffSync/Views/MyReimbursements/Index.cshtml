@@ -1,57 +1,831 @@
-@{
-    ViewData["Title"] = "My Reimbursements";
-    ViewData["PageTitle"] = "My Reimbursements";
-    ViewData["PageDescription"] = "Track your reimbursement claims, approvals and payment history.";
+﻿﻿@{
+ViewData["Title"] = "My Reimbursements";
+ViewData["PageTitle"] = "My Reimbursements";
+ViewData["PageDescription"] = "Track your reimbursement claims, approvals and payment history.";
 }
 <div class="reimbursements-page container-fluid">
     <div class="d-flex justify-content-between align-items-center page-heading mb-4">
         <div><div class="page-eyebrow">Employee Self-Service</div><h1 class="page-title">My Reimbursements</h1><p class="page-description">Track your reimbursement claims, approval progress and payment history.</p></div>
-        <div class="d-flex align-items-center" style="gap:10px"><span class="page-status"><span class="status-dot"></span>Reimbursement overview</span><button class="btn btn-outline-primary btn-sm" id="refreshMyReimbursements"><i class="fas fa-sync-alt mr-1"></i>Refresh</button></div>
+        <div class="d-flex align-items-center" style="gap:10px"><span class="page-status"><span class="status-dot"></span>Reimbursement overview</span><button type="button" class="btn btn-primary btn-sm" id="newReimbursementRequest"><i class="fas fa-plus mr-1"></i>Reimbursement Request</button><button class="btn btn-outline-primary btn-sm" id="refreshMyReimbursements"><i class="fas fa-sync-alt mr-1"></i>Refresh</button></div>
     </div>
     <div id="myReimbursementsStatus" class="alert alert-info py-2" role="status" hidden></div>
     <div class="reimb-summary-grid mb-4">
         <div class="reimb-summary-card card-pending"><div class="summary-label">Approval Pending</div><div class="summary-value" id="pendingCount">—</div><div class="summary-note">Awaiting first or second-level approval</div></div>
         <div class="reimb-summary-card card-approved"><div class="summary-label">Approved Reimbursements</div><div class="summary-value" id="approvedCount">—</div><div class="summary-note">Claims approved through the workflow</div></div>
         <div class="reimb-summary-card card-history"><div class="summary-label">Reimbursement History</div><div class="summary-value" id="historyCount">—</div><div class="summary-note">Recorded reimbursement transactions</div></div>
-        <div class="reimb-summary-card card-requested"><div class="summary-label">Total Requested</div><div class="summary-value" id="totalRequested">—</div><div class="summary-note">Total claim amount submitted</div></div>
+        <div class="reimb-summary-card card-requested"><div class="summary-label">Total Requested</div><div class="summary-value" id="totalRequested">—</div><div class="summary-note">Total unique claim amount submitted</div></div>
         <div class="reimb-summary-card card-paid"><div class="summary-label">Total Approved</div><div class="summary-value" id="totalApproved">—</div><div class="summary-note">Amount approved through workflow</div></div>
+        <div class="reimb-summary-card card-paid-total"><div class="summary-label">Total Paid</div><div class="summary-value" id="totalPaid">—</div><div class="summary-note">Total reimbursement payments recorded</div></div>
+        <div class="reimb-summary-card card-outstanding"><div class="summary-label">Outstanding</div><div class="summary-value" id="totalOutstanding">—</div><div class="summary-note">Approved amount pending payment</div></div>
     </div>
     <section class="analytics-section mb-4">
-        <div class="analytics-heading mb-3"><div><h2 class="panel-heading mb-1">Reimbursement Analytics</h2><p class="panel-subtitle">Month-wise trends and request-versus-approved comparison.</p></div><span class="analytics-period">All available requests</span></div>
+        <div class="analytics-heading mb-3"><div><h2 class="panel-heading mb-1">Reimbursement Analytics</h2><p class="panel-subtitle">Monthly approval, pending-payment balance and reimbursement-title distribution.</p></div><span class="analytics-period">All available requests</span></div>
         <div class="analytics-grid">
-            <article class="analytics-card analytics-wide"><div class="analytics-card-heading"><div><h3>Monthly Reimbursement</h3><p>Requested amount by month and reimbursement title</p></div><span class="analytics-icon blue"><i class="fas fa-chart-column"></i></span></div><div id="monthlyReimbursementChart" class="reimb-chart"></div><div id="monthlyReimbursementEmpty" class="analytics-empty" hidden>No dated reimbursement requests are available.</div></article>
-            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Requested vs Approved</h3><p>Amount comparison by reimbursement title</p></div><span class="analytics-icon purple"><i class="fas fa-chart-bar"></i></span></div><div id="requestApprovedChart" class="reimb-chart"></div><div id="requestApprovedEmpty" class="analytics-empty" hidden>No reimbursement amounts are available.</div></article>
-            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Reimbursement Status</h3><p>Distribution of submitted claims</p></div><span class="analytics-icon green"><i class="fas fa-chart-pie"></i></span></div><div id="reimbursementStatusChart" class="reimb-chart"></div><div id="reimbursementStatusEmpty" class="analytics-empty" hidden>No reimbursement statuses are available.</div></article>
+            <article class="analytics-card analytics-wide"><div class="analytics-card-heading"><div><h3>Monthly Reimbursement Request Status</h3><p>Month-wise total requests, approved, cancelled or rejected, and fully settled requests</p></div><span class="analytics-icon blue"><i class="fas fa-chart-column"></i></span></div><div id="monthlyReimbursementChart" class="reimb-chart"></div><div id="monthlyReimbursementEmpty" class="analytics-empty" hidden>No dated reimbursement requests are available.</div></article>
+            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Monthly Spending Pattern</h3><p>Month-wise requested, approved, outstanding and paid reimbursement amounts</p></div><span class="analytics-icon purple"><i class="fas fa-chart-bar"></i></span></div><div id="requestApprovedChart" class="reimb-chart"></div><div id="requestApprovedEmpty" class="analytics-empty" hidden>No reimbursement amounts are available.</div></article>
+            <article class="analytics-card"><div class="analytics-card-heading"><div><h3>Reimbursement Category Pattern</h3><p>Requested, approved, outstanding and paid amounts by reimbursement category</p></div><span class="analytics-icon green"><i class="fas fa-chart-column"></i></span></div><div id="reimbursementStatusChart" class="reimb-chart"></div><div id="reimbursementStatusEmpty" class="analytics-empty" hidden>No reimbursement category amounts are available.</div></article>
         </div>
     </section>
     <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approval Pending Reimbursements</h2><p class="panel-subtitle">Your claims awaiting first- or second-level approval.</p></div><span class="panel-count pending" id="pendingGridCount">0</span></div><div class="grid-host"><div id="pendingReimbursementsGrid"></div><div id="pendingGridEmpty" class="analytics-empty" hidden>No pending reimbursement claims found.</div></div></section>
     <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approved Reimbursements</h2><p class="panel-subtitle">Claims for which the reimbursement approval workflow is complete.</p></div><span class="panel-count approved" id="approvedGridCount">0</span></div><div class="grid-host"><div id="approvedReimbursementsGrid"></div><div id="approvedGridEmpty" class="analytics-empty" hidden>No approved reimbursement claims found.</div></div></section>
+    <section class="content-panel mb-4"><div class="panel-head"><div><h2 class="panel-heading">Approved Reimbursement Transactions</h2><p class="panel-subtitle">Every credit, debit and balance entry recorded against fully approved reimbursement requests.</p></div><span class="panel-count approved" id="approvedTransactionGridCount">0</span></div><div class="grid-host"><div id="approvedReimbursementTransactionsGrid"></div><div id="approvedTransactionGridEmpty" class="analytics-empty" hidden>No transactions are recorded for approved reimbursements.</div></div></section>
     <section class="content-panel"><div class="panel-head"><div><h2 class="panel-heading">History of Reimbursements</h2><p class="panel-subtitle">Reimbursement payment and transaction history.</p></div><span class="panel-count history" id="historyGridCount">0</span></div><div class="grid-host"><div id="reimbursementHistoryGrid"></div><div id="historyGridEmpty" class="analytics-empty" hidden>No reimbursement history is available.</div></div></section>
 </div>
 <style>
-.reimbursements-page{padding:1.25rem;color:#183153}.reimbursements-page .page-eyebrow{color:#3978ef;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px}.reimbursements-page .page-title{color:#183153;font-size:27px;font-weight:700;margin:0 0 5px}.reimbursements-page .page-description,.reimbursements-page .panel-subtitle{color:#8797ad;font-size:12px;margin:0}.reimbursements-page .page-status{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #d9eee6;border-radius:9px;background:#f3fbf7;color:#218b6d;font-size:11px;font-weight:600}.reimbursements-page .status-dot{width:8px;height:8px;border-radius:50%;background:#27ad85}.reimb-summary-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.reimb-summary-card{min-width:0;min-height:88px;padding:13px 17px;border:1px solid rgba(55,85,120,.10);border-radius:12px;box-shadow:0 2px 8px rgba(30,55,80,.045)}.card-pending{background:#fff4e5;border-left:4px solid #e4a13b}.card-approved{background:#e9f7ef;border-left:4px solid #36a269}.card-history{background:#f1edff;border-left:4px solid #8870ce}.card-requested{background:#eaf3ff;border-left:4px solid #4387d8}.card-paid{background:#e8f7f5;border-left:4px solid #319b91}.summary-label{color:#61758a;font-size:11px}.summary-value{color:#284f75;font-size:22px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.summary-note{color:#8795a4;font-size:10px;margin-top:4px}.content-panel,.analytics-card{background:#fff;border:1px solid #e4eaf3;border-radius:12px;box-shadow:0 5px 18px rgba(26,52,89,.035);overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #edf1f6}.panel-heading{color:#294c70;font-size:15px;font-weight:700;margin:0 0 4px}.panel-count{padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;background:#edf4ff;color:#3978ef}.panel-count.pending{background:#fff4e5;color:#c78320}.panel-count.approved{background:#e9f7ef;color:#218b6d}.panel-count.history{background:#f1edff;color:#7561c8}.grid-host{padding:12px 16px 16px}.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.analytics-card{padding:16px;min-width:0}.analytics-wide{grid-column:span 2}.analytics-card-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.analytics-card-heading h3{color:#294c70;font-size:14px;font-weight:700;margin:0 0 4px}.analytics-card-heading p{color:#8a9aaf;font-size:11px;margin:0}.analytics-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px}.analytics-icon.blue{background:#eaf3ff;color:#4387d8}.analytics-icon.purple{background:#f1edff;color:#8870ce}.analytics-icon.green{background:#e9f7ef;color:#36a269}.reimb-chart{height:300px;width:100%}.analytics-empty{padding:28px 14px;text-align:center;color:#8795a4;font-size:12px}.reimbursements-page .k-grid{border:0;font-size:12px}.reimbursements-page .k-grid .k-grid-header{background:#f4f8fc}.reimbursements-page .k-grid .k-header{color:#52677b;font-weight:700}.reimbursements-page .k-grid td{padding-top:10px;padding-bottom:10px}
-@@media(max-width:1100px){.reimb-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@@media(max-width:767px){.reimb-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:1fr}.analytics-wide{grid-column:span 1}.reimbursements-page .page-heading{align-items:flex-start!important;flex-direction:column;gap:12px}}
+    .reimbursements-page {
+        padding: 1.25rem;
+        color: #183153
+    }
+
+        .reimbursements-page .page-eyebrow {
+            color: #3978ef;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 7px
+        }
+
+        .reimbursements-page .page-title {
+            color: #183153;
+            font-size: 27px;
+            font-weight: 700;
+            margin: 0 0 5px
+        }
+
+        .reimbursements-page .page-description, .reimbursements-page .panel-subtitle {
+            color: #8797ad;
+            font-size: 12px;
+            margin: 0
+        }
+
+        .reimbursements-page .page-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            border: 1px solid #d9eee6;
+            border-radius: 9px;
+            background: #f3fbf7;
+            color: #218b6d;
+            font-size: 11px;
+            font-weight: 600
+        }
+
+        .reimbursements-page .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #27ad85
+        }
+
+    .reimb-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(7,minmax(0,1fr));
+        gap: 8px
+    }
+
+    .reimb-summary-card {
+        min-width: 0;
+        min-height: 88px;
+        padding: 11px 10px;
+        border: 1px solid rgba(55,85,120,.10);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(30,55,80,.045)
+    }
+
+    .card-pending {
+        background: #fff4e5;
+        border-left: 4px solid #e4a13b
+    }
+
+    .card-approved {
+        background: #e9f7ef;
+        border-left: 4px solid #36a269
+    }
+
+    .card-history {
+        background: #f1edff;
+        border-left: 4px solid #8870ce
+    }
+
+    .card-requested {
+        background: #eaf3ff;
+        border-left: 4px solid #4387d8
+    }
+
+    .card-paid {
+        background: #e8f7f5;
+        border-left: 4px solid #319b91
+    }
+
+    .card-outstanding {
+        background: #fff0ed;
+        border-left: 4px solid #df795e
+    }
+
+    .card-paid-total {
+        background: #eef7ff;
+        border-left: 4px solid #4387d8
+    }
+
+    .summary-label {
+        color: #61758a;
+        font-size: 11px;
+        line-height: 14px;
+        min-height: 28px;
+        display: flex;
+        align-items: flex-start
+    }
+
+    .summary-value {
+        color: #284f75;
+        font-size: 22px;
+        font-weight: 700;
+        margin-top: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+
+    .summary-note {
+        color: #8795a4;
+        font-size: 10px;
+        margin-top: 4px
+    }
+
+    .content-panel, .analytics-card {
+        background: #fff;
+        border: 1px solid #e4eaf3;
+        border-radius: 12px;
+        box-shadow: 0 5px 18px rgba(26,52,89,.035);
+        overflow: hidden
+    }
+
+    .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #edf1f6
+    }
+
+    .panel-heading {
+        color: #294c70;
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 4px
+    }
+
+    .panel-count {
+        padding: 5px 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        background: #edf4ff;
+        color: #3978ef
+    }
+
+        .panel-count.pending {
+            background: #fff4e5;
+            color: #c78320
+        }
+
+        .panel-count.approved {
+            background: #e9f7ef;
+            color: #218b6d
+        }
+
+        .panel-count.history {
+            background: #f1edff;
+            color: #7561c8
+        }
+
+    .grid-host {
+        padding: 12px 16px 16px
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 14px
+    }
+
+    .analytics-card {
+        padding: 16px;
+        min-width: 0
+    }
+
+    .analytics-wide {
+        grid-column: span 2
+    }
+
+    .analytics-card-heading {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px
+    }
+
+        .analytics-card-heading h3 {
+            color: #294c70;
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 0 4px
+        }
+
+        .analytics-card-heading p {
+            color: #8a9aaf;
+            font-size: 11px;
+            margin: 0
+        }
+
+    .analytics-icon {
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px
+    }
+
+        .analytics-icon.blue {
+            background: #eaf3ff;
+            color: #4387d8
+        }
+
+        .analytics-icon.purple {
+            background: #f1edff;
+            color: #8870ce
+        }
+
+        .analytics-icon.green {
+            background: #e9f7ef;
+            color: #36a269
+        }
+
+    .reimb-chart {
+        height: 300px;
+        width: 100%
+    }
+
+    .analytics-empty {
+        padding: 28px 14px;
+        text-align: center;
+        color: #8795a4;
+        font-size: 12px
+    }
+
+    .reimbursements-page .k-grid {
+        border: 0;
+        font-size: 12px
+    }
+
+        .reimbursements-page .k-grid .k-grid-header {
+            background: #f4f8fc
+        }
+
+        .reimbursements-page .k-grid .k-header {
+            color: #52677b;
+            font-weight: 700
+        }
+
+        .reimbursements-page .k-grid td {
+            padding-top: 10px;
+            padding-bottom: 10px
+        }
+
+    @@media(max-width:1100px) {
+        .reimb-summary-grid {
+            grid-template-columns: repeat(3,minmax(0,1fr))
+        }
+    }
+
+    @@media(max-width:767px) {
+        .reimb-summary-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+        .analytics-grid {
+            grid-template-columns: 1fr
+        }
+
+        .analytics-wide {
+            grid-column: span 1
+        }
+
+        .reimbursements-page .page-heading {
+            align-items: flex-start !important;
+            flex-direction: column;
+            gap: 12px
+        }
+    }
 </style>
 @section Scripts {
-<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
-<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
-<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="https://unpkg.com/jszip/dist/jszip.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script><script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
-<script>
-(function(){"use strict";
-var url=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("DashboardData","MyReimbursements",new{client=ViewBag.ClientSlug})));
-function val(o,a,b){return o?(o[a]!==undefined&&o[a]!==null?o[a]:o[b]):null}function num(v){var n=Number(v);return Number.isFinite(n)?n:0}function money(v){return "₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function statusMsg(t,error){var e=document.getElementById("myReimbursementsStatus");e.textContent=t||"";e.hidden=!t;e.className="alert py-2 "+(error?"alert-danger":"alert-info")}
-function grid(id,emptyId,rows,cols,message){var el=document.getElementById(id),empty=document.getElementById(emptyId);if($(el).data("kendoGrid"))$(el).data("kendoGrid").destroy();$(el).empty();empty.hidden=rows.length>0;el.style.display=rows.length?"block":"none";if(!rows.length)return;if(!window.StaffSyncKendoGrid){empty.hidden=false;empty.textContent="StaffSync Kendo Grid framework is not loaded.";return}var meta=cols.map(function(c,i){return {field:c[0],sourceName:c[0],title:c[1],width:c[2],dataType:c[3]||"string",alignment:c[3]==="number"?"right":"left",order:i,format:c[3]==="number"?"n2":c[3]==="date"?"dd-MMM-yyyy":undefined}});StaffSyncKendoGrid.initialize(el,{payload:{data:rows,columns:meta.map(x=>x.field),columnMetadata:meta},gridOptions:{dataSource:{pageSize:10},pageable:{refresh:true,pageSizes:[10,20,50]},sortable:true,filterable:true,resizable:true,reorderable:true,scrollable:true,height:350,noRecords:{template:message}}})}
-function chart(id,kind,data,options){var el=$("#"+id);if(el.data("kendoChart"))el.data("kendoChart").destroy();el.empty();if(!data.length){el.next(".analytics-empty").prop("hidden",false);return}el.next(".analytics-empty").prop("hidden",true);el.kendoChart(options)}
-function buildCharts(rows){var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],monthly={};rows.forEach(function(r){if(!r.requestDate)return;var d=new Date(r.requestDate);if(isNaN(d))return;var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),title=r.reimbursementTitle||"Other";monthly[key]=monthly[key]||{month:months[d.getMonth()]+" "+d.getFullYear()};monthly[key][title]=(monthly[key][title]||0)+num(r.requestAmount)});var monthlyData=Object.keys(monthly).sort().map(k=>monthly[k]);var titles=[...new Set(rows.map(r=>r.reimbursementTitle||"Other"))];var series=titles.map(t=>({field:t,name:t,type:"column"}));chart("monthlyReimbursementChart","column",monthlyData,{legend:{position:"bottom"},series:series,categoryAxis:{field:"month",labels:{rotation:-35}},valueAxis:{labels:{format:"₹{0:n0}"},line:{visible:false}},tooltip:{visible:true,template:"#= series.name # : ₹#= kendo.toString(value,'n2') #"}});
-var byTitle=titles.map(t=>({title:t,requested:rows.filter(r=>(r.reimbursementTitle||"Other")===t).reduce((s,r)=>s+num(r.requestAmount),0),approved:rows.filter(r=>(r.reimbursementTitle||"Other")===t).reduce((s,r)=>s+num(r.approvedAmount),0)}));chart("requestApprovedChart","bar",byTitle,{legend:{position:"bottom"},series:[{field:"requested",name:"Request Amount",type:"bar"},{field:"approved",name:"Approved Amount",type:"bar"}],categoryAxis:{field:"title"},valueAxis:{labels:{format:"₹{0:n0}"}},tooltip:{visible:true,template:"#= series.name # : ₹#= kendo.toString(value,'n2') #"}});
-var counts={};rows.forEach(r=>{var s=r.status||"Unknown";counts[s]=(counts[s]||0)+1});var statusData=Object.keys(counts).map(k=>({category:k,value:counts[k]}));chart("reimbursementStatusChart","donut",statusData,{legend:{position:"bottom"},series:[{type:"donut",field:"value",categoryField:"category",labels:{visible:true,template:"#= category #: #= value #"}}],tooltip:{visible:true,template:"#= category #: #= value #"}})}
-async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount],["historyCount",s.historyCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);document.getElementById("totalRequested").textContent=money(s.totalRequested);document.getElementById("totalApproved").textContent=money(s.totalApproved);
-var pending=data.pendingRequests||[],approved=data.approvedRequests||[],history=data.history||[],all=data.allRequests||[];pending=pending.map(function(r){r.firstApprovalComplete=r.firstApprovalComplete?"Completed":"Pending";r.secondApprovalComplete=r.secondApprovalComplete?"Completed":"Pending";return r;});document.getElementById("pendingGridCount").textContent=pending.length;document.getElementById("approvedGridCount").textContent=approved.length;document.getElementById("historyGridCount").textContent=history.length;
-var common=[["requestCode","Request Code",145],["requestDate","Request Date",125,"date"],["reimbursementTitle","Reimbursement Title",175],["requestAmount","Request Amount",130,"number"],["firstApproverEmpCode","First Approver Code",135],["firstApproverEmpName","First Approver Name",165],["firstApprovalComplete","First Approval",115],["secondApproverEmpCode","Second Approver Code",140],["secondApproverEmpName","Second Approver Name",165],["secondApprovalComplete","Second Approval",120],["approvalStage","Approval Stage",165],["firstApprovalComments","First Approval Comments",220],["secondApprovalComments","Second Approval Comments",220]];
-grid("pendingReimbursementsGrid","pendingGridEmpty",pending,common,"No pending reimbursement claims found.");grid("approvedReimbursementsGrid","approvedGridEmpty",approved,[["requestCode","Request Code",145],["requestDate","Request Date",130,"date"],["reimbursementTitle","Reimbursement Type",180],["description","Description",220],["approvedAmount","Approved Amount",145,"number"],["status","Approval Status",150]],"No approved reimbursement claims found.");grid("reimbursementHistoryGrid","historyGridEmpty",history,[["requestCode","Request Code",145],["reimbursementTitle","Reimbursement Type",180],["transactionDate","Transaction Date",140,"date"],["requestAmount","Request Amount",140,"number"],["approvedAmount","Approved Amount",140,"number"],["balanceAmount","Balance",130,"number"],["status","Status",150],["comments","Comments",220]],"No reimbursement history is available.");buildCharts(all);statusMsg("");}catch(e){console.error(e);statusMsg(e.message||"Unable to load reimbursement information.",true)}finally{b.disabled=false}}
-document.getElementById("refreshMyReimbursements").addEventListener("click",load);load();
-})();
-</script>
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="https://unpkg.com/jszip/dist/jszip.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script><script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+    <script>
+        (function(){"use strict";
+        var url=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("DashboardData", "MyReimbursements", new { client = ViewBag.ClientSlug })));
+        function val(o,a,b){return o?(o[a]!==undefined&&o[a]!==null?o[a]:o[b]):null}function num(v){var n=Number(v);return Number.isFinite(n)?n:0}function money(v){return "₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+        function statusMsg(t,error){var e=document.getElementById("myReimbursementsStatus");e.textContent=t||"";e.hidden=!t;e.className="alert py-2 "+(error?"alert-danger":"alert-info")}
+        function grid(id,emptyId,rows,cols,message){var el=document.getElementById(id),empty=document.getElementById(emptyId);if($(el).data("kendoGrid"))$(el).data("kendoGrid").destroy();$(el).empty();empty.hidden=rows.length>0;el.style.display=rows.length?"block":"none";if(!rows.length)return;if(!window.StaffSyncKendoGrid){empty.hidden=false;empty.textContent="StaffSync Kendo Grid framework is not loaded.";return}var meta=cols.map(function(c,i){return {field:c[0],sourceName:c[0],title:c[1],width:c[2],dataType:c[3]||"string",alignment:c[3]==="number"?"right":"left",order:i,hidden:c[4]===true,format:c[3]==="number"?"n2":c[3]==="date"?"dd-MMM-yyyy":undefined}});StaffSyncKendoGrid.initialize(el,{payload:{data:rows,columns:meta.map(x=>x.field),columnMetadata:meta},gridOptions:{dataSource:{pageSize:10},pageable:{refresh:true,pageSizes:[10,20,50]},sortable:true,filterable:false,resizable:true,reorderable:true,scrollable:true,height:350,noRecords:{template:message}}});var kendoGrid=$(el).data("kendoGrid");if(kendoGrid)meta.filter(function(c){return c.hidden}).forEach(function(c){kendoGrid.hideColumn(c.field)})}
+        function glossyColumnVisual(e){
+            var rect=e.rect;
+            var x=rect.origin.x, y=rect.origin.y;
+            var width=rect.size.width, height=rect.size.height;
+            // A half-width radius creates a fully rounded, semicircular column top.
+            var radius=Math.min(width/2,height);
+            var color=(e.series && e.series.color) || (e.options && e.options.color) || "#4f83d1";
+            var k=0.5522848;
+
+            // Keep the series colour completely solid: no gradient, highlight or shading.
+            var path=new kendo.drawing.Path({
+                fill:{color:color,opacity:1},
+                stroke:{color:color,width:0.6}
+            });
+
+            path.moveTo(x,y+radius)
+                .curveTo(
+                    new kendo.geometry.Point(x,y+radius-k*radius),
+                    new kendo.geometry.Point(x+radius-k*radius,y),
+                    new kendo.geometry.Point(x+radius,y)
+                )
+                .lineTo(x+width-radius,y)
+                .curveTo(
+                    new kendo.geometry.Point(x+width-radius+k*radius,y),
+                    new kendo.geometry.Point(x+width,y+radius-k*radius),
+                    new kendo.geometry.Point(x+width,y+radius)
+                )
+                .lineTo(x+width,y+height)
+                .lineTo(x,y+height)
+                .close();
+            return path;
+        }
+        function chart(id,kind,data,options){
+            var el=$("#"+id);
+            var empty=document.getElementById(id.replace("Chart","Empty"));
+            var existing=el.data("kendoChart");
+            if(existing){existing.destroy();el.empty();}
+            if(!data||!data.length){
+                if(empty)empty.hidden=false;
+                return;
+            }
+            if(empty)empty.hidden=true;
+
+            // Kendo Chart requires the actual rows to be supplied through dataSource.
+            options=options||{};
+            if(kind==="column"){
+                options.seriesDefaults=$.extend(true,{},options.seriesDefaults||{},{visual:glossyColumnVisual});
+            }
+            options.dataSource=$.extend(true,{},options.dataSource||{},{data:data});
+            el.kendoChart(options);
+        }
+
+        function pick(row,names){
+            for(var i=0;i<names.length;i++){
+                var value=row?row[names[i]]:null;
+                if(value!==undefined&&value!==null&&value!=="")return value;
+            }
+            return null;
+        }
+        function chartDate(value){
+            if(!value)return null;
+            if(value instanceof Date)return isNaN(value.getTime())?null:value;
+            if(typeof value==="number"){
+                var numericDate=new Date(value);
+                return isNaN(numericDate.getTime())?null:numericDate;
+            }
+            // Treat yyyy-MM-dd as a local calendar date to avoid UTC date shifting.
+            var textValue=String(value);
+            var dotNetDate=textValue.match(/^\/Date\((-?\d+)\)\/$/);
+            if(dotNetDate){var dotNetParsed=new Date(Number(dotNetDate[1]));return isNaN(dotNetParsed.getTime())?null:dotNetParsed;}
+            var match=textValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            var parsed=match?new Date(Number(match[1]),Number(match[2])-1,Number(match[3])):new Date(textValue);
+            return isNaN(parsed.getTime())?null:parsed;
+        }
+        function monthKey(date){
+            return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+        }
+        function monthLabel(date){
+            return date.toLocaleString("en-IN",{month:"short"})+" "+date.getFullYear();
+        }
+        function requestStatus(row){
+            return String(pick(row,["requestStatus","status","approvalStatus","reimbursementStatus"])||"Unknown").trim();
+        }
+        function requestCode(row){
+            return String(pick(row,["approvalRequestCode","requestCode","approvalCode","requestNo"])||"Uncoded");
+        }
+        function requestDate(row){
+            return chartDate(pick(row,["issuedDate","requestDate","approvalRequestDate","createdDate"]));
+        }
+        function requestedAmount(row){
+            return num(pick(row,["requestedAmount","requestAmount","approvalRequestAmount","claimAmount"]));
+        }
+        function approvedAmount(row){
+            var value=pick(row,["approvedAmount","approvedRequestAmount","approvalAmount"]);
+            if(value!==null)return num(value);
+            return /approved/i.test(requestStatus(row))?requestedAmount(row):0;
+        }
+        function outstandingAmount(row){
+            var explicit=pick(row,["outstandingAmount","balanceAmount","remainingAmount","pendingAmount"]);
+            if(explicit!==null)return Math.max(0,num(explicit));
+            // If the API does not expose a balance, show the unapproved portion for pending claims.
+            if(/pending|submitted|in.?progress|partially/i.test(requestStatus(row)))
+                return Math.max(0,requestedAmount(row)-approvedAmount(row));
+            return 0;
+        }
+        function isRejected(row){
+            return /reject/i.test(requestStatus(row));
+        }
+        function addMonthRange(months,startDate,endDate){
+            if(!startDate||!endDate||startDate>endDate)return;
+            var cursor=new Date(startDate.getFullYear(),startDate.getMonth(),1);
+            var last=new Date(endDate.getFullYear(),endDate.getMonth(),1);
+            while(cursor<=last){
+                months[monthKey(cursor)]=monthLabel(cursor);
+                cursor.setMonth(cursor.getMonth()+1);
+            }
+        }
+        function buildCharts(allRows,pendingRows,approvedRows,history,transactions){
+            allRows=allRows||[];pendingRows=pendingRows||[];approvedRows=approvedRows||[];history=history||[];transactions=transactions||[];
+            function dateOf(row){return chartDate(pick(row,["requestDate","approvalRequestDate","issuedDate","createdDate","transactionDate"]));}
+            function titleOf(row){return String(pick(row,["reimbursementTitle","reimbursementType","title"])||"Unspecified").trim();}
+            function codeOf(row){return String(pick(row,["requestCode","approvalRequestCode","requestNo","approvalCode"])||"").trim();}
+            function amountOf(row,names){return num(pick(row,names));}
+            function reqAmount(row){return amountOf(row,["requestAmount","requestedAmount","requestedRequestAmount","approvalRequestAmount","claimAmount","reimbursementAmount","claimedAmount","totalAmount"]);}
+            function approvedValue(row){
+                var v=pick(row,["approvedRequestAmount","approvedAmount","approvalAmount"]);
+                if(v!==null)return num(v);
+                return /approved/i.test(String(pick(row,["requestStatus","status","approvalStatus","reimbursementStatus"])||""))?reqAmount(row):0;
+            }
+            function approvedRequestValue(row){
+                var v=pick(row,["approvedRequestAmount","approvedAmount","approvalAmount"]);
+                return v!==null?Math.max(0,num(v)):reqAmount(row);
+            }
+            // Option B: Outstanding means approved but not yet paid.
+            // The latest ledger Closing Balance is authoritative when present.
+            // Otherwise calculate Approved Amount - total Debit (paid) Amount.
+            function buildPaymentBalanceMap(rows){
+                var map={};
+                (rows||[]).forEach(function(tx,index){
+                    var code=String(pick(tx,["approvalRequestCode","requestCode","approvalCode","requestNo"])||"").trim();
+                    if(!code)return;
+                    if(!map[code])map[code]={paid:0,latestDate:null,latestIndex:-1,latestClosing:null};
+                    var item=map[code];
+                    var debit=num(pick(tx,["debitAmount","paidAmount","amountPaid","paymentAmount"]));
+                    item.paid+=Math.max(0,debit);
+                    var dt=chartDate(pick(tx,["transactionDate","paymentDate","issuedDate","createdDate"]));
+                    var closing=pick(tx,["closingBalance","outstandingBalance","balanceAmount"]);
+                    var closingValue=closing===null?null:Math.max(0,num(closing));
+                    if(closingValue!==null){
+                        if(!item.latestDate || (dt && dt>=item.latestDate) || (!dt && index>item.latestIndex)){
+                            item.latestDate=dt||item.latestDate;
+                            item.latestIndex=index;
+                            item.latestClosing=closingValue;
+                        }
+                    }
+                });
+                return map;
+            }
+            function outstandingForApprovedRequest(row,paymentMap){
+                var code=String(pick(row,["approvalRequestCode","requestCode","approvalCode","requestNo"])||"").trim();
+                var approved=approvedRequestValue(row);
+                var ledger=code?paymentMap[code]:null;
+                if(ledger && ledger.latestClosing!==null)return Math.min(approved,ledger.latestClosing);
+                return Math.max(0,approved-(ledger?ledger.paid:0));
+            }
+            function monthKeyOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+            function monthTextOf(d){return d.toLocaleString("en-IN",{month:"short"})+" "+d.getFullYear();}
+            function addMonth(map,d){var key=monthKeyOf(d);map[key]=monthTextOf(d);}
+            function uniqueRows(list){
+                var seen={},out=[];
+                (list||[]).forEach(function(row,i){var code=codeOf(row);var key=code||("row-"+i);if(!seen[key]){seen[key]=true;out.push(row);}});
+                return out;
+            }
+            function statusOf(row){return String(pick(row,["requestStatus","status","approvalStatus","reimbursementStatus","approvalStage"])||"").trim().toLowerCase();}
+            function classify(row){
+                var status=statusOf(row);
+                if(/reject|declin/.test(status))return "Rejected";
+                if(/approv|complete|paid|settled/.test(status))return "Approved";
+                if(/pending|submit|progress|await|hold/.test(status))return "Pending";
+                var code=codeOf(row);
+                if(code&&approvedCodes[code])return "Approved";
+                if(code&&pendingCodes[code])return "Pending";
+                return "Pending";
+            }
+            var approvedCodes={},pendingCodes={};
+            approvedRows.forEach(function(r){var c=codeOf(r);if(c)approvedCodes[c]=true;});
+            pendingRows.forEach(function(r){var c=codeOf(r);if(c)pendingCodes[c]=true;});
+            var requests=uniqueRows(allRows.concat(pendingRows,approvedRows));
+            var months={},firstDate=null,lastDate=null;
+            requests.forEach(function(r){var d=dateOf(r);if(d){addMonth(months,d);if(!firstDate||d<firstDate)firstDate=d;if(!lastDate||d>lastDate)lastDate=d;}});
+            [history,transactions].forEach(function(list){list.forEach(function(r){var d=chartDate(pick(r,["transactionDate","issuedDate","requestDate","approvalRequestDate","createdDate"]));if(d){addMonth(months,d);if(!firstDate||d<firstDate)firstDate=d;if(!lastDate||d>lastDate)lastDate=d;}});});
+            if(firstDate&&lastDate){var cursor=new Date(firstDate.getFullYear(),firstDate.getMonth(),1),last=new Date(lastDate.getFullYear(),lastDate.getMonth(),1);while(cursor<=last){addMonth(months,cursor);cursor.setMonth(cursor.getMonth()+1);}}
+
+            // Chart 1: Month-wise reimbursement request status counts.
+            // Each request is counted once by its original request/issued month.
+            // Approved requests are identified from the approved collection and status.
+            // Cancelled/rejected requests are identified from their explicit status.
+            // Closed requests are approved requests whose remaining payment balance is zero.
+            var paymentBalanceMap=buildPaymentBalanceMap(transactions);
+            var approvedByCode={};
+            approvedRows.forEach(function(r){
+                var c=codeOf(r);
+                if(c)approvedByCode[c]=r;
+            });
+
+            var statusByMonth={};
+
+            requests.forEach(function(r){
+                var d=dateOf(r);
+                if(!d)return;
+                var k=monthKeyOf(d);
+                if(!statusByMonth[k]){
+                    statusByMonth[k]={
+                        month:monthTextOf(d),
+                        totalRequests:0,
+                        approvedRequests:0,
+                        cancelledRejectedRequests:0,
+                        closedRequests:0
+                    };
+                }
+
+                var code=codeOf(r);
+                var status=statusOf(r);
+                var approvedRecord=(code&&approvedByCode[code])?approvedByCode[code]:null;
+                var isCancelledOrRejected=/cancel|reject|declin/.test(status);
+                var isApproved=!isCancelledOrRejected && (
+                    !!approvedRecord || /approv|paid|settled|closed|complete/.test(status)
+                );
+
+                statusByMonth[k].totalRequests++;
+
+                if(isCancelledOrRejected){
+                    statusByMonth[k].cancelledRejectedRequests++;
+                    return;
+                }
+
+                if(isApproved){
+                    statusByMonth[k].approvedRequests++;
+                    var balanceRow=approvedRecord||r;
+                    var explicitBalance=pick(balanceRow,[
+                        "outstandingAmount","balanceAmount","remainingAmount","pendingAmount","closingBalance"
+                    ]);
+                    var remaining=explicitBalance!==null
+                        ? Math.max(0,num(explicitBalance))
+                        : outstandingForApprovedRequest(balanceRow,paymentBalanceMap);
+
+                    if(remaining<=0 && approvedRequestValue(balanceRow)>0){
+                        statusByMonth[k].closedRequests++;
+                    }
+                }
+            });
+
+            var monthlyRequestStatusData=Object.keys(statusByMonth).sort().map(function(k){
+                return statusByMonth[k];
+            });
+
+            chart("monthlyReimbursementChart","column",monthlyRequestStatusData,{
+                legend:{position:"bottom"},
+                series:[
+                    {field:"totalRequests",name:"Total No. of Requests",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? kendo.toString(value, 'n0') : '' #",color:"#334155",font:"11px Arial",background:"transparent",padding:2,distance:6}},
+                    {field:"approvedRequests",name:"No. of Approved Requests",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? kendo.toString(value, 'n0') : '' #",color:"#334155",font:"11px Arial",background:"transparent",padding:2,distance:6}},
+                    {field:"cancelledRejectedRequests",name:"No. of Cancelled / Rejected Requests",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? kendo.toString(value, 'n0') : '' #",color:"#334155",font:"11px Arial",background:"transparent",padding:2,distance:6}},
+                    {field:"closedRequests",name:"No. of Closed Requests (Zero Balance)",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? kendo.toString(value, 'n0') : '' #",color:"#334155",font:"11px Arial",background:"transparent",padding:2,distance:6}}
+                ],
+                categoryAxis:{field:"month",title:{text:"Request Month"},labels:{rotation:-35},majorGridLines:{visible:false}},
+                valueAxis:{labels:{format:"{0:n0}"},title:{text:"Number of Requests"},min:0,max:Math.max(1,Math.ceil(Math.max.apply(null,monthlyRequestStatusData.reduce(function(a,r){return a.concat([num(r.totalRequests),num(r.approvedRequests),num(r.cancelledRejectedRequests),num(r.closedRequests)]);},[0]))*1.2)),line:{visible:false},majorUnit:1},
+                tooltip:{visible:true,template:"#= category #<br/>#= series.name #: #= value #"}
+            });
+
+            // Chart 2: Month-wise requested, approved, outstanding and paid reimbursement amounts.
+            // Build one record per request across the available collections. Some API views expose
+            // the request amount only on the approved/pending row, not on allRows. In that case,
+            // requested amount falls back to the approved amount only when the original request amount is unavailable. Outstanding is already included in approved.
+            var requestAmountByMonth={};
+            Object.keys(months).sort().forEach(function(k){
+                requestAmountByMonth[k]={month:months[k],requested:0,approved:0,outstanding:0,paid:0};
+            });
+
+            var requestAmountRecords={};
+            function addRequestAmountRecord(row,sourceName,index){
+                var code=codeOf(row);
+                var key=code|| (sourceName+"-"+index);
+                var d=dateOf(row);
+                if(!requestAmountRecords[key]){
+                    requestAmountRecords[key]={
+                        date:d,
+                        requested:0,
+                        approved:0,
+                        outstanding:0
+                    };
+                }
+                var item=requestAmountRecords[key];
+                if(!item.date&&d)item.date=d;
+
+                var rawRequested=reqAmount(row);
+                var rowApproved=sourceName==="approved"?approvedRequestValue(row):0;
+                var rowOutstanding=sourceName==="approved"?outstandingForApprovedRequest(row,paymentBalanceMap):0;
+
+                item.requested=Math.max(item.requested,rawRequested,rowApproved);
+                item.approved=Math.max(item.approved,rowApproved);
+                item.outstanding=Math.max(item.outstanding,rowOutstanding);
+            }
+            requests.forEach(function(r,i){addRequestAmountRecord(r,"request",i);});
+            approvedRows.forEach(function(r,i){addRequestAmountRecord(r,"approved",i);});
+            // Pending-approval rows are intentionally excluded: they are not pending payments.
+
+            Object.keys(requestAmountRecords).forEach(function(key){
+                var item=requestAmountRecords[key];
+                if(!item.date)return;
+                var monthKey=monthKeyOf(item.date);
+                if(!requestAmountByMonth[monthKey]){
+                    requestAmountByMonth[monthKey]={month:monthTextOf(item.date),requested:0,approved:0,outstanding:0,paid:0};
+                }
+                requestAmountByMonth[monthKey].requested+=Math.max(item.requested,item.approved);
+                requestAmountByMonth[monthKey].approved+=item.approved;
+                requestAmountByMonth[monthKey].outstanding+=item.outstanding;
+            });
+
+            // Paid Amount is grouped by the actual payment transaction date.
+            transactions.forEach(function(tx){
+                var paid=num(pick(tx,["debitAmount","paidAmount","amountPaid","paymentAmount"]));
+                if(paid<=0)return;
+                var paidDate=chartDate(pick(tx,["transactionDate","paymentDate","issuedDate","createdDate"]));
+                if(!paidDate)return;
+                var paidMonthKey=monthKeyOf(paidDate);
+                if(!requestAmountByMonth[paidMonthKey]){
+                    requestAmountByMonth[paidMonthKey]={month:monthTextOf(paidDate),requested:0,approved:0,outstanding:0,paid:0};
+                }
+                requestAmountByMonth[paidMonthKey].paid+=paid;
+            });
+
+            var requestAmountData=Object.keys(requestAmountByMonth).sort().map(function(k){return requestAmountByMonth[k];});
+            chart("requestApprovedChart","column",requestAmountData,{
+                legend:{position:"bottom"},
+                series:[
+                    {field:"requested",name:"Requested Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"approved",name:"Approved Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"outstanding",name:"Outstanding Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"paid",name:"Paid Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}}
+                ],
+                categoryAxis:{field:"month",title:{text:"Month"},labels:{rotation:-35},majorGridLines:{visible:false}},
+                valueAxis:{labels:{format:"₹{0:n0}"},title:{text:"Amount (₹)"},min:0,max:Math.max(1,Math.ceil(Math.max.apply(null,requestAmountData.reduce(function(a,r){return a.concat([num(r.requested),num(r.approved),num(r.outstanding),num(r.paid)]);},[0]))*1.2)),line:{visible:false}},
+                tooltip:{visible:true,template:"#= category #<br/>#= series.name #: ₹#= kendo.toString(value,'n2') #"}
+            });
+
+            // Chart 3: Reimbursement title-wise column chart.
+            // Requested is grouped from all unique requests (fallback: approved amount only); approved and outstanding
+            // are grouped from approved requests using the confirmed Option B payment balance.
+            var titleRequestMap={};
+            function ensureTitleBucket(title){
+                if(!titleRequestMap[title])titleRequestMap[title]={title:title,requested:0,approved:0,outstanding:0,paid:0};
+                return titleRequestMap[title];
+            }
+            var titleRequestRecords={};
+            allRows.forEach(function(r,i){
+                var code=codeOf(r);
+                var key=code||("all-"+i);
+                if(!titleRequestRecords[key]){
+                    titleRequestRecords[key]={title:titleOf(r),requested:0};
+                }
+                var item=titleRequestRecords[key];
+                item.title=titleOf(r);
+                item.requested=Math.max(item.requested,reqAmount(r));
+            });
+            approvedRows.forEach(function(r,i){
+                var code=codeOf(r);
+                var key=code||("approved-"+i);
+                if(!titleRequestRecords[key]){
+                    titleRequestRecords[key]={title:titleOf(r),requested:reqAmount(r)};
+                }
+                var item=titleRequestRecords[key];
+                item.title=titleOf(r);
+                item.approved=Math.max(item.approved||0,approvedRequestValue(r));
+                item.outstanding=Math.max(item.outstanding||0,outstandingForApprovedRequest(r,paymentBalanceMap));
+                item.requested=Math.max(item.requested||0,reqAmount(r),item.approved);
+            });
+            Object.keys(titleRequestRecords).forEach(function(key){
+                var item=titleRequestRecords[key];
+                var bucket=ensureTitleBucket(item.title||"Unspecified");
+                bucket.requested+=Math.max(item.requested||0,item.approved||0);
+                bucket.approved+=item.approved||0;
+                bucket.outstanding+=item.outstanding||0;
+            });
+            // Allocate paid transactions to the reimbursement title associated with each request.
+            var titleByRequestCode={};
+            allRows.concat(approvedRows).forEach(function(r){
+                var c=codeOf(r);
+                if(c)titleByRequestCode[c]=titleOf(r);
+            });
+            transactions.forEach(function(tx){
+                var paid=num(pick(tx,["debitAmount","paidAmount","amountPaid","paymentAmount"]));
+                if(paid<=0)return;
+                var code=String(pick(tx,["approvalRequestCode","requestCode","approvalCode","requestNo"])||"").trim();
+                var title=String(pick(tx,["reimbursementTitle","reimbursementType","title"])||titleByRequestCode[code]||"Unspecified").trim();
+                ensureTitleBucket(title).paid+=paid;
+            });
+
+            var titleAmountData=Object.keys(titleRequestMap).sort().map(function(title){return titleRequestMap[title];});
+            chart("reimbursementStatusChart","column",titleAmountData,{
+                legend:{position:"bottom"},
+                series:[
+                    {field:"requested",name:"Requested Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"approved",name:"Approved Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"outstanding",name:"Outstanding Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}},
+                    {field:"paid",name:"Paid Amount",type:"column",labels:{visible:true,position:"outsideEnd",template:"#= value > 0 ? '₹' + kendo.toString(value, 'n2') : '' #",color:"#334155",font:"9px Arial",background:"transparent",padding:1,distance:4,rotation:-90}}
+                ],
+                categoryAxis:{field:"title",title:{text:"Reimbursement Title"},labels:{rotation:-25},majorGridLines:{visible:false}},
+                valueAxis:{labels:{format:"₹{0:n0}"},title:{text:"Amount (₹)"},min:0,max:Math.max(1,Math.ceil(Math.max.apply(null,titleAmountData.reduce(function(a,r){return a.concat([num(r.requested),num(r.approved),num(r.outstanding),num(r.paid)]);},[0]))*1.2)),line:{visible:false}},
+                tooltip:{visible:true,template:"#= category #<br/>#= series.name #: ₹#= kendo.toString(value,'n2') #"}
+            });
+            // Return totals from the exact same unique-request aggregation used by the chart.
+            // This keeps the Total Requested card reconciled with the monthly chart and prevents
+            // server summary totals from under/over-counting requests represented in multiple lists.
+            var chartTotals=requestAmountData.reduce(function(t,row){
+                t.requested+=num(row.requested);
+                t.approved+=num(row.approved);
+                t.outstanding+=num(row.outstanding);
+                return t;
+            },{requested:0,approved:0,outstanding:0,paid:0});
+            Object.keys(paymentBalanceMap).forEach(function(code){
+                chartTotals.paid+=num(paymentBalanceMap[code].paid);
+            });
+            return chartTotals;
+        }
+        async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount],["historyCount",s.historyCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);
+        var pending=data.pendingRequests||[],approved=data.approvedRequests||[],approvedTransactions=data.approvedTransactions||[],history=data.history||[],all=data.allRequests||[];
+        // Normalize history API field-name variants for the History of Reimbursements grid.
+        // Keep original row properties and only populate a display field when its current value is missing.
+        function historyField(row,names){
+            for(var i=0;i<names.length;i++){
+                var value=row[names[i]];
+                if(value!==undefined&&value!==null&&value!=="")return value;
+            }
+            return null;
+        }
+        history=history.map(function(row){
+            row=row||{};
+            if(row.requestCode===undefined||row.requestCode===null||row.requestCode==="")
+                row.requestCode=historyField(row,["approvalRequestCode","transactionRequestCode","requestNo","approvalCode"]);
+            if(row.requestAmount===undefined||row.requestAmount===null||row.requestAmount==="")
+                row.requestAmount=historyField(row,["requestedAmount","requestedRequestAmount","approvalRequestAmount","claimAmount","claimedAmount","reimbursementAmount","totalAmount"]);
+            if(row.approvedAmount===undefined||row.approvedAmount===null||row.approvedAmount==="")
+                row.approvedAmount=historyField(row,["approvedRequestAmount","approvalAmount"]);
+            if(row.balanceAmount===undefined||row.balanceAmount===null||row.balanceAmount==="")
+                row.balanceAmount=historyField(row,["closingBalance","closingBalanceAmount","outstandingBalance","balance","remainingBalance"]);
+            if(row.status===undefined||row.status===null||row.status==="")
+                row.status=historyField(row,["transactionType","entryType","requestStatus","approvalStatus"]);
+            return row;
+        });
+        pending=pending.map(function(r){r.firstApprovalComplete=r.firstApprovalComplete?"Completed":"Pending";r.secondApprovalComplete=r.secondApprovalComplete?"Completed":"Pending";return r;});document.getElementById("pendingGridCount").textContent=pending.length;document.getElementById("approvedGridCount").textContent=approved.length;document.getElementById("historyGridCount").textContent=history.length;document.getElementById("approvedTransactionGridCount").textContent=approvedTransactions.length;
+        var common=[["requestCode","Request Code",145],["requestDate","Request Date",125,"date"],["reimbursementTitle","Reimbursement Title",175],["requestAmount","Request Amount",130,"number"],["firstApproverEmpCode","First Approver Code",135],["firstApproverEmpName","First Approver Name",165],["firstApprovalComplete","First Approval",115],["secondApproverEmpCode","Second Approver Code",140],["secondApproverEmpName","Second Approver Name",165],["secondApprovalComplete","Second Approval",120],["approvalStage","Approval Stage",165],["firstApprovalComments","First Approval Comments",220],["secondApprovalComments","Second Approval Comments",220]];
+        grid("pendingReimbursementsGrid","pendingGridEmpty",pending,common,"No pending reimbursement claims found.");
+        // Calculate the pending-payment balance for each approved request using the same
+        // Option B rule used by the reimbursement analytics: latest ledger closing balance
+        // when available; otherwise approved amount less recorded debit/payment transactions.
+        var approvedPaymentBalances={};
+        approvedTransactions.forEach(function(tx,index){
+            var code=String(tx.approvalRequestCode||tx.requestCode||tx.approvalCode||tx.requestNo||"").trim();
+            if(!code)return;
+            if(!approvedPaymentBalances[code])approvedPaymentBalances[code]={paid:0,latestDate:null,latestIndex:-1,latestClosing:null,latestTransactionDate:null,latestTransactionIndex:-1,latestTransactionAmount:0};
+            var ledger=approvedPaymentBalances[code];
+            var debit=Number(tx.debitAmount??tx.paidAmount??tx.amountPaid??tx.paymentAmount??0)||0;
+            var credit=Number(tx.creditAmount??tx.credit??0)||0;
+            ledger.paid+=Math.max(0,debit);
+            var rawDate=tx.transactionDate||tx.paymentDate||tx.issuedDate||tx.createdDate;
+            var txDate=chartDate(rawDate);
+            var rawClosing=tx.closingBalance??tx.outstandingBalance??tx.balanceAmount;
+            var closing=rawClosing===undefined||rawClosing===null||rawClosing===""?null:Math.max(0,Number(rawClosing)||0);
+            if(closing!==null&&(!ledger.latestDate||(txDate&&txDate>=ledger.latestDate)||(!txDate&&index>ledger.latestIndex))){
+                ledger.latestDate=txDate||ledger.latestDate;
+                ledger.latestIndex=index;
+                ledger.latestClosing=closing;
+            }
+            // Keep the amount and date from the most recent transaction for this request.
+            if((txDate&&(!ledger.latestTransactionDate||txDate>=ledger.latestTransactionDate))||
+               (!txDate&&!ledger.latestTransactionDate&&index>ledger.latestTransactionIndex)){
+                ledger.latestTransactionDate=txDate;
+                ledger.latestTransactionIndex=index;
+                ledger.latestTransactionAmount=Math.abs(debit)>0?Math.abs(debit):(Math.abs(credit)>0?Math.abs(credit):Math.abs(Number(tx.transactionAmount??tx.amount??0)||0));
+            }
+        });
+        approved.forEach(function(row){
+            var code=String(row.approvalRequestCode||row.requestCode||row.approvalCode||row.requestNo||"").trim();
+            var approvedAmount=Math.max(0,Number(row.approvedRequestAmount??row.approvedAmount??row.approvalAmount??0)||0);
+            var ledger=code?approvedPaymentBalances[code]:null;
+            row.paidAmount=ledger?Math.max(0,ledger.paid):0;
+            row.lastTransactionAmount=ledger?Math.max(0,ledger.latestTransactionAmount||0):0;
+            row.lastTransactionDate=ledger?ledger.latestTransactionDate:null;
+            row.outstandingAmount=ledger&&ledger.latestClosing!==null
+                ?Math.min(approvedAmount,ledger.latestClosing)
+                :Math.max(0,approvedAmount-(ledger?ledger.paid:0));
+        });
+        grid("approvedReimbursementsGrid","approvedGridEmpty",approved,[["approvalRequestCode","Request Code",155],["approvalRequestDate","Approval Date",130,"date"],["reimbursementTitle","Reimbursement Type",180],["approvedRequestAmount","Approved Request Amount",165,"number"],["paidAmount","Paid Amount",130,"number"],["lastTransactionAmount","Last Trans. Amount",145,"number"],["lastTransactionDate","Last Trans. Date",135,"date"],["outstandingAmount","Outstanding Amount",155,"number"]],"No approved reimbursement claims found.");grid("approvedReimbursementTransactionsGrid","approvedTransactionGridEmpty",approvedTransactions,[["approvalRequestCode","Approval Request Code",155],["transactionRequestCode","Transaction Code",145],["reimbursementTitle","Reimbursement Title",175],["description","Description",220],["transactionDate","Date",135,"date"],["transactionType","Tr. Type",120],["openingBalance","O. Balance",135,"number"],["creditAmount","Credit",115,"number"],["debitAmount","Debit",125,"number"],["closingBalance","C. Balance",140,"number"],["comments","Comments",220],["transactionId","Transaction ID",115,"number", true]],"No transactions are recorded for approved reimbursements.");grid("reimbursementHistoryGrid","historyGridEmpty",history,[["requestCode","Request Code",145],["reimbursementTitle","Reimbursement Type",180],["transactionDate","Transaction Date",140,"date"],["requestAmount","Request Amount",140,"number",true],["approvedAmount","Approved Amount",140,"number",true],["balanceAmount","Balance",130,"number"],["status","Status",150],["comments","Comments",220]],"No reimbursement history is available.");var chartTotals=buildCharts(all,pending,approved,history,approvedTransactions);document.getElementById("totalRequested").textContent=money(chartTotals.requested);document.getElementById("totalApproved").textContent=money(chartTotals.approved);document.getElementById("totalOutstanding").textContent=money(chartTotals.outstanding);document.getElementById("totalPaid").textContent=money(chartTotals.paid);statusMsg("");}catch(e){console.error(e);statusMsg(e.message||"Unable to load reimbursement information.",true)}finally{b.disabled=false}}
+        document.getElementById("refreshMyReimbursements").addEventListener("click",load);load();
+        })();
+    </script>
 }

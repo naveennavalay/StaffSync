@@ -679,6 +679,85 @@ namespace dbStaffSync
             }
         }
 
+
+
+        /// <summary>
+        /// Returns every ledger transaction belonging to the signed-in employee's
+        /// fully approved reimbursement requests. One result row represents one
+        /// ReimbRequestDetailInfo transaction; no latest-row filtering is applied.
+        /// </summary>
+        public DataTable GetEmployeeApprovedReimbursementTransactions(int employeeId)
+        {
+            if (employeeId <= 0)
+                throw new ArgumentException("A valid employee ID is required.", "employeeId");
+
+            DataTable result = new DataTable("EmployeeApprovedReimbursementTransactions");
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                string sql = @"
+                    SELECT
+                        E.EmpID,
+                        E.EmpCode,
+                        E.EmpName,
+                        RI.ReimbursRequestID,
+                        RI.ReimbursRequestCode AS ApprovalRequestCode,
+                        RI.ReimbursRequestDate AS ApprovalRequestDate,
+                        RI.ReimbursRequestAmount AS ApprovedRequestAmount,
+                        RH.ReimbID,
+                        RH.ReimbTitle AS ReimbursementTitle,
+                        RM.ReimbRequestID,
+                        RM.ReimbRequestCode AS TransactionRequestCode,
+                        RM.ReimbRequestDate AS TransactionRequestDate,
+                        RM.ReimbRequestDescription AS Description,
+                        RM.ReimbRequestStatus AS TransactionRequestStatus,
+                        RD.ReimbRequestDetailID,
+                        RD.ReimbRequestTRDate AS TransactionDate,
+                        RD.OBalance,
+                        RD.CrAmount,
+                        RD.DrAmount,
+                        RD.CBalance,
+                        RD.TRType,
+                        RD.Comments,
+                        RD.OrderID
+                    FROM
+                        (((((EmpMas AS E
+                        INNER JOIN PersonalInfoMas AS P ON E.EmpID = P.EmpID)
+                        INNER JOIN ReimbursRequestInfo AS RI ON P.PersonalInfoID = RI.PersonalInfoID)
+                        INNER JOIN ReimbursementHeaderMas AS RH ON RI.ReimbID = RH.ReimbID)
+                        INNER JOIN ReimbRequestMas AS RM ON RI.ReimbursRequestID = RM.ReimbursRequestID)
+                        INNER JOIN ReimbRequestDetailInfo AS RD ON RM.ReimbRequestID = RD.ReimbRequestID)
+                    WHERE
+                        E.EmpID = ?
+                        AND RI.ReimbursAproveStatus1 = True
+                        AND RI.ReimbursAproveStatus2 = True
+                        AND RI.ReimbursRequestFinalStatus = True
+                        AND RI.IsActive = True
+                        AND RI.IsDeleted = False
+                        AND RM.IsActive = True
+                        AND RM.IsDeleted = False
+                    ORDER BY
+                        RM.ReimbRequestID,
+                        RD.ReimbRequestDetailID,
+                        RD.OrderID,
+                        RD.ReimbRequestTRDate;";
+
+                using (OleDbCommand command = conn.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = sql;
+                    command.Parameters.Add("?", OleDbType.Integer).Value = employeeId;
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                        adapter.Fill(result);
+                }
+                return result;
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         public int UpdateReimbursmentRequestFirstApprover(int ReimbursRequestID, string FirstApproverStatus)
         {
             int affectedRows = 0;

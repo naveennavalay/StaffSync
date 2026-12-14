@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.Data;
 using System.Linq;
@@ -30,6 +30,31 @@ namespace IntegrationService.Controllers
             {
                 var dal = new clsEmpReimbursRequestInfo();
                 DataTable requests = dal.GetEmployeeReimbursementDashboardRequests(employeeId);
+                DataTable approvedTransactionTable = dal.GetEmployeeApprovedReimbursementTransactions(employeeId);
+                var approvedTransactions = approvedTransactionTable.AsEnumerable().Select(r => new
+                {
+                    employeeCode = ReadString(r, "EmpCode"),
+                    employeeName = ReadString(r, "EmpName"),
+                    reimbursementRequestId = ReadInt(r, "ReimbursRequestID"),
+                    approvalRequestCode = ReadString(r, "ApprovalRequestCode"),
+                    approvalRequestDate = ReadDate(r, "ApprovalRequestDate"),
+                    approvedRequestAmount = ReadDecimal(r, "ApprovedRequestAmount"),
+                    reimbursementTitle = ReadString(r, "ReimbursementTitle"),
+                    transactionRequestId = ReadInt(r, "ReimbRequestID"),
+                    transactionRequestCode = ReadString(r, "TransactionRequestCode"),
+                    transactionRequestDate = ReadDate(r, "TransactionRequestDate"),
+                    description = ReadString(r, "Description"),
+                    transactionRequestStatus = ReadString(r, "TransactionRequestStatus"),
+                    transactionId = ReadInt(r, "ReimbRequestDetailID"),
+                    transactionDate = ReadDate(r, "TransactionDate"),
+                    openingBalance = ReadDecimal(r, "OBalance"),
+                    creditAmount = ReadDecimal(r, "CrAmount"),
+                    debitAmount = ReadDecimal(r, "DrAmount"),
+                    closingBalance = ReadDecimal(r, "CBalance"),
+                    transactionType = ReadString(r, "TRType"),
+                    comments = ReadString(r, "Comments"),
+                    orderId = ReadInt(r, "OrderID")
+                }).ToList();
                 var paymentRows = dal.getEmpSpecificReimbursmentPaymentInfo(employeeId) ?? new System.Collections.Generic.List<ModelStaffSync.ReimbursementPaymentsPendingList>();
 
                 var paymentsByRequest = paymentRows.GroupBy(x => x.ReimbursRequestID)
@@ -81,19 +106,28 @@ namespace IntegrationService.Controllers
                 var approvedRows = rows.Where(x => x.status == "Approved" || x.status == "In Progress" || x.status == "Paid" || x.status == "Completed").ToList();
                 var history = rows.Where(x => x.transactionDate.HasValue || x.status == "Rejected / Cancelled" || x.status == "Paid").ToList();
 
+                var approvedRequestRows = approvedTransactions
+                    .GroupBy(x => x.reimbursementRequestId)
+                    .Select(g => g.First())
+                    .ToList();
+
                 var payload = new {
                     success = true,
                     summary = new {
                         pendingCount = pending.Count,
-                        approvedCount = approvedRows.Count,
-                        historyCount = history.Count,
-                        totalRequested = rows.Sum(x => x.requestAmount),
-                        totalApproved = rows.Sum(x => x.approvedAmount),
-                        outstandingBalance = rows.Sum(x => x.balanceAmount)
+                        approvedCount = approvedRequestRows.Count,
+                        historyCount = approvedTransactions.Count,
+                        totalRequested = rows.Sum(x => x.requestAmount) + approvedRequestRows.Sum(x => x.approvedRequestAmount),
+                        totalApproved = approvedRequestRows.Sum(x => x.approvedRequestAmount),
+                        outstandingBalance = approvedTransactions
+                            .GroupBy(x => x.transactionRequestId)
+                            .Select(g => g.OrderByDescending(x => x.transactionDate).ThenByDescending(x => x.orderId).First())
+                            .Sum(x => x.closingBalance)
                     },
                     pendingRequests = pending,
-                    approvedRequests = approvedRows,
-                    history = history,
+                    approvedRequests = approvedRequestRows,
+                    approvedTransactions = approvedTransactions,
+                    history = approvedTransactions,
                     allRequests = rows
                 };
                 var response = new System.Net.Http.HttpResponseMessage(HttpStatusCode.OK) {
