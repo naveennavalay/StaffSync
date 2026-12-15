@@ -13,7 +13,8 @@ namespace DALStaffSync
     {
         dbStaffSync.clsEmpReimbursRequestInfo objEmpReimbursRequestInfo = new dbStaffSync.clsEmpReimbursRequestInfo();
 
-        public clsEmpReimbursRequestInfo() { 
+        public clsEmpReimbursRequestInfo()
+        {
 
         }
 
@@ -62,11 +63,15 @@ namespace DALStaffSync
                 ReimbursAproveStatus1, ReimbursAproveDate1, ReimbursAproveBy1, ReimbursAproveComments1, ReimbursAproveStatus2, ReimbursApproveDate2, ReimbursAproveBy2, ReimbursAproveComments2, ReimbursRequestFinalStatus, IncludeInNextPayslipProcess);
         }
 
+        // Web reimbursement dashboard: expose the active reimbursement master list
+        // from dbStaffSync through the DALStaffSync facade used by IntegrationService.
         public DataTable GetActiveReimbursementTypes()
         {
             return objEmpReimbursRequestInfo.GetActiveReimbursementTypes();
         }
 
+        // Web reimbursement request submission: keep the existing DB implementation
+        // in dbStaffSync and expose it through this facade.
         public int CreateEmployeeReimbursementRequest(int employeeId, int reimbId, DateTime requestDate, decimal amount, bool includeInNextPayslipProcess, string description)
         {
             return objEmpReimbursRequestInfo.CreateEmployeeReimbursementRequest(employeeId, reimbId, requestDate, amount, includeInNextPayslipProcess, description);
@@ -106,5 +111,10 @@ namespace DALStaffSync
         {
             return objEmpReimbursRequestInfo.InsertEmployeeReimbursmentRequestDetailedInfo(ReimbRequestID, ReimbRequestTRDate, OBalance, CrAmount, DrAmount, CBalance, TRType, Comments);
         }
+        public int RecordReimbursementPayment(int clientId, int requestId, DateTime paymentDate, decimal paymentAmount, string comments)
+        {
+            return objEmpReimbursRequestInfo.RecordReimbursementPayment(clientId, requestId, paymentDate, paymentAmount, comments);
+        }
+
     }
 }

@@ -14,6 +14,81 @@ namespace IntegrationService.Controllers
     [RoutePrefix("api/employee-reimbursements")]
     public sealed class EmployeeReimbursementController : ApiController
     {
+
+        [HttpGet, Route("{employeeId:int}/role-debug")]
+        public IHttpActionResult GetEmployeeRoleDebug(int employeeId)
+        {
+            if (employeeId <= 0)
+                return BadRequest("A valid employee identity is required.");
+
+            if (!IsTrustedWebStaffSyncRequest())
+                return Content(
+                    HttpStatusCode.Unauthorized,
+                    new { success = false, message = "The request is not authorised." }
+                );
+
+            try
+            {
+                // Use the existing StaffSync role lookup method.
+                var roleInfo = new clsLogin()
+                    .GetUserRolesAndResponsibilitiesInfo(employeeId);
+
+                if (roleInfo == null)
+                {
+                    return Ok(new
+                    {
+                        success = false,
+                        employeeId,
+                        message = "No role information was returned."
+                    });
+                }
+
+                // Return the actual property names and values.
+                // This avoids assuming the name of the role property.
+                var properties = roleInfo.GetType()
+                    .GetProperties(
+                        System.Reflection.BindingFlags.Public |
+                        System.Reflection.BindingFlags.Instance
+                    )
+                    .ToDictionary(
+                        p => p.Name,
+                        p =>
+                        {
+                            try
+                            {
+                                var value = p.GetValue(roleInfo);
+                                return value == null
+                                    ? null
+                                    : value.ToString();
+                            }
+                            catch
+                            {
+                                return "[Unable to read]";
+                            }
+                        }
+                    );
+
+                return Ok(new
+                {
+                    success = true,
+                    employeeId,
+                    roleInformation = properties
+                });
+            }
+            catch (Exception ex)
+            {
+                return Content(
+                    HttpStatusCode.InternalServerError,
+                    new
+                    {
+                        success = false,
+                        employeeId,
+                        message = ex.Message
+                    }
+                );
+            }
+        }
+
         [HttpGet, Route("{employeeId:int}")]
         public IHttpActionResult Dashboard(int employeeId)
         {
@@ -184,6 +259,79 @@ namespace IntegrationService.Controllers
             public DateTime RequestDate { get; set; }
             public bool IncludeInNextPayslipProcess { get; set; }
             public string Description { get; set; }
+        }
+
+
+        [HttpGet, Route("{employeeId:int}/payments/pending")]
+        public IHttpActionResult PendingPaymentRequests(int employeeId)
+        {
+            if (employeeId <= 0) return BadRequest("A valid employee identity is required.");
+            if (!IsTrustedWebStaffSyncRequest()) return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+                var rows = new clsEmpReimbursRequestInfo().GetReimbursmentPaymentPendingList(clientId)
+                    .Where(x => x.CBalance > 0m && x.RequestIsActive && !x.RequestIsDeleted && x.EmpIsActive && !x.EmpIsDeleted)
+                    .Select(x => new { requestId = x.ReimbRequestID, requestCode = x.ReimbRequestCode,
+                        employeeId = x.EmpID, employeeCode = x.EmpCode, employeeName = x.EmpName,
+                        designation = x.DesignationTitle, department = x.DepartmentTitle,
+                        reimbursementType = x.ReimbTitle, description = x.ReimbRequestDescription,
+                        requestDate = x.ReimbRequestDate, requestStatus = x.ReimbRequestStatus,
+                        closingBalance = x.CBalance }).ToList();
+                return Ok(new { success = true, requests = rows });
+            }
+            catch (Exception ex) { return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to load reimbursement requests pending payment.", detail = ex.Message }); }
+        }
+
+        [HttpGet, Route("{employeeId:int}/payments/{requestId:int}")]
+        public IHttpActionResult PaymentRequestDetails(int employeeId, int requestId)
+        {
+            if (employeeId <= 0 || requestId <= 0) return BadRequest("A valid employee and reimbursement request are required.");
+            if (!IsTrustedWebStaffSyncRequest()) return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+                var dal = new clsEmpReimbursRequestInfo();
+                var selected = dal.getSelectedReimbursmentPaymentPendingList(requestId).FirstOrDefault(x => x.ClientID == clientId && x.CBalance > 0m);
+                if (selected == null) return NotFound();
+                var transactions = dal.getReimbursmentTransactionList(requestId);
+                return Ok(new { success = true, request = new { requestId = selected.ReimbRequestID,
+                    requestCode = selected.ReimbRequestCode, employeeId = selected.EmpID,
+                    employeeCode = selected.EmpCode, employeeName = selected.EmpName,
+                    designation = selected.DesignationTitle, department = selected.DepartmentTitle,
+                    reimbursementType = selected.ReimbTitle, description = selected.ReimbRequestDescription,
+                    requestDate = selected.ReimbRequestDate, requestStatus = selected.ReimbRequestStatus,
+                    openingBalance = selected.CBalance, currentBalance = selected.CBalance }, transactions });
+            }
+            catch (Exception ex) { return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to load the selected reimbursement request.", detail = ex.Message }); }
+        }
+
+        [HttpPost, Route("{employeeId:int}/payments")]
+        public IHttpActionResult SavePayment(int employeeId, CreateReimbursementPaymentModel model)
+        {
+            if (employeeId <= 0) return BadRequest("A valid employee identity is required.");
+            if (!IsTrustedWebStaffSyncRequest()) return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            if (model == null || model.RequestId <= 0 || model.Amount <= 0m || model.PaymentDate == default(DateTime) || model.PaymentDate.Date > DateTime.Today)
+                return BadRequest("Please provide a valid request, payment amount and payment date.");
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+                int detailId = new clsEmpReimbursRequestInfo().RecordReimbursementPayment(clientId, model.RequestId, model.PaymentDate.Date, model.Amount, model.Comments ?? "To Reimbursement");
+                return Ok(new { success = true, transactionId = detailId, message = "Reimbursement payment saved successfully." });
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (Exception ex) { return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to save the reimbursement payment.", detail = ex.Message }); }
+        }
+
+        public sealed class CreateReimbursementPaymentModel
+        {
+            public int RequestId { get; set; }
+            public DateTime PaymentDate { get; set; }
+            public decimal Amount { get; set; }
+            public string Comments { get; set; }
         }
 
         private bool IsTrustedWebStaffSyncRequest()
