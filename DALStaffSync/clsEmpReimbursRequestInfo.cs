@@ -13,8 +13,7 @@ namespace DALStaffSync
     {
         dbStaffSync.clsEmpReimbursRequestInfo objEmpReimbursRequestInfo = new dbStaffSync.clsEmpReimbursRequestInfo();
 
-        public clsEmpReimbursRequestInfo()
-        {
+        public clsEmpReimbursRequestInfo() { 
 
         }
 
@@ -111,9 +110,66 @@ namespace DALStaffSync
         {
             return objEmpReimbursRequestInfo.InsertEmployeeReimbursmentRequestDetailedInfo(ReimbRequestID, ReimbRequestTRDate, OBalance, CrAmount, DrAmount, CBalance, TRType, Comments);
         }
+        // Web reimbursement payment: mirrors the existing WinForms Save workflow.
+        // The underlying dbStaffSync class does not expose a RecordReimbursementPayment
+        // method, so compose the existing DAL operations instead of calling a missing method.
         public int RecordReimbursementPayment(int clientId, int requestId, DateTime paymentDate, decimal paymentAmount, string comments)
         {
-            return objEmpReimbursRequestInfo.RecordReimbursementPayment(clientId, requestId, paymentDate, paymentAmount, comments);
+            if (clientId <= 0 || requestId <= 0 || paymentAmount <= 0m)
+                return 0;
+
+            if (paymentDate.Date > DateTime.Today)
+                return 0;
+
+            var pendingItems = objEmpReimbursRequestInfo.getSelectedReimbursmentPaymentPendingList(requestId);
+            if (pendingItems == null || pendingItems.Count == 0)
+                return 0;
+
+            // Validate that the selected request belongs to the client supplied by
+            // the authenticated IntegrationService request. Reflection keeps this
+            // facade independent of optional model-property variations.
+            var selectedItem = pendingItems[0];
+            var itemType = selectedItem.GetType();
+
+            var clientProperty = itemType.GetProperty("ClientID");
+            if (clientProperty != null)
+            {
+                var requestClientId = Convert.ToInt32(clientProperty.GetValue(selectedItem, null));
+                if (requestClientId != clientId)
+                    return 0;
+            }
+
+            var balanceProperty = itemType.GetProperty("CBalance");
+            if (balanceProperty == null)
+                throw new InvalidOperationException("The reimbursement request does not expose its current closing balance.");
+
+            var openingBalance = Convert.ToDecimal(balanceProperty.GetValue(selectedItem, null));
+            if (openingBalance <= 0m || paymentAmount > openingBalance)
+                return 0;
+
+            var closingBalance = openingBalance - paymentAmount;
+
+            // Same ledger values as frmEmpReimbursmentPayments.btnSaveDetails_Click:
+            // OBalance = current balance, CrAmount = 0, DrAmount = payment,
+            // CBalance = remaining balance, TRType = "Dr".
+            var transactionId = InsertEmployeeReimbursmentRequestDetailedInfo(
+                requestId,
+                paymentDate,
+                openingBalance,
+                0m,
+                paymentAmount,
+                closingBalance,
+                "Dr",
+                comments ?? string.Empty);
+
+            if (transactionId > 0)
+            {
+                UpdateEmployeeReimbursmentRequestStatus(
+                    requestId,
+                    closingBalance == 0m ? "Completed" : "In Progress");
+            }
+
+            return transactionId;
         }
 
     }

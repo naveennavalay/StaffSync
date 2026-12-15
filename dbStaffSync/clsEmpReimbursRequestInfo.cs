@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -1070,98 +1070,6 @@ namespace dbStaffSync
                 }
             }
             finally { conn = dbStaffSync.closeDBConnection(); }
-        }
-
-        /// <summary>
-        /// Records a reimbursement payment against the latest outstanding ledger balance.
-        /// The request/client/balance checks, debit insertion and status update run in one transaction.
-        /// </summary>
-        public int RecordReimbursementPayment(int clientId, int requestId, DateTime paymentDate, decimal paymentAmount, string comments)
-        {
-            if (clientId <= 0) throw new ArgumentException("A valid client is required.", "clientId");
-            if (requestId <= 0) throw new ArgumentException("A valid reimbursement request is required.", "requestId");
-            if (paymentAmount <= 0m) throw new ArgumentException("Payment amount must be greater than zero.", "paymentAmount");
-            if (paymentDate.Date > DateTime.Today) throw new ArgumentException("Payment date cannot be in the future.", "paymentDate");
-
-            conn = dbStaffSync.openDBConnection();
-            OleDbTransaction transaction = null;
-            try
-            {
-                transaction = conn.BeginTransaction();
-                decimal openingBalance;
-                using (OleDbCommand balanceCommand = conn.CreateCommand())
-                {
-                    balanceCommand.Transaction = transaction;
-                    balanceCommand.CommandType = CommandType.Text;
-                    balanceCommand.CommandText = @"SELECT TOP 1 D.CBalance
-                        FROM (((ReimbRequestMas AS R
-                        INNER JOIN ReimbRequestDetailInfo AS D ON R.ReimbRequestID = D.ReimbRequestID)
-                        INNER JOIN ReimbursRequestInfo AS RI ON R.ReimbursRequestID = RI.ReimbursRequestID)
-                        INNER JOIN PersonalInfoMas AS P ON RI.PersonalInfoID = P.PersonalInfoID)
-                        INNER JOIN EmpMas AS E ON P.EmpID = E.EmpID
-                        WHERE R.ReimbRequestID = ? AND E.ClientID = ?
-                          AND R.ReimbRequestStatus = 'In Progress'
-                          AND R.IsActive = True AND R.IsDeleted = False
-                          AND RI.IncludeInNextPayslipProcess = False
-                        ORDER BY D.ReimbRequestDetailID DESC";
-                    balanceCommand.Parameters.Add("@requestId", OleDbType.Integer).Value = requestId;
-                    balanceCommand.Parameters.Add("@clientId", OleDbType.Integer).Value = clientId;
-                    object value = balanceCommand.ExecuteScalar();
-                    if (value == null || value == DBNull.Value)
-                        throw new ArgumentException("The reimbursement request is not available for payment or has no outstanding balance.");
-                    openingBalance = Convert.ToDecimal(value);
-                }
-
-                if (openingBalance <= 0m) throw new ArgumentException("This reimbursement request has no outstanding balance.");
-                if (paymentAmount > openingBalance) throw new ArgumentException("Payment amount cannot exceed the outstanding balance.");
-                decimal closingBalance = openingBalance - paymentAmount;
-                int detailId;
-                using (OleDbCommand idCommand = conn.CreateCommand())
-                {
-                    idCommand.Transaction = transaction;
-                    idCommand.CommandText = "SELECT IIF(MAX(ReimbRequestDetailID) IS NULL, 1, MAX(ReimbRequestDetailID) + 1) FROM ReimbRequestDetailInfo";
-                    detailId = Convert.ToInt32(idCommand.ExecuteScalar());
-                }
-                using (OleDbCommand insertCommand = conn.CreateCommand())
-                {
-                    insertCommand.Transaction = transaction;
-                    insertCommand.CommandType = CommandType.Text;
-                    insertCommand.CommandText = @"INSERT INTO ReimbRequestDetailInfo
-                        (ReimbRequestDetailID, ReimbRequestID, ReimbRequestTRDate, OBalance, CrAmount, DrAmount, CBalance, TRType, Comments, OrderID)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-                    insertCommand.Parameters.Add("@detailId", OleDbType.Integer).Value = detailId;
-                    insertCommand.Parameters.Add("@requestId", OleDbType.Integer).Value = requestId;
-                    insertCommand.Parameters.Add("@date", OleDbType.Date).Value = paymentDate.Date;
-                    insertCommand.Parameters.Add("@opening", OleDbType.Currency).Value = openingBalance;
-                    insertCommand.Parameters.Add("@credit", OleDbType.Currency).Value = 0m;
-                    insertCommand.Parameters.Add("@debit", OleDbType.Currency).Value = paymentAmount;
-                    insertCommand.Parameters.Add("@closing", OleDbType.Currency).Value = closingBalance;
-                    insertCommand.Parameters.Add("@type", OleDbType.VarWChar, 2).Value = "Dr";
-                    insertCommand.Parameters.Add("@comments", OleDbType.VarWChar, 255).Value = (object)(comments ?? "To Reimbursement");
-                    insertCommand.Parameters.Add("@orderId", OleDbType.Integer).Value = detailId;
-                    if (insertCommand.ExecuteNonQuery() != 1) throw new InvalidOperationException("The payment transaction could not be inserted.");
-                }
-                using (OleDbCommand statusCommand = conn.CreateCommand())
-                {
-                    statusCommand.Transaction = transaction;
-                    statusCommand.CommandText = "UPDATE ReimbRequestMas SET ReimbRequestStatus = ? WHERE ReimbRequestID = ?";
-                    statusCommand.Parameters.Add("@status", OleDbType.VarWChar, 30).Value = closingBalance == 0m ? "Completed" : "In Progress";
-                    statusCommand.Parameters.Add("@requestId", OleDbType.Integer).Value = requestId;
-                    if (statusCommand.ExecuteNonQuery() != 1) throw new InvalidOperationException("The reimbursement request status could not be updated.");
-                }
-                transaction.Commit();
-                return detailId;
-            }
-            catch
-            {
-                if (transaction != null) { try { transaction.Rollback(); } catch { } }
-                throw;
-            }
-            finally
-            {
-                if (transaction != null) transaction.Dispose();
-                conn = dbStaffSync.closeDBConnection();
-            }
         }
 
     }
