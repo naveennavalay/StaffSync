@@ -101,13 +101,9 @@
                     <div><label>Reimbursement Type</label><input id="paymentReimbursementType" class="form-control" readonly /></div>
                     <div><label>Request Date</label><input id="paymentOriginalRequestDate" class="form-control" readonly /></div>
                     <div><label>Status</label><input id="paymentRequestStatus" class="form-control" readonly /></div>
-                    <div><label>Employee Code</label><input id="paymentEmployeeCode" class="form-control" readonly /></div>
-                    <div><label>Employee Name</label><input id="paymentEmployeeName" class="form-control" readonly /></div>
-                    <div><label>Designation</label><input id="paymentDesignation" class="form-control" readonly /></div>
-                    <div><label>Department</label><input id="paymentDepartment" class="form-control" readonly /></div>
                     <div><label>Outstanding Balance</label><input id="paymentOpeningBalance" class="form-control" readonly /></div>
                     <div><label>Payment Date</label><input id="paymentDate" class="form-control" type="date" /></div>
-                    <div><label>Payment Amount</label><input id="paymentAmount" class="form-control" type="number" min="0.01" step="0.01" /></div>
+                    <div><label>Payment Amount</label><input id="paymentAmount" class="form-control" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]+([.][0-9]{1,2})?" /></div>
                     <div><label>Current Balance</label><input id="paymentCurrentBalance" class="form-control" readonly /></div>
                     <div class="reimb-payment-comments"><label for="paymentComments">Comments</label><textarea id="paymentComments" class="form-control" rows="2">To Reimbursement</textarea></div>
                 </div>
@@ -443,23 +439,54 @@
         font-size: 12px
     }
 
-    .reimbursements-page .k-grid {
-        border: 0;
-        font-size: 12px
+    /* Keep the Kendo grid surface visually consistent with the page canvas. */
+    .reimbursements-page .k-grid,
+    .reimbursements-page .k-grid .k-grid-content,
+    .reimbursements-page .k-grid .k-grid-content-locked,
+    .reimbursements-page .k-grid .k-grid-table,
+    .reimbursements-page .k-grid .k-grid-table tbody,
+    .reimbursements-page .k-grid .k-grid-table tr,
+    .reimbursements-page .k-grid .k-grid-table td,
+    .reimbursements-page .k-grid .k-grid-norecords,
+    .reimbursements-page .k-grid .k-pager {
+        background-color: #f5f7fb;
     }
 
-        .reimbursements-page .k-grid .k-grid-header {
-            background: #f4f8fc
+    .reimbursements-page .k-grid {
+        border: 0;
+        font-size: 12px;
+        background-color: #f5f7fb;
+    }
+
+        .reimbursements-page .k-grid .k-grid-header,
+        .reimbursements-page .k-grid .k-grid-header-wrap,
+        .reimbursements-page .k-grid .k-grid-header th {
+            background-color: #f5f7fb;
         }
 
         .reimbursements-page .k-grid .k-header {
             color: #52677b;
-            font-weight: 700
+            font-weight: 700;
         }
+
+        .reimbursements-page .k-grid .k-grid-table tr,
+        .reimbursements-page .k-grid .k-grid-table td {
+            background-color: #f5f7fb;
+        }
+
+            .reimbursements-page .k-grid .k-grid-table tr.k-alt,
+            .reimbursements-page .k-grid .k-grid-table tr.k-alt td {
+                background-color: #f5f7fb;
+            }
+
+            .reimbursements-page .k-grid .k-grid-table tr:hover,
+            .reimbursements-page .k-grid .k-grid-table tr:hover td {
+                background-color: #eef2f8;
+            }
 
         .reimbursements-page .k-grid td {
             padding-top: 10px;
-            padding-bottom: 10px
+            padding-bottom: 10px;
         }
 
     @@media(max-width:1100px) {
@@ -963,11 +990,15 @@
             }
 
         #reimbursementPaymentsModal .reimb-payment-comments {
-            grid-column: span 2;
+            grid-column: 1 / -1;
+            width: 100%;
         }
 
             #reimbursementPaymentsModal .reimb-payment-comments textarea {
-                min-height: 54px;
+                display: block;
+                width: 100%;
+                min-height: 64px;
+                box-sizing: border-box;
                 resize: vertical;
             }
 
@@ -1028,7 +1059,8 @@
         }
 
         #reimbursementPaymentsModal .reimb-payment-comments {
-            grid-column: span 2;
+            grid-column: 1 / -1;
+            width: 100%;
         }
     }
 
@@ -1042,7 +1074,8 @@
         }
 
         #reimbursementPaymentsModal .reimb-payment-comments {
-            grid-column: span 1;
+            grid-column: 1 / -1;
+            width: 100%;
         }
 
         #reimbursementPaymentsModal .reimb-request-actions {
@@ -1184,7 +1217,29 @@
             function paymentModal(open){var m=document.getElementById("reimbursementPaymentsModal");m.classList.toggle("is-open",open);m.setAttribute("aria-hidden",open?"false":"true");document.body.classList.toggle("reimb-modal-open",open)}
             function paymentMessage(t,error){var e=document.getElementById("paymentRequestMessage");e.textContent=t||"";e.hidden=!t;e.className="reimb-request-form-message "+(error?"alert-danger":"")}
             function paymentField(obj,names){if(!obj)return null;for(var i=0;i<names.length;i++){var key=names[i];if(obj[key]!==undefined&&obj[key]!==null&&obj[key]!=="")return obj[key];}return null}
-            function paymentDate(v){if(!v)return "";var raw=String(v).trim(),d=null,m;if(/^\d{4}-\d{2}-\d{2}/.test(raw)){d=new Date(raw);}else if((m=/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(raw))){d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));}else if((m=/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(raw))){var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];d=new Date(Number(m[3]),months.indexOf(m[2]),Number(m[1]));}else{d=new Date(raw);}return !d||isNaN(d.getTime())?raw:d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+            // Formats every date displayed inside the Reimbursement Payments popup as dd-MMM-yyyy.
+            // Date-only ISO values are parsed as local calendar dates to avoid timezone day-shifts.
+            function paymentDate(v){
+                if(v===null||v===undefined||v==="")return "";
+                var raw=String(v).trim(),d=null,m;
+                if(!raw)return "";
+                if((m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(raw))){
+                    d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+                }else if((m=/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(raw))){
+                    d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+                }else if((m=/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(raw))){
+                    var monthNames=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+                    var monthIndex=monthNames.findIndex(function(x){return x.toLowerCase()===m[2].toLowerCase();});
+                    if(monthIndex>=0)d=new Date(Number(m[3]),monthIndex,Number(m[1]));
+                }else if((m=/^\/Date\((-?\d+)\)\/$/.exec(raw))){
+                    d=new Date(Number(m[1]));
+                }else{
+                    d=new Date(raw);
+                }
+                if(!d||isNaN(d.getTime()))return raw;
+                var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+                return String(d.getDate()).padStart(2,"0")+"-"+months[d.getMonth()]+"-"+d.getFullYear();
+            }
             function renderPaymentRequests() {
                 var q = document.getElementById("paymentRequestSearch").value.toLowerCase();
                 var rows = paymentRows.filter(function (x) {
@@ -1252,13 +1307,13 @@
             function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
             async function loadPaymentRequests(){paymentMessage("Loading reimbursement requests...");try{var r=await fetch(pendingPaymentsUrl+(pendingPaymentsUrl.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store"});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while loading payment requests."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to load payment requests.");paymentRows=Array.isArray(d.data)?d.data:(Array.isArray(d.requests)?d.requests:[]);renderPaymentRequests();paymentMessage("")}catch(e){paymentMessage(e.message,true)}}
             function renderPaymentTransactions(items){var host=document.getElementById("paymentTransactionGrid");if(!items||!items.length){host.innerHTML='<div class="analytics-empty">No payment transactions recorded.</div>';return}var credit=0,debit=0,html='<table><thead><tr><th>Date</th><th>O. Balance</th><th>Cr. Amount</th><th>Dr. Amount</th><th>C. Balance</th><th>Trans. Type</th><th>Comments</th></tr></thead><tbody>';items.forEach(function(x){credit+=num(x.CrAmount??x.crAmount);debit+=num(x.DrAmount??x.drAmount);html+='<tr><td>'+esc(paymentDate(x.ReimbRequestTRDate??x.reimbRequestTRDate))+'</td><td>'+money(x.OBalance??x.oBalance)+'</td><td>'+money(x.CrAmount??x.crAmount)+'</td><td>'+money(x.DrAmount??x.drAmount)+'</td><td>'+money(x.CBalance??x.cBalance)+'</td><td>'+esc(x.TRType??x.tRType)+'</td><td>'+esc(x.Comments??x.comments)+'</td></tr>'});host.innerHTML=html+'</tbody></table>';document.getElementById("paymentTotalCredit").textContent=money(credit);document.getElementById("paymentTotalDebit").textContent=money(debit)}
-            async function selectPaymentRequest(id,row){try{document.querySelectorAll("#paymentRequestsGrid tr.selected").forEach(function(x){x.classList.remove("selected")});if(row)row.classList.add("selected");paymentMessage("Loading selected reimbursement request...");var r=await fetch(paymentDetailsUrl+(paymentDetailsUrl.includes("?")?"&":"?")+"requestId="+id,{credentials:"same-origin",cache:"no-store"});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while loading the selected request."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to load selected request.");selectedPayment=d.request;var x=selectedPayment;document.getElementById("selectedPaymentRequest").hidden=false;document.getElementById("paymentRequestCode").value=x.requestCode||"";document.getElementById("paymentReimbursementType").value=x.reimbursementType||"";document.getElementById("paymentOriginalRequestDate").value=paymentDate(paymentField(x,["requestDate","RequestDate","ReimbursRequestDate","ReimbursementRequestDate"]));document.getElementById("paymentRequestStatus").value=x.requestStatus||"";document.getElementById("paymentEmployeeCode").value=x.employeeCode||"";document.getElementById("paymentEmployeeName").value=x.employeeName||"";document.getElementById("paymentDesignation").value=x.designation||"";document.getElementById("paymentDepartment").value=x.department||"";document.getElementById("paymentOpeningBalance").value=money(x.openingBalance);document.getElementById("paymentCurrentBalance").value=money(x.currentBalance);document.getElementById("paymentTotalBalance").textContent=money(x.currentBalance);document.getElementById("paymentTotalOutstanding").textContent=money(x.currentBalance);document.getElementById("paymentAmount").value="";document.getElementById("paymentAmount").max=String(x.currentBalance);document.getElementById("paymentDate").value=(function(){var t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")})();document.getElementById("saveReimbursementPayment").disabled=false;renderPaymentTransactions(d.transactions||[]);paymentMessage("")}catch(e){paymentMessage(e.message,true)}}
+            async function selectPaymentRequest(id,row){try{document.querySelectorAll("#paymentRequestsGrid tr.selected").forEach(function(x){x.classList.remove("selected")});if(row)row.classList.add("selected");paymentMessage("Loading selected reimbursement request...");var r=await fetch(paymentDetailsUrl+(paymentDetailsUrl.includes("?")?"&":"?")+"requestId="+id,{credentials:"same-origin",cache:"no-store"});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while loading the selected request."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to load selected request.");selectedPayment=d.request;var x=selectedPayment;document.getElementById("selectedPaymentRequest").hidden=false;document.getElementById("paymentRequestCode").value=x.requestCode||"";document.getElementById("paymentReimbursementType").value=x.reimbursementType||"";document.getElementById("paymentOriginalRequestDate").value=paymentDate(paymentField(x,["requestDate","RequestDate","ReimbursRequestDate","ReimbursementRequestDate"]));document.getElementById("paymentRequestStatus").value=x.requestStatus||"";document.getElementById("paymentOpeningBalance").value=money(x.openingBalance);document.getElementById("paymentCurrentBalance").value=money(x.currentBalance);document.getElementById("paymentTotalBalance").textContent=money(x.currentBalance);document.getElementById("paymentTotalOutstanding").textContent=money(x.currentBalance);document.getElementById("paymentAmount").value="";document.getElementById("paymentAmount").max=String(x.currentBalance);document.getElementById("paymentDate").value=(function(){var t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")})();document.getElementById("saveReimbursementPayment").disabled=false;renderPaymentTransactions(d.transactions||[]);paymentMessage("")}catch(e){paymentMessage(e.message,true)}}
             document.getElementById("openReimbursementPayments").addEventListener("click",function(){paymentModal(true);document.getElementById("selectedPaymentRequest").hidden=true;selectedPayment=null;paymentRows=[];document.getElementById("paymentRequestsGrid").innerHTML="";document.getElementById("saveReimbursementPayment").disabled=true;paymentMessage("Click Browse to list reimbursement requests with an outstanding balance.")});
             ["closeReimbursementPayments","closeReimbursementPaymentsBottom","cancelReimbursementPayment"].forEach(function(id){document.getElementById(id).addEventListener("click",function(){paymentModal(false)})});
             document.querySelector("#reimbursementPaymentsModal [data-payment-close]").addEventListener("click",function(){paymentModal(false)});
             document.getElementById("browsePaymentRequests").addEventListener("click",loadPaymentRequests);document.getElementById("refreshPaymentRequests").addEventListener("click",loadPaymentRequests);
             document.getElementById("paymentRequestSearch").addEventListener("input",renderPaymentRequests);
-            document.getElementById("paymentAmount").addEventListener("input",function(){var n=Number(this.value),balance=selectedPayment?num(selectedPayment.currentBalance):0;document.getElementById("paymentCurrentBalance").value=money(Math.max(0,balance-(Number.isFinite(n)?n:0)))});
+            document.getElementById("paymentAmount").addEventListener("input",function(){var value=this.value.replace(/[^0-9.]/g,"");var decimalIndex=value.indexOf(".");if(decimalIndex!==-1){value=value.substring(0,decimalIndex+1)+value.substring(decimalIndex+1).replace(/\./g,"").substring(0,2);}if(value!==this.value)this.value=value;var n=value===""?0:Number(value),balance=selectedPayment?num(selectedPayment.currentBalance):0;document.getElementById("paymentCurrentBalance").value=money(Math.max(0,balance-(Number.isFinite(n)?n:0)))});
             document.getElementById("saveReimbursementPayment").addEventListener("click",async function(){if(!selectedPayment){paymentMessage("Please select a reimbursement request.",true);return}var amount=Number(document.getElementById("paymentAmount").value),date=document.getElementById("paymentDate").value,balance=num(selectedPayment.currentBalance);if(!Number.isFinite(amount)||amount<=0){paymentMessage("Please enter a payment amount greater than zero.",true);return}if(amount>balance){paymentMessage("Payment amount cannot exceed the outstanding balance.",true);return}if(!date){paymentMessage("Please select a payment date.",true);return}var today=new Date(),todayText=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");if(date>todayText){paymentMessage("Payment date cannot be in the future.",true);return}var token=document.querySelector('#reimbursementRequestForm input[name="__RequestVerificationToken"]'),button=this;button.disabled=true;try{var r=await fetch(savePaymentUrl,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","RequestVerificationToken":token?token.value:""},body:JSON.stringify({requestId:selectedPayment.requestId,paymentDate:date,amount:amount,comments:document.getElementById("paymentComments").value})});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while saving the payment."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to save payment.");var savedRequestId=selectedPayment.requestId;var remainingBalance=Math.max(0,balance-amount);paymentMessage(d.message||"Payment saved successfully.");await loadPaymentRequests();await load();if(remainingBalance>0){var refreshedRow=paymentRows.find(function(x){return Number(x.requestId)===Number(savedRequestId)});if(refreshedRow)await selectPaymentRequest(savedRequestId,null)}else{selectedPayment=null;document.getElementById("selectedPaymentRequest").hidden=true;document.getElementById("saveReimbursementPayment").disabled=true;paymentMessage("Payment saved successfully. The reimbursement request is now fully settled.")}}catch(e){paymentMessage(e.message,true)}finally{button.disabled=false}});
             document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("reimbursementPaymentsModal").classList.contains("is-open"))paymentModal(false)});
         }
