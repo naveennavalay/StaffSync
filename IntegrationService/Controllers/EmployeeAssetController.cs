@@ -181,6 +181,139 @@ namespace IntegrationService.Controllers
             }
         }
 
+
+        public sealed class AssetRequestCreateModel
+        {
+            public DateTime RequestDate { get; set; }
+            public string Comments { get; set; }
+            public System.Collections.Generic.List<AssetRequestCreateItem> Items { get; set; }
+        }
+        public sealed class AssetRequestCreateItem
+        {
+            public int AssetId { get; set; }
+            public decimal RequestQuantity { get; set; }
+        }
+
+        [HttpGet, Route("available/{employeeId:int}")]
+        public IHttpActionResult AvailableAssets(int employeeId)
+        {
+            if (employeeId <= 0) return BadRequest("A valid employee identity is required.");
+            if (!IsTrustedWebStaffSyncRequest())
+                return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+                var assets = new clsAssetsInfo().getAssetsInfoList(clientId)
+                    .Select(a => new {
+                        assetId = a.AssetID,
+                        assetCode = a.AssetCode,
+                        assetName = a.AssetName,
+                        categoryName = a.AssetCategoryName,
+                        availableQuantity = a.OutstandingQuantity
+                    }).ToList();
+                return Ok(new { success = true, assets });
+            }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to load available assets.", detail = ex.Message });
+            }
+        }
+
+        [HttpPost, Route("request/{employeeId:int}")]
+        public IHttpActionResult CreateAssetRequest(int employeeId, [FromBody] AssetRequestCreateModel model)
+        {
+            if (employeeId <= 0) return BadRequest("A valid employee identity is required.");
+            if (!IsTrustedWebStaffSyncRequest())
+                return Content(HttpStatusCode.Unauthorized, new { success = false, message = "The request is not authorised." });
+            if (model == null || model.Items == null || model.Items.Count == 0)
+                return BadRequest("Select at least one asset.");
+            if (model.RequestDate == DateTime.MinValue || model.RequestDate.Date > DateTime.Today)
+                return BadRequest("Enter a valid request date.");
+
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+                if (clientId <= 0) return NotFound();
+
+                var selectedEmployee = new clsEmployeeMaster().GetSelectedEmployeeInfo(employeeId);
+                int reportingManagerId = selectedEmployee.EmpRepManID;
+                var personalInfo = new clsEmployeePersonalInfo().GetEmpPersonalPersonalInfo(employeeId);
+                int personalInfoId = personalInfo.PersonalInfoID;
+                if (reportingManagerId <= 0 || personalInfoId <= 0)
+                    return BadRequest("Employee personal information or reporting manager could not be resolved.");
+
+                var assetDal = new clsAssetsInfo();
+                var assetRegisterDal = new clsAssetRegister();
+                var available = assetDal.getAssetsInfoList(clientId).ToDictionary(x => x.AssetID);
+
+                foreach (var item in model.Items)
+                {
+                    if (item.AssetId <= 0 || item.RequestQuantity <= 0)
+                        return BadRequest("Every selected asset must have a request quantity greater than zero.");
+                    if (!available.ContainsKey(item.AssetId))
+                        return BadRequest("One or more selected assets are not available for this client.");
+                    if (item.RequestQuantity > Convert.ToDecimal(available[item.AssetId].OutstandingQuantity))
+                        return BadRequest("Requested quantity exceeds available quantity for " + available[item.AssetId].AssetName + ".");
+                }
+
+                int requestId = assetDal.InsertAssetRequestInfo("", true, false, personalInfoId,
+                    employeeId, model.RequestDate.Date, "Asset Request", false, model.RequestDate.Date,
+                    reportingManagerId, false, "Asset Request", false);
+                if (requestId <= 0)
+                    return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to create the asset request header." });
+
+                foreach (var item in model.Items)
+                {
+                    var asset = available[item.AssetId];
+                    int detailId = assetDal.InsertAssetRequestDetailInfo(requestId, item.AssetId,
+                        item.RequestQuantity, employeeId, model.RequestDate.Date, "Asset Request",
+                        false, model.RequestDate.Date, reportingManagerId, false, "Asset Request", false);
+                    if (detailId <= 0)
+                        return Content(HttpStatusCode.InternalServerError, new { success = false, requestId, message = "The request header was created, but an asset detail could not be saved. Please contact support before retrying." });
+
+                    int registerId = assetRegisterDal.InsertAssetRegisterInfo(item.AssetId,
+                        model.RequestDate.Date, 0, item.RequestQuantity, 0, item.RequestQuantity,
+                        "Rq", "By " + asset.AssetName + " - Request", requestId);
+                    if (registerId <= 0)
+                        return Content(HttpStatusCode.InternalServerError, new { success = false, requestId, message = "The request detail was saved, but its asset register entry could not be created. Please contact support before retrying." });
+                }
+
+                string employeeName = UserNameForAssetRequest(employeeId);
+                string employeeCode = EmployeeCodeForAssetRequest(employeeId);
+                string requestCode = "ASR-REQ-" + requestId.ToString().PadLeft(4, '0');
+                string description = "New Asset request raised from employee code: \"" + employeeCode +
+                    "\" and employee name: \"" + employeeName + "\".";
+
+                // These existing dbStaffSync classes are the implementations called by the WinForms workflow.
+                new DALStaffSync.clsAuditLog().InsertAuditLog(employeeId, requestId,
+                    "Asset Request - \"" + requestCode + "\" Raised by Employee Code : \"" +
+                    employeeCode + "\" and Employee Name : \"" + employeeName + "\".",
+                    "Insert", employeeName, "AssetRequestNewUpdates", clientId);
+
+                new DALStaffSync.clsAppUserTasks().InsertUserTask(DateTime.Now, requestId,
+                    employeeId, reportingManagerId, description, "Initiated",
+                    DateTime.Now.AddDays(7), "AssetNewRequest");
+
+                return Ok(new { success = true, requestId, requestCode, message = "Asset request saved successfully. Request Code: " + requestCode });
+            }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Unable to save the asset request.", detail = ex.Message });
+            }
+        }
+
+        private string UserNameForAssetRequest(int employeeId)
+        {
+            var employee = new clsEmployeeMaster().GetSelectedEmployeeInfo(employeeId);
+            return employee == null ? employeeId.ToString() : Convert.ToString(employee.EmpName);
+        }
+        private string EmployeeCodeForAssetRequest(int employeeId)
+        {
+            var employee = new clsEmployeeMaster().GetSelectedEmployeeInfo(employeeId);
+            return employee == null ? employeeId.ToString() : Convert.ToString(employee.EmpCode);
+        }
+
         private bool IsTrustedWebStaffSyncRequest()
         {
             string expected = ConfigurationManager.AppSettings["WebStaffSyncProfileApiKey"];

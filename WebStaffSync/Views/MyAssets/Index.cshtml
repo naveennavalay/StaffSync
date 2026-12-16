@@ -11,8 +11,31 @@
             <h1 class="page-title">My Assets</h1>
             <p class="page-description">View the assets assigned to you and their assignment details.</p>
         </div>
-        <div class="d-flex align-items-center" style="gap:10px">
+        <div class="d-flex align-items-center assets-page-actions" style="gap:10px">
             <span class="page-status"><span class="status-dot"></span>Asset overview</span>
+
+            <div class="assets-action-dropdown" id="assetsActionDropdown">
+                <button type="button"
+                        class="btn assets-action-toggle"
+                        id="assetsActionToggle"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="assetsActionMenu">
+                    Action <i class="fas fa-caret-down ml-1"></i>
+                </button>
+                <div class="assets-action-menu" id="assetsActionMenu" role="menu" hidden>
+                    <button type="button" class="assets-action-item" role="menuitem" data-asset-action="request">
+                        Asset Request
+                    </button>
+                    <button type="button" class="assets-action-item" role="menuitem" data-asset-action="allotment">
+                        Asset Allotment
+                    </button>
+                    <button type="button" class="assets-action-item" role="menuitem" data-asset-action="return">
+                        Asset Return
+                    </button>
+                </div>
+            </div>
+
             <button type="button" class="btn btn-outline-primary btn-sm" id="refreshMyAssets">
                 <i class="fas fa-sync-alt mr-1"></i> Refresh
             </button>
@@ -134,6 +157,64 @@
             <div id="assetHistoryEmpty" class="empty-message" hidden>No asset assignment history is available.</div>
         </div>
     </section>
+</div>
+
+
+<div class="modal" id="assetRequestModal" tabindex="-1" role="dialog" aria-labelledby="assetRequestModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content asset-request-modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="assetRequestModalTitle">Asset Request</h5>
+                    <small class="text-muted">Select the assets and quantities you would like to request.</small>
+                </div>
+                <button type="button" class="asset-request-close" data-dismiss="modal" aria-label="Close">×</button>
+            </div>
+            <div class="modal-body">
+                @Html.AntiForgeryToken()
+                <div class="asset-request-form-grid mb-3">
+                    <div>
+                        <label for="assetRequestDate">Request Date</label>
+                        <input type="date" class="form-control" id="assetRequestDate" />
+                    </div>
+                    <div>
+                        <label for="assetRequestComments">Request Description</label>
+                        <input type="text" class="form-control" id="assetRequestComments" value="Asset Request" maxlength="500" />
+                    </div>
+                </div>
+                <div class="asset-request-search-row">
+                    <div>
+                        <strong>Available Assets</strong>
+                        <div class="small text-muted">Selected assets with a request quantity greater than zero appear first.</div>
+                    </div>
+                    <input type="search" id="assetRequestSearch" class="form-control" placeholder="Search assets..." style="max-width:260px" />
+                </div>
+                <div class="table-responsive asset-request-table-wrap">
+                    <table class="table table-sm table-hover mb-0" id="assetRequestGrid">
+                        <thead>
+                            <tr>
+                                <th style="width:55px">Select</th>
+                                <th>Asset Code</th>
+                                <th>Asset Name</th>
+                                <th>Category</th>
+                                <th style="width:150px" class="text-right">Request Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assetRequestGridBody">
+                            <tr><td colspan="5" class="text-center text-muted py-4">Select Asset Request to load assets.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="assetRequestMessage" class="alert mt-3 mb-0" role="alert" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="asset-request-btn" data-dismiss="modal">Close Me</button>
+                <button type="button" class="asset-request-btn" id="assetRequestCancel">Cancel</button>
+                <button type="button" class="asset-request-btn primary" id="assetRequestGenerate">Generate</button>
+                <button type="button" class="asset-request-btn success" id="assetRequestSave">Save</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <style>
@@ -446,14 +527,346 @@
             color: #385777;
         }
 
+    /* Keep the page status, Action dropdown and Refresh control on one horizontal line. */
+    .assets-page .page-heading > .assets-page-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end;
+        flex-wrap: nowrap !important;
+        gap: 10px;
+        width: auto;
+        min-width: max-content;
+        margin-left: auto;
+    }
+
+        .assets-page .page-heading > .assets-page-actions > * {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
+    /* My Assets action dropdown - scoped to this page only. */
+    .assets-page .assets-action-dropdown {
+        position: relative;
+    }
+
+    .assets-page .assets-action-toggle {
+        background: #46515d;
+        border: 1px solid #46515d;
+        color: #fff;
+        border-radius: 4px;
+        padding: 7px 12px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+        .assets-page .assets-action-toggle:hover,
+        .assets-page .assets-action-toggle:focus {
+            background: #37424d;
+            border-color: #37424d;
+            color: #fff;
+        }
+
+    .assets-page .assets-action-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 1050;
+        min-width: 190px;
+        padding: 6px 0;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, .12);
+        border-radius: 4px;
+        box-shadow: 0 5px 14px rgba(30, 45, 60, .16);
+    }
+
+        .assets-page .assets-action-menu[hidden] {
+            display: none !important;
+        }
+
+    .assets-page .assets-action-item {
+        display: block;
+        width: 100%;
+        padding: 9px 16px;
+        border: 0;
+        background: transparent;
+        color: #343a40;
+        text-align: left;
+        white-space: nowrap;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+        .assets-page .assets-action-item:hover,
+        .assets-page .assets-action-item:focus {
+            background: #f1f5f9;
+            color: #243b53;
+            outline: none;
+        }
+
     @@media(max-width:767px) {
         .assets-page .page-heading {
             align-items: flex-start !important;
             flex-direction: column;
             gap: 14px;
         }
+
+            .assets-page .page-heading > .assets-page-actions {
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                align-self: flex-start;
+                max-width: 100%;
+            }
     }
-</style>
+
+    /* Asset Request modal - standalone styles; does not depend on Bootstrap. */
+    #assetRequestModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 24px;
+        background: rgba(13,27,45,.58);
+    }
+
+        #assetRequestModal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #assetRequestModal .modal-dialog {
+            width: min(1180px, 96vw);
+            max-width: 1180px;
+            margin: auto;
+        }
+
+        #assetRequestModal .modal-content, .asset-request-modal-content {
+            background: #eaf3fb;
+            border: 1px solid #a9c5dc;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(10,31,55,.30);
+        }
+
+        #assetRequestModal .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 15px 22px;
+            background: linear-gradient(180deg,#f7fbff,#dcebf7);
+            border-bottom: 1px solid #9dbbd3;
+        }
+
+        #assetRequestModal .modal-title {
+            margin: 0;
+            color: #183b5b;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        #assetRequestModal .modal-header small {
+            display: block;
+            margin-top: 4px;
+            color: #536b80;
+        }
+
+        #assetRequestModal .modal-body {
+            padding: 18px 22px;
+            background: #eaf3fb;
+        }
+
+        #assetRequestModal .modal-footer {
+            display: flex;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 9px;
+            padding: 14px 22px;
+            background: #dcebf7;
+            border-top: 1px solid #b5cadd;
+        }
+
+        #assetRequestModal label {
+            display: block;
+            color: #243f59;
+            font-size: 13px;
+            font-weight: 700;
+            margin: 0 0 5px;
+        }
+
+        #assetRequestModal .form-control {
+            display: block;
+            width: 100%;
+            min-height: 36px;
+            padding: 7px 10px;
+            color: #33485d;
+            background: #fff;
+            border: 1px solid #9eb5c9;
+            border-radius: 3px;
+            font: 13px inherit;
+            box-sizing: border-box;
+        }
+
+        #assetRequestModal .asset-request-form-grid {
+            display: grid;
+            grid-template-columns: minmax(190px,.55fr) minmax(260px,1fr);
+            gap: 18px;
+            align-items: end;
+            margin-bottom: 18px;
+        }
+
+        #assetRequestModal .asset-request-table-wrap {
+            border: 1px solid #9eb8ce;
+            background: #fff;
+            max-height: 48vh;
+            overflow: auto;
+        }
+
+        #assetRequestModal #assetRequestGrid {
+            width: 100%;
+            border-collapse: collapse;
+            color: #263f57;
+            font-size: 13px;
+        }
+
+            #assetRequestModal #assetRequestGrid th {
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                background: #dcebf7;
+                color: #1f3c57;
+                font-weight: 700;
+                white-space: nowrap;
+                text-align: left;
+                border: 1px solid #b5cadd;
+            }
+
+            #assetRequestModal #assetRequestGrid td {
+                background: rgba(255,255,255,.55);
+                border: 1px solid #c4d5e3;
+            }
+
+            #assetRequestModal #assetRequestGrid td, #assetRequestModal #assetRequestGrid th {
+                padding: 8px 10px;
+                vertical-align: middle;
+            }
+
+            #assetRequestModal #assetRequestGrid tbody tr:nth-child(even) td {
+                background: #edf5fb;
+            }
+
+            #assetRequestModal #assetRequestGrid tr.asset-request-selected td {
+                background: #d8eafa;
+            }
+
+            #assetRequestModal #assetRequestGrid input[type=number] {
+                max-width: 115px;
+                min-height: 30px;
+                text-align: right;
+                margin-left: auto;
+            }
+
+        #assetRequestModal .asset-request-search-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 9px;
+        }
+
+            #assetRequestModal .asset-request-search-row input {
+                max-width: 290px;
+            }
+
+        #assetRequestModal .asset-request-btn {
+            min-width: 92px;
+            padding: 9px 16px;
+            border: 1px solid #819bb2;
+            border-radius: 4px;
+            background: #f8fbfe;
+            color: #23435f;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            #assetRequestModal .asset-request-btn.primary {
+                background: #1769aa;
+                border-color: #1769aa;
+                color: #fff;
+            }
+
+            #assetRequestModal .asset-request-btn.success {
+                background: #24804c;
+                border-color: #24804c;
+                color: #fff;
+            }
+
+            #assetRequestModal .asset-request-btn:hover {
+                filter: brightness(.96);
+            }
+
+        #assetRequestModal .asset-request-close {
+            border: 1px solid #8ba6bd;
+            border-radius: 3px;
+            background: #fff;
+            color: #24435e;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+        }
+
+        #assetRequestModal .alert {
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-top: 12px;
+        }
+
+        #assetRequestModal .alert-success {
+            background: #e2f4e8;
+            color: #205b35;
+        }
+
+        #assetRequestModal .alert-danger, #assetRequestModal .alert-warning {
+            background: #fff0e7;
+            color: #8a3c1e;
+        }
+
+        #assetRequestModal .alert-info {
+            background: #e3f1fb;
+            color: #285777;
+        }
+
+    body.asset-request-modal-open {
+        overflow: hidden;
+    }
+    @@media(max - width:767px) {
+        #assetRequestModal
+
+    {
+        padding: 8px;
+    }
+
+    #assetRequestModal .modal-dialog {
+        width: 100%;
+    }
+
+    #assetRequestModal .asset-request-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #assetRequestModal .modal-body {
+        padding: 12px;
+    }
+
+    #assetRequestModal .modal-header, #assetRequestModal .modal-footer {
+        padding: 12px;
+    }
+
+    }</style>
 
 @section Scripts {
     @* Match the shared Kendo CDN/framework sequence used by MyAdvances/Index.cshtml. *@
@@ -468,527 +881,727 @@
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
 
     <script>
-                (function () {
-                    "use strict";
+                            (function () {
+                                "use strict";
 
-                    var assignedAssetsData = [];
-                    var assignmentHistoryData = [];
-                    var pendingAssetRequestsData = [];
+                                var assignedAssetsData = [];
+                                var assignmentHistoryData = [];
+                                var pendingAssetRequestsData = [];
 
-                    var dashboardUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                                                                                                                                                                                                            Url.Action("DashboardData", "MyAssets", new { client = ViewBag.ClientSlug })
-                                                                                                                                                            ));
+                                var dashboardUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            Url.Action("DashboardData", "MyAssets", new { client = ViewBag.ClientSlug })
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ));
     var pendingRequestsUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                                                                                                                                                Url.Action("PendingRequests", "MyAssets", new { client = ViewBag.ClientSlug })
-                                                                                                ));
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                Url.Action("PendingRequests", "MyAssets", new { client = ViewBag.ClientSlug })
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ));
 
     function getValue(item, camelName, pascalName) {
         if (!item) return null;
         if (item[camelName] !== undefined && item[camelName] !== null) return item[camelName];
         if (item[pascalName] !== undefined && item[pascalName] !== null) return item[pascalName];
 
-                        // Access/DataTable JSON serializers may preserve different column casing.
-                        var target = String(pascalName || camelName).toLowerCase();
-                        var key = Object.keys(item).find(function (name) {
-                            return name.toLowerCase() === target;
-                        });
-                        return key ? item[key] : null;
-                    }
-
-                    function toNumber(value) {
-                        if (value === null || value === undefined || value === "") return 0;
-                        var number = Number(value);
-                        return Number.isFinite(number) ? number : 0;
-                    }
-
-                    function normalizeAsset(item) {
-                        return {
-                            EmpID: getValue(item, "empId", "EmpID"),
-                            EmpAssetAllocationID: getValue(item, "empAssetAllocationId", "EmpAssetAllocationID"),
-                            AssetID: getValue(item, "assetId", "AssetID"),
-                            AssetCode: getValue(item, "assetCode", "AssetCode") || "",
-                            AssetName: getValue(item, "assetName", "AssetName") || "",
-                            AssetDescription: getValue(item, "assetDescription", "AssetDescription") || getValue(item, "description", "Description") || "",
-                            AssetCategoryName: getValue(item, "assetCategoryName", "AssetCategoryName") || "",
-                            SerialNumber: getValue(item, "serialNumber", "SerialNumber") || "",
-                            ModelNumber: getValue(item, "modelNumber", "ModelNumber") || "",
-                            AssetTag: getValue(item, "assetTag", "AssetTag") || "",
-                            // Preserve IssueDate while accepting common allotment-date aliases.
-                            IssueDate: getValue(item, "issueDate", "IssueDate") ||
-                                getValue(item, "allottedDate", "AllottedDate") ||
-                                getValue(item, "allocationDate", "AllocationDate") ||
-                                getValue(item, "allocatedDate", "AllocatedDate") ||
-                                getValue(item, "assetAllottedDate", "AssetAllottedDate") ||
-                                getValue(item, "empAssetAllocationDate", "EmpAssetAllocationDate"),
-                            IssueCondition: getValue(item, "issueCondition", "IssueCondition") || "",
-                            IssuedBy: getValue(item, "issuedBy", "IssuedBy"),
-                            IssueRemarks: getValue(item, "issueRemarks", "IssueRemarks") || "",
-                            ReturnDate: getValue(item, "returnDate", "ReturnDate"),
-                            ReturnCondition: getValue(item, "returnCondition", "ReturnCondition") || "",
-                            ReturnedTo: getValue(item, "returnedTo", "ReturnedTo"),
-                            ReturnRemarks: getValue(item, "returnRemarks", "ReturnRemarks") || "",
-                            CurrentAssetStatusName: getValue(item, "currentAssetStatusName", "CurrentAssetStatusName") || ""
-                        };
-                    }
-
-                    function formatDate(value) {
-                        if (!value) return "—";
-                        var parsed = kendo.parseDate(value);
-                        if (parsed) return kendo.toString(parsed, "dd-MMM-yyyy");
-                        var nativeDate = new Date(value);
-                        return isNaN(nativeDate.getTime()) ? kendo.htmlEncode(String(value))
-                            : kendo.toString(nativeDate, "dd-MMM-yyyy");
-                    }
-
-                    function setStatus(message, type) {
-                        var status = document.getElementById("myAssetsStatus");
-                        status.textContent = message || "";
-                        status.className = "alert py-2 " +
-                            (type === "error" ? "alert-danger" : type === "success" ? "alert-success" : "alert-info");
-                        status.hidden = !message;
-                    }
-
-                    function setSummary(summary, assigned, history) {
-                        summary = summary || {};
-                        document.getElementById("totalAssignedAssets").textContent =
-                            getValue(summary, "totalAssignedAssets", "TotalAssignedAssets") ?? assigned.length;
-                        document.getElementById("activeAssets").textContent =
-                            getValue(summary, "activeAssets", "ActiveAssets") ?? assigned.length;
-                        document.getElementById("underMaintenance").textContent =
-                            getValue(summary, "underMaintenance", "UnderMaintenance") ?? 0;
-                        document.getElementById("returnedAssets").textContent =
-                            getValue(summary, "returnedAssets", "ReturnedAssets") ??
-                            history.filter(function (row) { return !!row.ReturnDate; }).length;
-                    }
-
-                    function initializeGrid(elementId, rows, metadata, emptyId, emptyText) {
-                        var element = document.getElementById(elementId);
-                        var empty = document.getElementById(emptyId);
-                        if (!element || !empty) return;
-
-                        if (window.jQuery) {
-                            var existing = window.jQuery(element).data("kendoGrid");
-                            if (existing) {
-                                existing.destroy();
-                                window.jQuery(element).empty();
-                            }
-                        }
-
-                        var hasData = Array.isArray(rows) && rows.length > 0;
-                        element.style.display = hasData ? "block" : "none";
-                        empty.hidden = hasData;
-                        empty.textContent = emptyText;
-                        if (!hasData) return;
-
-                        if (!window.StaffSyncKendoGrid ||
-                            typeof window.StaffSyncKendoGrid.initialize !== "function") {
-                            throw new Error("StaffSync Kendo Grid framework is not loaded. Check ~/js/staffsync-kendo-grid.js.");
-                        }
-
-                        window.StaffSyncKendoGrid.initialize(element, {
-                            payload: {
-                                data: rows,
-                                columns: metadata.map(function (column) { return column.field; }),
-                                columnMetadata: metadata
-                            },
-                            gridOptions: {
-                                dataSource: {
-                                    pageSize: 20
-                                },
-                                pageable: {
-                                    refresh: true,
-                                    pageSizes: [10, 20, 50, 100],
-                                    buttonCount: 5
-                                },
-                                sortable: true,
-                                filterable: true,
-                                resizable: true,
-                                reorderable: true,
-                                scrollable: true,
-                                groupable: false,
-                                height: 390,
-                                noRecords: { template: emptyText }
-                            }
-                        });
-                    }
-
-                    var assignedColumns = [
-                        { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
-                        { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:210, dataType:"string", alignment:"left", order:1 },
-                        { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:155, dataType:"string", alignment:"left", order:3 },
-                        { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:145, dataType:"string", alignment:"left", order:4 },
-                        { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:145, dataType:"string", alignment:"left", order:5 },
-                        { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:120, dataType:"string", alignment:"left", order:6 },
-                    ];
-
-                    var historyColumns = [
-                        { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
-                        { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:200, dataType:"string", alignment:"left", order:1 },
-                        { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:150, dataType:"string", alignment:"left", order:3 },
-                        { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:140, dataType:"string", alignment:"left", order:4 },
-                        { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:140, dataType:"string", alignment:"left", order:5 },
-                        { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:115, dataType:"string", alignment:"left", order:6 },
-                        { field:"ReturnCondition", sourceName:"ReturnCondition", title:"Return Condition", width:145, dataType:"string", alignment:"left", order:10 },
-                        { field:"ReturnedTo", sourceName:"ReturnedTo", title:"Returned To", width:120, dataType:"number", alignment:"center", order:11 },
-                        { field:"ReturnRemarks", sourceName:"ReturnRemarks", title:"Return Remarks", width:210, dataType:"string", alignment:"left", order:12 },
-                        { field:"CurrentAssetStatusName", sourceName:"CurrentAssetStatusName", title:"Current Status", width:145, dataType:"string", alignment:"left", order:13 }
-                    ];
-
-
-
-                    // Chart-only helper: all chart data is derived from the existing assigned-assets response.
-                    function buildAssetAnalytics(rows) {
-                        rows = Array.isArray(rows) ? rows : [];
-
-                        function dateValue(value) {
-                            if (value === null || value === undefined || value === "") return null;
-
-                            if (value instanceof Date) {
-                                return isNaN(value.getTime()) ? null : value;
-                            }
-
-                            var parsed = (window.kendo && kendo.parseDate)
-                                ? kendo.parseDate(value, [
-                                    "yyyy-MM-ddTHH:mm:ss.fffK",
-                                    "yyyy-MM-ddTHH:mm:ssK",
-                                    "yyyy-MM-dd",
-                                    "dd-MMM-yyyy",
-                                    "MM/dd/yyyy",
-                                    "dd/MM/yyyy"
-                                ])
-                                : null;
-
-                            if (!parsed) {
-                                var text = String(value).trim();
-                                var aspNetDate = /\/Date\((-?\d+)\)\//.exec(text);
-                                if (aspNetDate) {
-                                    parsed = new Date(Number(aspNetDate[1]));
-                                } else {
-                                    var nativeDate = new Date(text);
-                                    parsed = isNaN(nativeDate.getTime()) ? null : nativeDate;
+                                    // Access/DataTable JSON serializers may preserve different column casing.
+                                    var target = String(pascalName || camelName).toLowerCase();
+                                    var key = Object.keys(item).find(function (name) {
+                                        return name.toLowerCase() === target;
+                                    });
+                                    return key ? item[key] : null;
                                 }
-                            }
 
-                            return parsed && !isNaN(parsed.getTime()) ? parsed : null;
-                        }
-
-                        function chartHost(id, emptyId, hasData) {
-                            var host = document.getElementById(id);
-                            var empty = document.getElementById(emptyId);
-                            if (host) {
-                                if (window.jQuery) {
-                                    var oldChart = window.jQuery(host).data("kendoChart");
-                                    if (oldChart) oldChart.destroy();
+                                function toNumber(value) {
+                                    if (value === null || value === undefined || value === "") return 0;
+                                    var number = Number(value);
+                                    return Number.isFinite(number) ? number : 0;
                                 }
-                                host.innerHTML = "";
-                                host.style.display = hasData ? "block" : "none";
-                            }
-                            if (empty) empty.hidden = hasData;
-                            return host;
-                        }
 
-                        function groupCount(items, keySelector) {
-                            var map = new Map();
-                            items.forEach(function (item) {
-                                var key = keySelector(item);
-                                if (!key) key = "Unspecified";
-                                map.set(key, (map.get(key) || 0) + 1);
-                            });
-                            return Array.from(map.entries()).map(function (entry) {
-                                return { name: entry[0], count: entry[1] };
-                            });
-                        }
+                                function normalizeAsset(item) {
+                                    return {
+                                        EmpID: getValue(item, "empId", "EmpID"),
+                                        EmpAssetAllocationID: getValue(item, "empAssetAllocationId", "EmpAssetAllocationID"),
+                                        AssetID: getValue(item, "assetId", "AssetID"),
+                                        AssetCode: getValue(item, "assetCode", "AssetCode") || "",
+                                        AssetName: getValue(item, "assetName", "AssetName") || "",
+                                        AssetDescription: getValue(item, "assetDescription", "AssetDescription") || getValue(item, "description", "Description") || "",
+                                        AssetCategoryName: getValue(item, "assetCategoryName", "AssetCategoryName") || "",
+                                        SerialNumber: getValue(item, "serialNumber", "SerialNumber") || "",
+                                        ModelNumber: getValue(item, "modelNumber", "ModelNumber") || "",
+                                        AssetTag: getValue(item, "assetTag", "AssetTag") || "",
+                                        // Preserve IssueDate while accepting common allotment-date aliases.
+                                        IssueDate: getValue(item, "issueDate", "IssueDate") ||
+                                            getValue(item, "allottedDate", "AllottedDate") ||
+                                            getValue(item, "allocationDate", "AllocationDate") ||
+                                            getValue(item, "allocatedDate", "AllocatedDate") ||
+                                            getValue(item, "assetAllottedDate", "AssetAllottedDate") ||
+                                            getValue(item, "empAssetAllocationDate", "EmpAssetAllocationDate"),
+                                        IssueCondition: getValue(item, "issueCondition", "IssueCondition") || "",
+                                        IssuedBy: getValue(item, "issuedBy", "IssuedBy"),
+                                        IssueRemarks: getValue(item, "issueRemarks", "IssueRemarks") || "",
+                                        ReturnDate: getValue(item, "returnDate", "ReturnDate"),
+                                        ReturnCondition: getValue(item, "returnCondition", "ReturnCondition") || "",
+                                        ReturnedTo: getValue(item, "returnedTo", "ReturnedTo"),
+                                        ReturnRemarks: getValue(item, "returnRemarks", "ReturnRemarks") || "",
+                                        CurrentAssetStatusName: getValue(item, "currentAssetStatusName", "CurrentAssetStatusName") || ""
+                                    };
+                                }
 
-                        var categoryRows = groupCount(rows, function (row) {
-                            return String(row.AssetCategoryName || "").trim();
-                        }).sort(function (a, b) { return b.count - a.count; });
+                                function formatDate(value) {
+                                    if (!value) return "—";
+                                    var parsed = kendo.parseDate(value);
+                                    if (parsed) return kendo.toString(parsed, "dd-MMM-yyyy");
+                                    var nativeDate = new Date(value);
+                                    return isNaN(nativeDate.getTime()) ? kendo.htmlEncode(String(value))
+                                        : kendo.toString(nativeDate, "dd-MMM-yyyy");
+                                }
 
-                        var assetRows = groupCount(rows, function (row) {
-                            return String(row.AssetName || "").trim();
-                        }).sort(function (a, b) { return b.count - a.count; });
+                                function setStatus(message, type) {
+                                    var status = document.getElementById("myAssetsStatus");
+                                    status.textContent = message || "";
+                                    status.className = "alert py-2 " +
+                                        (type === "error" ? "alert-danger" : type === "success" ? "alert-success" : "alert-info");
+                                    status.hidden = !message;
+                                }
 
-                        var categoryHost = chartHost("assetCategoryChart", "assetCategoryChartEmpty", categoryRows.length > 0);
-                        if (categoryHost && categoryRows.length) {
-                            $(categoryHost).kendoChart({
-                                legend: { position: "bottom" },
-                                series: [{
-                                    type: "donut",
-                                    data: categoryRows.map(function (x) { return { category: x.name, value: x.count }; }),
-                                    field: "value",
-                                    categoryField: "category",
-                                    holeSize: 58,
-                                    overlay: { gradient: "none" }
-                                }],
-                                tooltip: { visible: true, template: "#= category #: #= value # asset(s)" }
-                            });
-                        }
+                                function setSummary(summary, assigned, history) {
+                                    summary = summary || {};
+                                    document.getElementById("totalAssignedAssets").textContent =
+                                        getValue(summary, "totalAssignedAssets", "TotalAssignedAssets") ?? assigned.length;
+                                    document.getElementById("activeAssets").textContent =
+                                        getValue(summary, "activeAssets", "ActiveAssets") ?? assigned.length;
+                                    document.getElementById("underMaintenance").textContent =
+                                        getValue(summary, "underMaintenance", "UnderMaintenance") ?? 0;
+                                    document.getElementById("returnedAssets").textContent =
+                                        getValue(summary, "returnedAssets", "ReturnedAssets") ??
+                                        history.filter(function (row) { return !!row.ReturnDate; }).length;
+                                }
 
-                        var quantityHost = chartHost("assetQuantityChart", "assetQuantityChartEmpty", assetRows.length > 0);
-                        if (quantityHost && assetRows.length) {
-                            $(quantityHost).kendoChart({
-                                dataSource: { data: assetRows },
-                                legend: { visible: false },
-                                series: [{ type: "bar", field: "count", name: "Quantity", color: "#42a477" }],
-                                categoryAxis: {
-                                    field: "name",
-                                    majorGridLines: { visible: false },
-                                    labels: { template: "#= value.length > 26 ? value.substring(0, 26) + '…' : value #" }
-                                },
-                                valueAxis: { min: 0, majorUnit: 1, line: { visible: false }, majorGridLines: { color: "#e8eef5" } },
-                                tooltip: { visible: true, template: "#= category #: #= value #" }
-                            });
-                        }
+                                function initializeGrid(elementId, rows, metadata, emptyId, emptyText) {
+                                    var element = document.getElementById(elementId);
+                                    var empty = document.getElementById(emptyId);
+                                    if (!element || !empty) return;
 
-                        // Details are grouped by asset name and allotment date; each source row represents one allotted item.
-                        var detailMap = new Map();
-                        rows.forEach(function (row) {
-                            var name = String(row.AssetName || "").trim() || "Unspecified";
-                            var date = dateValue(row.IssueDate);
-                            var dateKey = date ? date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0") : "";
-                            var key = name + "|" + dateKey;
-                            if (!detailMap.has(key)) {
-                                detailMap.set(key, {
-                                    AssetName: name,
-                                    Quantity: 0,
-                                    AllottedDate: date
-                                });
-                            }
-                            detailMap.get(key).Quantity += 1;
-                        });
-                        var detailRows = Array.from(detailMap.values()).sort(function (a, b) {
-                            var at = a.AllottedDate ? a.AllottedDate.getTime() : 0;
-                            var bt = b.AllottedDate ? b.AllottedDate.getTime() : 0;
-                            return bt - at || a.AssetName.localeCompare(b.AssetName);
-                        });
-
-                        var detailHost = document.getElementById("assetAllotmentSummaryGrid");
-                        var detailEmpty = document.getElementById("assetAllotmentSummaryEmpty");
-                        if (detailHost) {
-                            var oldGrid = $(detailHost).data("kendoGrid");
-                            if (oldGrid) oldGrid.destroy();
-                            detailHost.innerHTML = "";
-                            detailHost.style.display = detailRows.length ? "block" : "none";
-                        }
-                        if (detailEmpty) detailEmpty.hidden = detailRows.length > 0;
-                        if (detailHost && detailRows.length) {
-                            $(detailHost).kendoGrid({
-                                dataSource: {
-                                    data: detailRows,
-                                    pageSize: 10,
-                                    schema: {
-                                        model: {
-                                            fields: {
-                                                AssetName: { type: "string" },
-                                                Quantity: { type: "number" },
-                                                AllottedDate: { type: "date" }
-                                            }
+                                    if (window.jQuery) {
+                                        var existing = window.jQuery(element).data("kendoGrid");
+                                        if (existing) {
+                                            existing.destroy();
+                                            window.jQuery(element).empty();
                                         }
                                     }
-                                },
-                                columns: [
-                                    { field: "AssetName", title: "Asset Name", minResizableWidth: 220 },
-                                    { field: "Quantity", title: "Quantity", width: 120, attributes: { style: "text-align:center" }, headerAttributes: { style: "text-align:center" } },
-                                    { field: "AllottedDate", title: "Allotted Date", width: 160, format: "{0:dd-MMM-yyyy}", template: "#= AllottedDate ? kendo.toString(AllottedDate, 'dd-MMM-yyyy') : '—' #" }
-                                ],
-                                pageable: { refresh: true, pageSizes: [10, 20, 50], buttonCount: 5 },
-                                sortable: true,
-                                filterable: true,
-                                resizable: true,
-                                noRecords: { template: "No allotment details are available." }
-                            });
-                        }
 
-                        var categoryCount = document.getElementById("insightCategoryCount");
-                        var assetTypeCount = document.getElementById("insightAssetTypeCount");
-                        var latestAllotment = document.getElementById("insightLatestAllotment");
-                        if (categoryCount) categoryCount.textContent = String(categoryRows.length);
-                        if (assetTypeCount) assetTypeCount.textContent = String(assetRows.length);
-                        var dates = rows.map(function (row) { return dateValue(row.IssueDate); }).filter(Boolean).sort(function (a, b) { return b - a; });
-                        if (latestAllotment) latestAllotment.textContent = dates.length ? kendo.toString(dates[0], "dd-MMM-yyyy") : "—";
-                    }
+                                    var hasData = Array.isArray(rows) && rows.length > 0;
+                                    element.style.display = hasData ? "block" : "none";
+                                    empty.hidden = hasData;
+                                    empty.textContent = emptyText;
+                                    if (!hasData) return;
 
-                    function initializePendingAssetRequestsGrid() {
-                        var gridElement = document.getElementById("pendingAssetRequestsGrid");
-                        var emptyElement = document.getElementById("pendingAssetRequestsEmpty");
-                        var countElement = document.getElementById("pendingAssetRequestsCount");
-                        var kpiElement = document.getElementById("pendingAssetApprovalCount");
-                        if (!gridElement || !emptyElement) return;
+                                    if (!window.StaffSyncKendoGrid ||
+                                        typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                                        throw new Error("StaffSync Kendo Grid framework is not loaded. Check ~/js/staffsync-kendo-grid.js.");
+                                    }
 
-                        var hasData = Array.isArray(pendingAssetRequestsData) &&
-                            pendingAssetRequestsData.length > 0;
+                                    window.StaffSyncKendoGrid.initialize(element, {
+                                        payload: {
+                                            data: rows,
+                                            columns: metadata.map(function (column) { return column.field; }),
+                                            columnMetadata: metadata
+                                        },
+                                        gridOptions: {
+                                            dataSource: {
+                                                pageSize: 20
+                                            },
+                                            pageable: {
+                                                refresh: true,
+                                                pageSizes: [10, 20, 50, 100],
+                                                buttonCount: 5
+                                            },
+                                            sortable: true,
+                                            filterable: true,
+                                            resizable: true,
+                                            reorderable: true,
+                                            scrollable: true,
+                                            groupable: false,
+                                            height: 390,
+                                            noRecords: { template: emptyText }
+                                        }
+                                    });
+                                }
 
-                        if (countElement) countElement.textContent = String(pendingAssetRequestsData.length);
-                        if (kpiElement) kpiElement.textContent = String(pendingAssetRequestsData.length);
+                                var assignedColumns = [
+                                    { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
+                                    { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:210, dataType:"string", alignment:"left", order:1 },
+                                    { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:155, dataType:"string", alignment:"left", order:3 },
+                                    { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:145, dataType:"string", alignment:"left", order:4 },
+                                    { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:145, dataType:"string", alignment:"left", order:5 },
+                                    { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:120, dataType:"string", alignment:"left", order:6 },
+                                ];
 
-                        if (window.jQuery) {
-                            var existing = window.jQuery(gridElement).data("kendoGrid");
-                            if (existing) {
-                                existing.destroy();
-                                window.jQuery(gridElement).empty();
-                            }
-                        }
+                                var historyColumns = [
+                                    { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
+                                    { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:200, dataType:"string", alignment:"left", order:1 },
+                                    { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:150, dataType:"string", alignment:"left", order:3 },
+                                    { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:140, dataType:"string", alignment:"left", order:4 },
+                                    { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:140, dataType:"string", alignment:"left", order:5 },
+                                    { field:"AssetTag", sourceName:"AssetTag", title:"Asset Tag", width:115, dataType:"string", alignment:"left", order:6 },
+                                    { field:"ReturnCondition", sourceName:"ReturnCondition", title:"Return Condition", width:145, dataType:"string", alignment:"left", order:10 },
+                                    { field:"ReturnedTo", sourceName:"ReturnedTo", title:"Returned To", width:120, dataType:"number", alignment:"center", order:11 },
+                                    { field:"ReturnRemarks", sourceName:"ReturnRemarks", title:"Return Remarks", width:210, dataType:"string", alignment:"left", order:12 },
+                                    { field:"CurrentAssetStatusName", sourceName:"CurrentAssetStatusName", title:"Current Status", width:145, dataType:"string", alignment:"left", order:13 }
+                                ];
 
-                        // Keep the Kendo grid visible even when there are currently no
-                        // pending requests. This preserves the same grid layout as MyAdvances
-                        // and lets Kendo display its configured no-records message.
-                        gridElement.style.display = "block";
-                        emptyElement.hidden = true;
 
-                        if (!window.StaffSyncKendoGrid ||
-                            typeof window.StaffSyncKendoGrid.initialize !== "function") {
-                            emptyElement.hidden = false;
-                            emptyElement.textContent = "The pending asset requests grid could not be initialized.";
-                            return;
-                        }
 
-                        window.StaffSyncKendoGrid.initialize(gridElement, {
-                            payload: {
-                                data: pendingAssetRequestsData,
-                                columns: [
-                                    "RequestDate",
-                                    "RequestReference",
-                                    "RequestedAssets",
-                                    "RequestedQuantity",
-                                    "RequestComments",
-                                    "CurrentApprovalStage"
-                                ],
-                                columnMetadata: [
-                                    { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                                    { field:"RequestReference", sourceName:"RequestReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
-                                    { field:"RequestedAssets", sourceName:"RequestedAssets", title:"Asset Items", width:110, dataType:"number", format:"n0", alignment:"center", order:2 },
-                                    { field:"RequestedQuantity", sourceName:"RequestedQuantity", title:"Requested Quantity", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                    { field:"RequestComments", sourceName:"RequestComments", title:"Request Remarks", width:260, dataType:"string", alignment:"left", order:4 },
-                                    { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:210, dataType:"string", alignment:"left", order:5 }
-                                ]
-                            },
-                            gridOptions: {
-                                dataSource: {
-                                    pageSize: 10,
-                                    sort: [{ field: "RequestDate", dir: "desc" }]
-                                },
-                                pageable: {
-                                    refresh: true,
-                                    pageSizes: [10, 20, 50],
-                                    buttonCount: 5
-                                },
-                                sortable: true,
-                                filterable: true,
-                                resizable: true,
-                                reorderable: true,
-                                scrollable: true,
-                                groupable: false,
-                                noRecords: { template: "No pending asset requests found." },
-                                height: 360
-                            }
-                        });
-                    }
+                                // Chart-only helper: all chart data is derived from the existing assigned-assets response.
+                                function buildAssetAnalytics(rows) {
+                                    rows = Array.isArray(rows) ? rows : [];
 
-                    async function loadPendingAssetRequests() {
-                        try {
-                            var response = await fetch(pendingRequestsUrl + (pendingRequestsUrl.indexOf("?") >= 0 ? "&" : "?") +
-                                "_refresh=" + Date.now(), {
-                                    method: "GET",
-                                    headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
-                                    credentials: "same-origin",
-                                    cache: "no-store"
+                                    function dateValue(value) {
+                                        if (value === null || value === undefined || value === "") return null;
+
+                                        if (value instanceof Date) {
+                                            return isNaN(value.getTime()) ? null : value;
+                                        }
+
+                                        var parsed = (window.kendo && kendo.parseDate)
+                                            ? kendo.parseDate(value, [
+                                                "yyyy-MM-ddTHH:mm:ss.fffK",
+                                                "yyyy-MM-ddTHH:mm:ssK",
+                                                "yyyy-MM-dd",
+                                                "dd-MMM-yyyy",
+                                                "MM/dd/yyyy",
+                                                "dd/MM/yyyy"
+                                            ])
+                                            : null;
+
+                                        if (!parsed) {
+                                            var text = String(value).trim();
+                                            var aspNetDate = /\/Date\((-?\d+)\)\//.exec(text);
+                                            if (aspNetDate) {
+                                                parsed = new Date(Number(aspNetDate[1]));
+                                            } else {
+                                                var nativeDate = new Date(text);
+                                                parsed = isNaN(nativeDate.getTime()) ? null : nativeDate;
+                                            }
+                                        }
+
+                                        return parsed && !isNaN(parsed.getTime()) ? parsed : null;
+                                    }
+
+                                    function chartHost(id, emptyId, hasData) {
+                                        var host = document.getElementById(id);
+                                        var empty = document.getElementById(emptyId);
+                                        if (host) {
+                                            if (window.jQuery) {
+                                                var oldChart = window.jQuery(host).data("kendoChart");
+                                                if (oldChart) oldChart.destroy();
+                                            }
+                                            host.innerHTML = "";
+                                            host.style.display = hasData ? "block" : "none";
+                                        }
+                                        if (empty) empty.hidden = hasData;
+                                        return host;
+                                    }
+
+                                    function groupCount(items, keySelector) {
+                                        var map = new Map();
+                                        items.forEach(function (item) {
+                                            var key = keySelector(item);
+                                            if (!key) key = "Unspecified";
+                                            map.set(key, (map.get(key) || 0) + 1);
+                                        });
+                                        return Array.from(map.entries()).map(function (entry) {
+                                            return { name: entry[0], count: entry[1] };
+                                        });
+                                    }
+
+                                    var categoryRows = groupCount(rows, function (row) {
+                                        return String(row.AssetCategoryName || "").trim();
+                                    }).sort(function (a, b) { return b.count - a.count; });
+
+                                    var assetRows = groupCount(rows, function (row) {
+                                        return String(row.AssetName || "").trim();
+                                    }).sort(function (a, b) { return b.count - a.count; });
+
+                                    var categoryHost = chartHost("assetCategoryChart", "assetCategoryChartEmpty", categoryRows.length > 0);
+                                    if (categoryHost && categoryRows.length) {
+                                        $(categoryHost).kendoChart({
+                                            legend: { position: "bottom" },
+                                            series: [{
+                                                type: "donut",
+                                                data: categoryRows.map(function (x) { return { category: x.name, value: x.count }; }),
+                                                field: "value",
+                                                categoryField: "category",
+                                                holeSize: 58,
+                                                overlay: { gradient: "none" }
+                                            }],
+                                            tooltip: { visible: true, template: "#= category #: #= value # asset(s)" }
+                                        });
+                                    }
+
+                                    var quantityHost = chartHost("assetQuantityChart", "assetQuantityChartEmpty", assetRows.length > 0);
+                                    if (quantityHost && assetRows.length) {
+                                        $(quantityHost).kendoChart({
+                                            dataSource: { data: assetRows },
+                                            legend: { visible: false },
+                                            series: [{ type: "bar", field: "count", name: "Quantity", color: "#42a477" }],
+                                            categoryAxis: {
+                                                field: "name",
+                                                majorGridLines: { visible: false },
+                                                labels: { template: "#= value.length > 26 ? value.substring(0, 26) + '…' : value #" }
+                                            },
+                                            valueAxis: { min: 0, majorUnit: 1, line: { visible: false }, majorGridLines: { color: "#e8eef5" } },
+                                            tooltip: { visible: true, template: "#= category #: #= value #" }
+                                        });
+                                    }
+
+                                    // Details are grouped by asset name and allotment date; each source row represents one allotted item.
+                                    var detailMap = new Map();
+                                    rows.forEach(function (row) {
+                                        var name = String(row.AssetName || "").trim() || "Unspecified";
+                                        var date = dateValue(row.IssueDate);
+                                        var dateKey = date ? date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0") : "";
+                                        var key = name + "|" + dateKey;
+                                        if (!detailMap.has(key)) {
+                                            detailMap.set(key, {
+                                                AssetName: name,
+                                                Quantity: 0,
+                                                AllottedDate: date
+                                            });
+                                        }
+                                        detailMap.get(key).Quantity += 1;
+                                    });
+                                    var detailRows = Array.from(detailMap.values()).sort(function (a, b) {
+                                        var at = a.AllottedDate ? a.AllottedDate.getTime() : 0;
+                                        var bt = b.AllottedDate ? b.AllottedDate.getTime() : 0;
+                                        return bt - at || a.AssetName.localeCompare(b.AssetName);
+                                    });
+
+                                    var detailHost = document.getElementById("assetAllotmentSummaryGrid");
+                                    var detailEmpty = document.getElementById("assetAllotmentSummaryEmpty");
+                                    if (detailHost) {
+                                        var oldGrid = $(detailHost).data("kendoGrid");
+                                        if (oldGrid) oldGrid.destroy();
+                                        detailHost.innerHTML = "";
+                                        detailHost.style.display = detailRows.length ? "block" : "none";
+                                    }
+                                    if (detailEmpty) detailEmpty.hidden = detailRows.length > 0;
+                                    if (detailHost && detailRows.length) {
+                                        $(detailHost).kendoGrid({
+                                            dataSource: {
+                                                data: detailRows,
+                                                pageSize: 10,
+                                                schema: {
+                                                    model: {
+                                                        fields: {
+                                                            AssetName: { type: "string" },
+                                                            Quantity: { type: "number" },
+                                                            AllottedDate: { type: "date" }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            columns: [
+                                                { field: "AssetName", title: "Asset Name", minResizableWidth: 220 },
+                                                { field: "Quantity", title: "Quantity", width: 120, attributes: { style: "text-align:center" }, headerAttributes: { style: "text-align:center" } },
+                                                { field: "AllottedDate", title: "Allotted Date", width: 160, format: "{0:dd-MMM-yyyy}", template: "#= AllottedDate ? kendo.toString(AllottedDate, 'dd-MMM-yyyy') : '—' #" }
+                                            ],
+                                            pageable: { refresh: true, pageSizes: [10, 20, 50], buttonCount: 5 },
+                                            sortable: true,
+                                            filterable: true,
+                                            resizable: true,
+                                            noRecords: { template: "No allotment details are available." }
+                                        });
+                                    }
+
+                                    var categoryCount = document.getElementById("insightCategoryCount");
+                                    var assetTypeCount = document.getElementById("insightAssetTypeCount");
+                                    var latestAllotment = document.getElementById("insightLatestAllotment");
+                                    if (categoryCount) categoryCount.textContent = String(categoryRows.length);
+                                    if (assetTypeCount) assetTypeCount.textContent = String(assetRows.length);
+                                    var dates = rows.map(function (row) { return dateValue(row.IssueDate); }).filter(Boolean).sort(function (a, b) { return b - a; });
+                                    if (latestAllotment) latestAllotment.textContent = dates.length ? kendo.toString(dates[0], "dd-MMM-yyyy") : "—";
+                                }
+
+                                function initializePendingAssetRequestsGrid() {
+                                    var gridElement = document.getElementById("pendingAssetRequestsGrid");
+                                    var emptyElement = document.getElementById("pendingAssetRequestsEmpty");
+                                    var countElement = document.getElementById("pendingAssetRequestsCount");
+                                    var kpiElement = document.getElementById("pendingAssetApprovalCount");
+                                    if (!gridElement || !emptyElement) return;
+
+                                    var hasData = Array.isArray(pendingAssetRequestsData) &&
+                                        pendingAssetRequestsData.length > 0;
+
+                                    if (countElement) countElement.textContent = String(pendingAssetRequestsData.length);
+                                    if (kpiElement) kpiElement.textContent = String(pendingAssetRequestsData.length);
+
+                                    if (window.jQuery) {
+                                        var existing = window.jQuery(gridElement).data("kendoGrid");
+                                        if (existing) {
+                                            existing.destroy();
+                                            window.jQuery(gridElement).empty();
+                                        }
+                                    }
+
+                                    // Keep the Kendo grid visible even when there are currently no
+                                    // pending requests. This preserves the same grid layout as MyAdvances
+                                    // and lets Kendo display its configured no-records message.
+                                    gridElement.style.display = "block";
+                                    emptyElement.hidden = true;
+
+                                    if (!window.StaffSyncKendoGrid ||
+                                        typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                                        emptyElement.hidden = false;
+                                        emptyElement.textContent = "The pending asset requests grid could not be initialized.";
+                                        return;
+                                    }
+
+                                    window.StaffSyncKendoGrid.initialize(gridElement, {
+                                        payload: {
+                                            data: pendingAssetRequestsData,
+                                            columns: [
+                                                "RequestDate",
+                                                "RequestReference",
+                                                "RequestedAssets",
+                                                "RequestedQuantity",
+                                                "RequestComments",
+                                                "CurrentApprovalStage"
+                                            ],
+                                            columnMetadata: [
+                                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                                                { field:"RequestReference", sourceName:"RequestReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
+                                                { field:"RequestedAssets", sourceName:"RequestedAssets", title:"Asset Items", width:110, dataType:"number", format:"n0", alignment:"center", order:2 },
+                                                { field:"RequestedQuantity", sourceName:"RequestedQuantity", title:"Requested Quantity", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                                { field:"RequestComments", sourceName:"RequestComments", title:"Request Remarks", width:260, dataType:"string", alignment:"left", order:4 },
+                                                { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:210, dataType:"string", alignment:"left", order:5 }
+                                            ]
+                                        },
+                                        gridOptions: {
+                                            dataSource: {
+                                                pageSize: 10,
+                                                sort: [{ field: "RequestDate", dir: "desc" }]
+                                            },
+                                            pageable: {
+                                                refresh: true,
+                                                pageSizes: [10, 20, 50],
+                                                buttonCount: 5
+                                            },
+                                            sortable: true,
+                                            filterable: true,
+                                            resizable: true,
+                                            reorderable: true,
+                                            scrollable: true,
+                                            groupable: false,
+                                            noRecords: { template: "No pending asset requests found." },
+                                            height: 360
+                                        }
+                                    });
+                                }
+
+                                async function loadPendingAssetRequests() {
+                                    try {
+                                        var response = await fetch(pendingRequestsUrl + (pendingRequestsUrl.indexOf("?") >= 0 ? "&" : "?") +
+                                            "_refresh=" + Date.now(), {
+                                                method: "GET",
+                                                headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
+                                                credentials: "same-origin",
+                                                cache: "no-store"
+                                            });
+
+                                        var responseText = await response.text();
+                                        var result;
+                                        try { result = responseText ? JSON.parse(responseText) : {}; }
+                                        catch (_) { throw new Error("The pending asset service returned an invalid response."); }
+
+                                        if (!response.ok || !result || result.success !== true)
+                                            throw new Error((result && result.message) ||
+                                                "Unable to retrieve pending asset requests (HTTP " + response.status + ").");
+
+                                        var rows = getValue(result, "pendingRequests", "PendingRequests");
+                                        pendingAssetRequestsData = Array.isArray(rows) ? rows.map(function (item) {
+                                            return {
+                                                RequestDate: getValue(item, "requestDate", "RequestDate"),
+                                                RequestReference: getValue(item, "requestReference", "RequestReference") || "",
+                                                RequestedAssets: toNumber(getValue(item, "requestedAssets", "RequestedAssets") ??
+                                                    getValue(item, "assetItems", "AssetItems")),
+                                                RequestedQuantity: toNumber(getValue(item, "requestedQuantity", "RequestedQuantity") ??
+                                                    getValue(item, "assetRequestQty", "AssetRequestQty")),
+                                                RequestComments: getValue(item, "requestComments", "RequestComments") || "",
+                                                CurrentApprovalStage: getValue(item, "currentApprovalStage", "CurrentApprovalStage") || "Awaiting approval"
+                                            };
+                                        }) : [];
+
+                                        initializePendingAssetRequestsGrid();
+                                    }
+                                    catch (error) {
+                                        console.error("Pending asset requests loading failed:", error);
+                                        pendingAssetRequestsData = [];
+                                        initializePendingAssetRequestsGrid();
+                                        var emptyElement = document.getElementById("pendingAssetRequestsEmpty");
+                                        if (emptyElement) {
+                                            emptyElement.hidden = false;
+                                            emptyElement.textContent = "Unable to load pending asset requests. " +
+                                                (error && error.message ? error.message : "Please try again later.");
+                                        }
+                                    }
+                                }
+
+                                async function loadMyAssets() {
+                                    var refreshButton = document.getElementById("refreshMyAssets");
+                                    refreshButton.disabled = true;
+                                    setStatus("Loading your asset information...", "info");
+
+                                    try {
+                                        var separator = dashboardUrl.indexOf("?") >= 0 ? "&" : "?";
+                                        var response = await fetch(dashboardUrl + separator + "_refresh=" + Date.now(), {
+                                            method: "GET",
+                                            headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
+                                            credentials: "same-origin",
+                                            cache: "no-store"
+                                        });
+
+                                        var responseText = await response.text();
+                                        var result;
+                                        try { result = responseText ? JSON.parse(responseText) : {}; }
+                                        catch (_) {
+                                            throw new Error("The asset service returned an invalid response. HTTP " + response.status + ".");
+                                        }
+
+                                        if (!response.ok || !result || result.success !== true) {
+                                            throw new Error((result && result.message) ||
+                                                "Asset service returned HTTP " + response.status + ".");
+                                        }
+
+                                        var assignedRows = getValue(result, "assignedAssets", "AssignedAssets");
+                                        var historyRows = getValue(result, "assignmentHistory", "AssignmentHistory");
+                                        var summary = getValue(result, "summary", "Summary") || {};
+
+                                        assignedAssetsData = Array.isArray(assignedRows) ? assignedRows.map(normalizeAsset) : [];
+                                        assignmentHistoryData = Array.isArray(historyRows) ? historyRows.map(normalizeAsset) : [];
+
+                                        setSummary(summary, assignedAssetsData, assignmentHistoryData);
+                                        buildAssetAnalytics(assignedAssetsData);
+                                        initializeGrid("assignedAssetsGrid", assignedAssetsData, assignedColumns,
+                                            "assignedAssetsEmpty", "No assets are currently assigned to you.");
+                                        initializeGrid("assetAssignmentHistoryGrid", assignmentHistoryData, historyColumns,
+                                            "assetHistoryEmpty", "No asset assignment history is available.");
+
+                                        await loadPendingAssetRequests();
+                                        setStatus("Asset information loaded successfully.", "success");
+                                    }
+                                    catch (error) {
+                                        console.error("My Assets loading failed:", error);
+                                        setStatus(error && error.message ? error.message : "Unable to load employee asset information.", "error");
+                                        document.getElementById("totalAssignedAssets").textContent = "—";
+                                        document.getElementById("activeAssets").textContent = "—";
+                                        document.getElementById("underMaintenance").textContent = "—";
+                                        document.getElementById("returnedAssets").textContent = "—";
+                                    }
+                                    finally {
+                                        refreshButton.disabled = false;
+                                    }
+                                }
+
+
+                                // Asset Request workflow - added without changing the existing dashboard loaders.
+                                var assetRequestRows = [];
+                                var assetRequestUrl = '@Url.Action("AvailableAssets", "MyAssets", new { client = ViewBag.ClientSlug })';
+                                var saveAssetRequestUrl = '@Url.Action("CreateAssetRequest", "MyAssets", new { client = ViewBag.ClientSlug })';
+
+                                function showAssetRequestMessage(message, type) {
+                                    var box = document.getElementById("assetRequestMessage");
+                                    box.className = "alert alert-" + (type || "info") + " mt-3 mb-0";
+                                    box.textContent = message;
+                                    box.hidden = false;
+                                }
+                                function assetValue(row, names) {
+                                    for (var i=0;i<names.length;i++) {
+                                        var key = Object.keys(row || {}).find(function(k){return k.toLowerCase()===names[i].toLowerCase();});
+                                        if (key && row[key] !== null && row[key] !== undefined) return row[key];
+                                    }
+                                    return "";
+                                }
+                                // Encode API values before inserting them into table HTML.
+                                // This helper is intentionally local to the Asset Request workflow.
+                                function escapeHtml(value) {
+                                    return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) {
+                                        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character];
+                                    });
+                                }
+
+                                function showAssetRequestModal() {
+                                    var modal = document.getElementById("assetRequestModal");
+                                    if (!modal) return;
+                                    modal.classList.add("show");
+                                    modal.setAttribute("aria-hidden", "false");
+                                    document.body.classList.add("asset-request-modal-open");
+                                }
+
+                                function hideAssetRequestModal() {
+                                    var modal = document.getElementById("assetRequestModal");
+                                    if (!modal) return;
+                                    modal.classList.remove("show");
+                                    modal.setAttribute("aria-hidden", "true");
+                                    document.body.classList.remove("asset-request-modal-open");
+                                }
+                                function renderAssetRequestRows() {
+                                    var body = document.getElementById("assetRequestGridBody");
+                                    var search = (document.getElementById("assetRequestSearch").value || "").trim().toLowerCase();
+                                    var rows = assetRequestRows.filter(function(x) {
+                                        var hay = [x.assetCode,x.assetName,x.categoryName].join(" ").toLowerCase();
+                                        return !search || hay.indexOf(search)>=0;
+                                    }).sort(function(a,b) {
+                                        var as = a.selected && a.requestQuantity>0 ? 1:0;
+                                        var bs = b.selected && b.requestQuantity>0 ? 1:0;
+                                        return bs-as || a.assetName.localeCompare(b.assetName);
+                                    });
+                                    if (!rows.length) {
+                                        body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No available assets found.</td></tr>';
+                                        return;
+                                    }
+                                    body.innerHTML = rows.map(function(x) {
+                                        var checked = x.selected ? " checked" : "";
+                                        return '<tr class="'+(x.selected?'asset-request-selected':'')+'" data-asset-row="'+x.assetId+'">'+
+                                            '<td class="text-center"><input type="checkbox" class="asset-request-select" data-id="'+x.assetId+'"'+checked+' /></td>'+
+                                            '<td>'+escapeHtml(x.assetCode)+'</td><td>'+escapeHtml(x.assetName)+'</td><td>'+escapeHtml(x.categoryName)+'</td>'+
+                                            '<td><input class="form-control form-control-sm asset-request-qty" type="number" min="0" step="0.01" inputmode="decimal" data-id="'+x.assetId+'" value="'+Number(x.requestQuantity||0).toFixed(2)+'" /></td></tr>';
+                                    }).join("");
+                                    body.querySelectorAll(".asset-request-select").forEach(function(el) {
+                                        el.addEventListener("change",function(){
+                                            var x=assetRequestRows.find(function(r){return r.assetId===Number(el.dataset.id);});
+                                            if(x){x.selected=el.checked;if(!el.checked)x.requestQuantity=0;renderAssetRequestRows();}
+                                        });
+                                    });
+                                    body.querySelectorAll(".asset-request-qty").forEach(function(el) {
+                                        el.addEventListener("input",function(){
+                                            var x=assetRequestRows.find(function(r){return r.assetId===Number(el.dataset.id);});
+                                            if(!x)return;
+                                            x.requestQuantity=el.value===""?0:Number(el.value);
+                                            x.selected=x.requestQuantity>0;
+                                            renderAssetRequestRowsPreserveFocus(x.assetId, el.value);
+                                        });
+                                        el.addEventListener("blur", renderAssetRequestRows);
+                                    });
+                                }
+                                function renderAssetRequestRowsPreserveFocus(id, value) {
+                                    // Keep the row ordering live while retaining the user's quantity edit.
+                                    var body=document.getElementById("assetRequestGridBody");
+                                    var active=document.activeElement;
+                                    if(active && active.classList.contains("asset-request-qty")) {
+                                        var currentId=Number(active.dataset.id);
+                                        if(currentId===id) return;
+                                    }
+                                    renderAssetRequestRows();
+                                }
+                                async function openAssetRequestPopup() {
+                                    document.getElementById("assetRequestDate").value=new Date().toISOString().slice(0,10);
+                                    document.getElementById("assetRequestComments").value="Asset Request";
+                                    document.getElementById("assetRequestSearch").value="";
+                                    document.getElementById("assetRequestMessage").hidden=true;
+                                    document.getElementById("assetRequestGridBody").innerHTML='<tr><td colspan="5" class="text-center py-4">Loading available assets...</td></tr>';
+                                    showAssetRequestModal();
+                                    try {
+                                        var response=await fetch(assetRequestUrl,{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});
+                                        var text=await response.text(), data;
+                                        try{data=text?JSON.parse(text):{};}catch(e){throw new Error("Asset service returned an invalid response.");}
+                                        if(!response.ok||data.success!==true)throw new Error(data.message||"Unable to load available assets.");
+                                        assetRequestRows=(data.assets||[]).map(function(a){
+                                            return {assetId:Number(assetValue(a,["assetId","AssetID"])),assetCode:String(assetValue(a,["assetCode","AssetCode"])),
+                                            assetName:String(assetValue(a,["assetName","AssetName"])),categoryName:String(assetValue(a,["categoryName","AssetCategoryName"])),
+                                            availableQuantity:Number(assetValue(a,["availableQuantity","OutstandingQuantity"])||0),requestQuantity:0,selected:false};
+                                        });
+                                        renderAssetRequestRows();
+                                        if(!assetRequestRows.length)showAssetRequestMessage("No active assets are currently available for request.","info");
+                                    } catch(e) {
+                                        document.getElementById("assetRequestGridBody").innerHTML='<tr><td colspan="5" class="text-center text-danger py-4">'+escapeHtml(e.message)+'</td></tr>';
+                                    }
+                                }
+                                async function saveAssetRequest() {
+                                    var selected=assetRequestRows.filter(function(x){return x.selected;});
+                                    if(!selected.length){showAssetRequestMessage("Please select at least one asset and enter a request quantity greater than zero.","warning");return;}
+                                    for(var i=0;i<selected.length;i++){
+                                        var x=selected[i];
+                                        if(!(x.requestQuantity>0)){showAssetRequestMessage("Request Quantity must be greater than 0 for every selected asset.","warning");return;}
+                                        if(x.requestQuantity>x.availableQuantity){showAssetRequestMessage("Request Quantity cannot be greater than the Available Quantity for asset: "+x.assetName,"warning");return;}
+                                    }
+                                    var requestDate=document.getElementById("assetRequestDate").value;
+                                    if(!requestDate){showAssetRequestMessage("Please select the Request Date.","warning");return;}
+                                    var button=document.getElementById("assetRequestSave");
+                                    button.disabled=true;button.textContent="Saving...";
+                                    try{
+                                        var response=await fetch(saveAssetRequestUrl,{method:"POST",credentials:"same-origin",
+                                            headers:{"Content-Type":"application/json","Accept":"application/json","RequestVerificationToken":document.querySelector('input[name="__RequestVerificationToken"]')?.value||""},
+                                            body:JSON.stringify({requestDate:requestDate,comments:document.getElementById("assetRequestComments").value||"Asset Request",
+                                            items:selected.map(function(x){return {assetId:x.assetId,requestQuantity:x.requestQuantity};})})});
+                                        var text=await response.text(),data;
+                                        try{data=text?JSON.parse(text):{};}catch(e){throw new Error("The server returned an invalid response (HTTP "+response.status+").");}
+                                        if(!response.ok||data.success!==true)throw new Error(data.message||"Unable to save the asset request.");
+                                        showAssetRequestMessage(data.message||"Asset request saved successfully. Request Code: "+(data.requestCode||""),"success");
+                                        await loadMyAssets();
+                                        setTimeout(hideAssetRequestModal, 900);
+                                    }catch(e){showAssetRequestMessage(e.message,"danger");}
+                                    finally{button.disabled=false;button.textContent="Save";}
+                                }
+                                document.querySelectorAll('#assetRequestModal [data-dismiss="modal"]').forEach(function (button) {
+                                    button.addEventListener("click", hideAssetRequestModal);
+                                });
+                                document.getElementById("assetRequestModal").addEventListener("click", function (event) {
+                                    if (event.target === this) hideAssetRequestModal();
+                                });
+                                document.addEventListener("keydown", function (event) {
+                                    if (event.key === "Escape") hideAssetRequestModal();
                                 });
 
-                            var responseText = await response.text();
-                            var result;
-                            try { result = responseText ? JSON.parse(responseText) : {}; }
-                            catch (_) { throw new Error("The pending asset service returned an invalid response."); }
+                                document.getElementById("assetRequestSearch").addEventListener("input",renderAssetRequestRows);
+                                document.getElementById("assetRequestSave").addEventListener("click",saveAssetRequest);
+                                document.getElementById("assetRequestGenerate").addEventListener("click",function(){
+                                    document.getElementById("assetRequestDate").value=new Date().toISOString().slice(0,10);
+                                    document.getElementById("assetRequestComments").value="Asset Request";
+                                    showAssetRequestMessage("Request details generated. Select assets and enter quantities before saving.","info");
+                                });
+                                document.getElementById("assetRequestCancel").addEventListener("click",function(){
+                                    assetRequestRows.forEach(function(x){x.selected=false;x.requestQuantity=0;});
+                                    renderAssetRequestRows();document.getElementById("assetRequestMessage").hidden=true;
+                                });
 
-                            if (!response.ok || !result || result.success !== true)
-                                throw new Error((result && result.message) ||
-                                    "Unable to retrieve pending asset requests (HTTP " + response.status + ").");
+                                // Action menu UI only. The three workflows will be connected separately.
+                                var actionDropdown = document.getElementById("assetsActionDropdown");
+                                var actionToggle = document.getElementById("assetsActionToggle");
+                                var actionMenu = document.getElementById("assetsActionMenu");
 
-                            var rows = getValue(result, "pendingRequests", "PendingRequests");
-                            pendingAssetRequestsData = Array.isArray(rows) ? rows.map(function (item) {
-                                return {
-                                    RequestDate: getValue(item, "requestDate", "RequestDate"),
-                                    RequestReference: getValue(item, "requestReference", "RequestReference") || "",
-                                    RequestedAssets: toNumber(getValue(item, "requestedAssets", "RequestedAssets") ??
-                                        getValue(item, "assetItems", "AssetItems")),
-                                    RequestedQuantity: toNumber(getValue(item, "requestedQuantity", "RequestedQuantity") ??
-                                        getValue(item, "assetRequestQty", "AssetRequestQty")),
-                                    RequestComments: getValue(item, "requestComments", "RequestComments") || "",
-                                    CurrentApprovalStage: getValue(item, "currentApprovalStage", "CurrentApprovalStage") || "Awaiting approval"
-                                };
-                            }) : [];
+                                function closeAssetsActionMenu() {
+                                    if (!actionMenu || !actionToggle) return;
+                                    actionMenu.hidden = true;
+                                    actionToggle.setAttribute("aria-expanded", "false");
+                                }
 
-                            initializePendingAssetRequestsGrid();
-                        }
-                        catch (error) {
-                            console.error("Pending asset requests loading failed:", error);
-                            pendingAssetRequestsData = [];
-                            initializePendingAssetRequestsGrid();
-                            var emptyElement = document.getElementById("pendingAssetRequestsEmpty");
-                            if (emptyElement) {
-                                emptyElement.hidden = false;
-                                emptyElement.textContent = "Unable to load pending asset requests. " +
-                                    (error && error.message ? error.message : "Please try again later.");
-                            }
-                        }
-                    }
+                                actionToggle.addEventListener("click", function (event) {
+                                    event.stopPropagation();
+                                    var willOpen = actionMenu.hidden;
+                                    actionMenu.hidden = !willOpen;
+                                    actionToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+                                });
 
-                    async function loadMyAssets() {
-                        var refreshButton = document.getElementById("refreshMyAssets");
-                        refreshButton.disabled = true;
-                        setStatus("Loading your asset information...", "info");
+                                actionMenu.addEventListener("click", function (event) {
+                                    var actionItem = event.target.closest("[data-asset-action]");
+                                    if (!actionItem) return;
 
-                        try {
-                            var separator = dashboardUrl.indexOf("?") >= 0 ? "&" : "?";
-                            var response = await fetch(dashboardUrl + separator + "_refresh=" + Date.now(), {
-                                method: "GET",
-                                headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
-                                credentials: "same-origin",
-                                cache: "no-store"
-                            });
+                                    closeAssetsActionMenu();
+                                    if (actionItem.getAttribute("data-asset-action") === "request") {
+                                        openAssetRequestPopup();
+                                    }
+                                });
 
-                            var responseText = await response.text();
-                            var result;
-                            try { result = responseText ? JSON.parse(responseText) : {}; }
-                            catch (_) {
-                                throw new Error("The asset service returned an invalid response. HTTP " + response.status + ".");
-                            }
+                                document.addEventListener("click", function (event) {
+                                    if (actionDropdown && !actionDropdown.contains(event.target)) {
+                                        closeAssetsActionMenu();
+                                    }
+                                });
 
-                            if (!response.ok || !result || result.success !== true) {
-                                throw new Error((result && result.message) ||
-                                    "Asset service returned HTTP " + response.status + ".");
-                            }
+                                document.addEventListener("keydown", function (event) {
+                                    if (event.key === "Escape") closeAssetsActionMenu();
+                                });
 
-                            var assignedRows = getValue(result, "assignedAssets", "AssignedAssets");
-                            var historyRows = getValue(result, "assignmentHistory", "AssignmentHistory");
-                            var summary = getValue(result, "summary", "Summary") || {};
-
-                            assignedAssetsData = Array.isArray(assignedRows) ? assignedRows.map(normalizeAsset) : [];
-                            assignmentHistoryData = Array.isArray(historyRows) ? historyRows.map(normalizeAsset) : [];
-
-                            setSummary(summary, assignedAssetsData, assignmentHistoryData);
-                            buildAssetAnalytics(assignedAssetsData);
-                            initializeGrid("assignedAssetsGrid", assignedAssetsData, assignedColumns,
-                                "assignedAssetsEmpty", "No assets are currently assigned to you.");
-                            initializeGrid("assetAssignmentHistoryGrid", assignmentHistoryData, historyColumns,
-                                "assetHistoryEmpty", "No asset assignment history is available.");
-
-                            await loadPendingAssetRequests();
-                            setStatus("Asset information loaded successfully.", "success");
-                        }
-                        catch (error) {
-                            console.error("My Assets loading failed:", error);
-                            setStatus(error && error.message ? error.message : "Unable to load employee asset information.", "error");
-                            document.getElementById("totalAssignedAssets").textContent = "—";
-                            document.getElementById("activeAssets").textContent = "—";
-                            document.getElementById("underMaintenance").textContent = "—";
-                            document.getElementById("returnedAssets").textContent = "—";
-                        }
-                        finally {
-                            refreshButton.disabled = false;
-                        }
-                    }
-
-                    document.getElementById("refreshMyAssets").addEventListener("click", loadMyAssets);
-                    loadMyAssets();
-                })();
+                                document.getElementById("refreshMyAssets").addEventListener("click", loadMyAssets);
+                                loadMyAssets();
+                            })();
     </script>
 }
