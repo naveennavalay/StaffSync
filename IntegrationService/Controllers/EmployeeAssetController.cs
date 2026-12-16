@@ -155,20 +155,54 @@ namespace IntegrationService.Controllers
                 int clientId = new clsEmployeeMaster().GetEmployeeClientID(employeeId);
                 if (clientId <= 0) return NotFound();
 
-                var table = new clsAssetRegister().EmployeeSpecificApprovalPendingAssetList(employeeId);
+                // IMPORTANT:
+                // EmployeeSpecificApprovalPendingAssetList already returns the
+                // pending request DETAIL rows (AssetRequestDetailID, AssetID,
+                // AssetCode, AssetName, AssetCategoryName, AssetRequestQty, etc.).
+                // Do not reload them from getAssetInformationOfAnAssetRequest:
+                // that method returns allocation information and can be empty
+                // for requests that are still awaiting approval.
+                var pendingDetailRows = new clsAssetRegister()
+                    .EmployeeSpecificApprovalPendingAssetList(employeeId);
 
-                var pendingRequests = table
+                var requestGroups = pendingDetailRows
+                    .GroupBy(item => item.AssetRequestID)
+                    .ToList();
+
+                var pendingRequests = pendingDetailRows
                     .Select(item => new
                     {
                         requestId = item.AssetRequestID,
                         requestReference = item.AssetRequestCode,
                         requestDate = item.AssetRequestDate,
                         requestComments = item.AssetRequestComments,
-                        approvalStatus = item.RequestStatus
+                        approvalStatus = Convert.ToString(item.RequestStatus),
+                        assetCode = item.AssetCode,
+                        assetName = item.AssetName,
+                        assetCategory = item.AssetCategoryName,
+                        requestedAssets = requestGroups
+                            .First(group => group.Key == item.AssetRequestID).Count(),
+                        requestedQuantity = Convert.ToDecimal(item.AssetRequestQty),
+                        // The DAL row identifies the approver currently holding
+                        // this approval, where that information is available.
+                        approverCode = Convert.ToString(item.ApproverCode),
+                        approverName = Convert.ToString(item.ApproverName)
                     })
                     .ToList();
 
-                return Ok(new { success = true, employeeId, pendingRequests });
+                int distinctRequestCount = pendingDetailRows
+                    .Select(item => item.AssetRequestCode)
+                    .Where(code => !String.IsNullOrWhiteSpace(code))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Count();
+
+                return Ok(new
+                {
+                    success = true,
+                    employeeId,
+                    distinctRequestCount,
+                    pendingRequests
+                });
             }
             catch (Exception ex)
             {
@@ -180,7 +214,6 @@ namespace IntegrationService.Controllers
                 });
             }
         }
-
 
         public sealed class AssetRequestCreateModel
         {
