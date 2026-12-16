@@ -180,13 +180,22 @@ namespace IntegrationService.Controllers
                         assetCode = item.AssetCode,
                         assetName = item.AssetName,
                         assetCategory = item.AssetCategoryName,
-                        requestedAssets = requestGroups
-                            .First(group => group.Key == item.AssetRequestID).Count(),
                         requestedQuantity = Convert.ToDecimal(item.AssetRequestQty),
-                        // The DAL row identifies the approver currently holding
-                        // this approval, where that information is available.
-                        approverCode = Convert.ToString(item.ApproverCode),
-                        approverName = Convert.ToString(item.ApproverName)
+                        // ApproverCode/ApproverName identify the approver currently
+                        // holding this request. Place them in the matching approval
+                        // stage columns; the non-current stage remains blank.
+                        firstApproverCode = (Convert.ToString(item.RequestStatus) ?? String.Empty)
+                            .IndexOf("First", StringComparison.OrdinalIgnoreCase) >= 0
+                                ? Convert.ToString(item.ApproverCode) : String.Empty,
+                        firstApproverName = (Convert.ToString(item.RequestStatus) ?? String.Empty)
+                            .IndexOf("First", StringComparison.OrdinalIgnoreCase) >= 0
+                                ? Convert.ToString(item.ApproverName) : String.Empty,
+                        secondApproverCode = (Convert.ToString(item.RequestStatus) ?? String.Empty)
+                            .IndexOf("Second", StringComparison.OrdinalIgnoreCase) >= 0
+                                ? Convert.ToString(item.ApproverCode) : String.Empty,
+                        secondApproverName = (Convert.ToString(item.RequestStatus) ?? String.Empty)
+                            .IndexOf("Second", StringComparison.OrdinalIgnoreCase) >= 0
+                                ? Convert.ToString(item.ApproverName) : String.Empty
                     })
                     .ToList();
 
