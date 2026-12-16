@@ -45,6 +45,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AssetAllotmentSaveViewModel.cs" />
     <Compile Include="EmpResignGratuityInfo.cs" />
     <Compile Include="EmpResignLeaveEncashmentInfo.cs" />
     <Compile Include="GridColumnAttribute.cs" />
