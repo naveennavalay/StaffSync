@@ -21,6 +21,24 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/staffsync-progress.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <style>
+        /* Small notification dot for approvals awaiting the signed-in employee. */
+        .sidebar-link .my-approvals-pending-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            min-width: 8px;
+            margin-left: auto;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+            flex: 0 0 8px;
+        }
+
+            .sidebar-link .my-approvals-pending-dot[hidden] {
+                display: none !important;
+            }
+    </style>
 </head>
 <body class="app-body">
     <!-- Common page/API processing indicator. Starts visible for the initial page load. -->
@@ -103,10 +121,14 @@
                     <span>My Assets</span>
                 </a>
 
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyApprovals" ? "active" : "")"
-                   asp-controller="MyApprovals" asp-action="Index" asp-route-client="@clientSlug">
+                <a id="myApprovalsNavLink"
+                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyApprovals" ? "active" : "")"
+                   asp-controller="MyApprovals" asp-action="Index" asp-route-client="@clientSlug"
+                   data-count-url="@Url.Action("Count", "MyApprovals", new { client = clientSlug })">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
                     <span>My Approvals</span>
+                    <span id="myApprovalsPendingDot" class="my-approvals-pending-dot" hidden
+                          role="img" aria-label="Pending approvals" title="You have pending approvals"></span>
                 </a>
             </nav>
 
@@ -160,6 +182,72 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @* Shared helper is loaded globally so every page can use the same Kendo Grid metadata rules. *@
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            var approvalsLink = document.getElementById("myApprovalsNavLink");
+            var pendingDot = document.getElementById("myApprovalsPendingDot");
+
+            if (!approvalsLink || !pendingDot) return;
+
+            var countUrl = approvalsLink.getAttribute("data-count-url");
+            if (!countUrl) return;
+
+            var refreshInProgress = false;
+
+            async function refreshMyApprovalsIndicator() {
+                if (refreshInProgress || document.visibilityState === "hidden") return;
+
+                refreshInProgress = true;
+                try {
+                    var response = await fetch(
+                        countUrl + (countUrl.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now(),
+                        {
+                            method: "GET",
+                            credentials: "same-origin",
+                            cache: "no-store",
+                            headers: { "Accept": "application/json" }
+                        });
+
+                    if (!response.ok) throw new Error("Unable to retrieve pending approval count.");
+
+                    var result = await response.json();
+                    if (result && result.success === true) {
+                        var pendingCount = Number(result.count || 0);
+                        var hasPendingApprovals = Number.isFinite(pendingCount) && pendingCount > 0;
+
+                        pendingDot.hidden = !hasPendingApprovals;
+                        approvalsLink.setAttribute(
+                            "aria-label",
+                            hasPendingApprovals
+                                ? "My Approvals - pending approvals available"
+                                : "My Approvals");
+                        pendingDot.title = hasPendingApprovals
+                            ? pendingCount + " pending approval(s)"
+                            : "";
+                    }
+                } catch (error) {
+                    // Keep the current indicator state if the approval service is temporarily unavailable.
+                    console.warn("My Approvals indicator refresh failed.", error);
+                } finally {
+                    refreshInProgress = false;
+                }
+            }
+
+            refreshMyApprovalsIndicator();
+            window.setInterval(refreshMyApprovalsIndicator, 60000);
+
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible") {
+                    refreshMyApprovalsIndicator();
+                }
+            });
+
+            // Refresh after the user returns from processing an approval.
+            window.addEventListener("focus", refreshMyApprovalsIndicator);
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
