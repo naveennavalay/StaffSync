@@ -210,10 +210,11 @@ namespace IntegrationService.Controllers
                         return BadRequest("An invalid Asset Status was selected.");
 
                     string statusName = statusLookup[item.CurrentAssetStatusId];
-                    string inventoryStatus = "Asset" + statusName.Replace(" ", "").ToLowerInvariant();
                     string issueRemarks = String.IsNullOrWhiteSpace(item.IssueRemarks) ? "N/A" : item.IssueRemarks.Trim();
 
-                    // Retain the desktop workflow's existing DAL call and parameter mapping.
+                    // Match the existing desktop btnSaveDetails_Click workflow exactly:
+                    // update the EmpAssetAllocation row only. Inventory counters and
+                    // AssetAllotmentStatus are not changed by the desktop Save handler.
                     lastUpdatedId = assetDal.UpdatgeEmployeeAssetAllocationInfo(
                         item.EmpAssetAllocationId,
                         item.AssetId,
@@ -230,12 +231,7 @@ namespace IntegrationService.Controllers
                             success = false,
                             message = "An allocation row could not be updated. Earlier rows, if any, may already have been saved."
                         });
-
-                    assetDal.UpdateAssetInventoryCounters(item.AssetId, inventoryStatus, item.AssetRequestQty);
                 }
-
-                if (lastUpdatedId > 0)
-                    new clsEmpAssetAllocationInfo().UpdateAssetAllotmentStatus(model.AssetRequestId, true);
 
                 return Ok(new { success = true, message = "Asset allotment details saved successfully." });
             }
