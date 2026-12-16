@@ -1275,12 +1275,32 @@
     #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-content tr:nth-child(even) {
         background:#f3f7fb;
     }
+    /* Keep the selected allocation row clearly distinguishable from the grid background. */
+    #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-content tr.k-state-selected > td,
+    #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-content tr.k-selected > td {
+        background-color:#ffe2b8 !important;
+        background-image:none !important;
+        color:#263746 !important;
+        border-color:#e2bd8e !important;
+    }
+    #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-content tr.k-state-selected,
+    #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-content tr.k-selected {
+        background-color:#ffe2b8 !important;
+    }
     #assetAllotmentModal #assetAllotmentDetailsGrid .k-dropdown,
     #assetAllotmentModal #assetAllotmentDetailsGrid .k-dropdown .k-dropdown-wrap {
         width:100%; min-width:90px;
     }
     #assetAllotmentModal #assetAllotmentDetailsGrid .k-grid-pager {
         font-size:11px;
+    }
+    #assetAllotmentModal #assetAllotmentDetailsGrid td .k-dropdown {
+        max-width: calc(100% - 25px) !important;
+        box-sizing: border-box;
+    }
+    #assetAllotmentModal #assetAllotmentDetailsGrid td .k-dropdown .k-dropdown-wrap {
+        width: 100%;
+        box-sizing: border-box;
     }
     #assetAllotmentModal .asset-allotment-grid-wrap {
         overflow:visible; border:1px solid #c8d6e2; border-radius:4px; background:#fff;
@@ -1311,6 +1331,54 @@
         #assetAllotmentModal .asset-allotment-description { grid-template-columns: 1fr; padding-top: 0; }
         #assetAllotmentModal .asset-allotment-photo { justify-content: start; }
         #assetAllotmentModal .asset-allotment-footer { flex-wrap: wrap; padding: 12px 14px; }
+    }
+
+
+    /* Body-level portal: escapes transformed modal ancestors and is truly viewport-centred. */
+    .asset-allotment-picker-portal {
+        position: fixed !important;
+        left: 50vw !important;
+        top: 50vh !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(1100px, 94vw) !important;
+        max-width: 94vw !important;
+        max-height: 78vh !important;
+        overflow: hidden !important;
+        z-index: 2147483000 !important;
+        display: block;
+        background: #fff;
+        border: 1px solid #b9cbdc;
+        border-radius: 7px;
+        box-shadow: 0 14px 34px rgba(20,45,70,.30);
+    }
+    .asset-allotment-picker-portal[hidden] { display: none !important; }
+    .asset-allotment-picker-portal .asset-allotment-picker-heading {
+        display:flex; align-items:center; justify-content:space-between;
+        padding:9px 12px; background:#dcebf7; color:#24466f;
+        border-bottom:1px solid #c5d5e3; font-size:12px;
+    }
+    .asset-allotment-picker-portal .asset-allotment-picker-heading button {
+        border:0; background:transparent; font-size:20px; line-height:1; color:#50677e;
+    }
+    .asset-allotment-picker-portal .asset-allotment-picker-search {
+        padding:8px; border-bottom:1px solid #e6edf3;
+    }
+    .asset-allotment-picker-portal .asset-allotment-picker-search input {
+        font-size:12px; height:35px;
+    }
+    .asset-allotment-picker-portal .asset-allotment-picker-grid-wrap {
+        padding:8px; background:#fff; max-height:calc(78vh - 100px); overflow:auto;
+    }
+    .asset-allotment-picker-portal #assetAllotmentRequestGrid { width:100%; }
+    .asset-allotment-picker-portal #assetAllotmentRequestGrid .k-grid-header th,
+    .asset-allotment-picker-portal #assetAllotmentRequestGrid .k-grid-header th a {
+        color:#34495e; font-size:11px; font-weight:600;
+    }
+    .asset-allotment-picker-portal #assetAllotmentRequestGrid .k-grid-content td { font-size:11px; }
+    .asset-allotment-picker-portal #assetAllotmentRequestGridEmpty {
+        padding:12px; color:#77889a; font-size:12px; text-align:center;
     }
 
 </style>
@@ -2091,12 +2159,28 @@
                                         closeAssetAllotmentPicker();
                                     }
 
-                                    function closeAssetAllotmentPicker() {
+                                    var assetAllotmentPickerPlaceholder = null;
+
+                                    function restoreAssetAllotmentPickerToModal() {
                                         var picker = document.getElementById("assetAllotmentRequestPicker");
-                                        if (picker) {
-                                            picker.hidden = true;
-                                            picker.style.display = "none";
+                                        if (!picker) return;
+
+                                        picker.hidden = true;
+                                        picker.style.display = "none";
+                                        picker.classList.remove("asset-allotment-picker-portal");
+
+                                        if (assetAllotmentPickerPlaceholder &&
+                                            assetAllotmentPickerPlaceholder.parentNode) {
+                                            assetAllotmentPickerPlaceholder.parentNode.insertBefore(
+                                                picker, assetAllotmentPickerPlaceholder);
+                                            assetAllotmentPickerPlaceholder.parentNode.removeChild(
+                                                assetAllotmentPickerPlaceholder);
                                         }
+                                        assetAllotmentPickerPlaceholder = null;
+                                    }
+
+                                    function closeAssetAllotmentPicker() {
+                                        restoreAssetAllotmentPickerToModal();
                                     }
 
                                     function resetAssetAllotmentForm() {
@@ -2126,6 +2210,31 @@
                                         closeAssetAllotmentPicker();
                                     }
 
+                                    function parseAssetAllotmentRequestDate(value) {
+                                        if (!value) return null;
+                                        if (value instanceof Date) {
+                                            return isNaN(value.getTime()) ? null :
+                                                new Date(value.getFullYear(), value.getMonth(), value.getDate());
+                                        }
+                                        var text = String(value).trim();
+                                        var iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+                                        if (iso) {
+                                            var localDate = new Date(Number(iso[1]), Number(iso[2])-1, Number(iso[3]));
+                                            return isNaN(localDate.getTime()) ? null : localDate;
+                                        }
+                                        var parsed = window.kendo && kendo.parseDate ? kendo.parseDate(text) : null;
+                                        if (!parsed) {
+                                            var nativeDate = new Date(text);
+                                            parsed = isNaN(nativeDate.getTime()) ? null : nativeDate;
+                                        }
+                                        return parsed ? new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()) : null;
+                                    }
+
+                                    function formatAssetAllotmentDate(value) {
+                                        var parsed = parseAssetAllotmentRequestDate(value);
+                                        return parsed && window.kendo ? kendo.toString(parsed, "dd-MMM-yyyy") : "";
+                                    }
+
                                     function renderAssetAllotmentRequestList() {
                                         destroyAssetAllotmentRequestGrid();
 
@@ -2137,7 +2246,8 @@
                                             return {
                                                 AssetRequestId: Number(allotmentValue(request, ["assetRequestID", "requestId"])),
                                                 RequestCode: String(allotmentValue(request, ["assetRequestCode", "requestReference"]) || ""),
-                                                RequestDate: String(allotmentValue(request, ["assetRequestDate", "requestDate"]) || ""),
+                                                RequestDate: parseAssetAllotmentRequestDate(
+                                                    allotmentValue(request, ["assetRequestDate", "requestDate"])),
                                                 Comments: String(allotmentValue(request, ["assetRequestComments", "comments"]) || ""),
                                                 EmployeeCode: String(allotmentValue(request, ["empCode", "employeeCode"]) || ""),
                                                 EmployeeName: String(allotmentValue(request, ["empName", "employeeName"]) || ""),
@@ -2166,7 +2276,7 @@
                                                         fields: {
                                                             AssetRequestId: { type: "number" },
                                                             RequestCode: { type: "string" },
-                                                            RequestDate: { type: "string" },
+                                                            RequestDate: { type: "date" },
                                                             Comments: { type: "string" },
                                                             EmployeeCode: { type: "string" },
                                                             EmployeeName: { type: "string" },
@@ -2179,7 +2289,13 @@
                                             },
                                             columns: [
                                                 { field: "RequestCode", title: "Asset Request Code", width: 135 },
-                                                { field: "RequestDate", title: "Request Date", width: 105 },
+                                                {
+                                                    field: "RequestDate", title: "Request Date", width: 120,
+                                                    format: "{0:dd-MMM-yyyy}",
+                                                    template: function (item) {
+                                                        return item.RequestDate ? kendo.toString(item.RequestDate, "dd-MMM-yyyy") : "";
+                                                    }
+                                                },
                                                 { field: "Comments", title: "Comments", width: 210 },
                                                 { field: "EmployeeCode", title: "Emp Code", width: 95 },
                                                 { field: "EmployeeName", title: "Employee Name", width: 165 },
@@ -2236,26 +2352,28 @@
 
                                     function positionAssetAllotmentRequestPicker() {
                                         var picker = document.getElementById("assetAllotmentRequestPicker");
-                                        var browse = document.getElementById("lookupAssetAllotmentRequest");
-                                        if (!picker || !browse) return;
+                                        if (!picker) return;
 
-                                        var rect = browse.getBoundingClientRect();
-                                        var margin = 12;
-                                        var width = Math.min(1100, window.innerWidth - (margin * 2));
-                                        var left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
-                                        var top = rect.bottom + 8;
-                                        var estimatedHeight = Math.min(430, window.innerHeight * 0.72);
-
-                                        if (top + estimatedHeight > window.innerHeight - margin) {
-                                            top = Math.max(margin, rect.top - estimatedHeight - 8);
+                                        // A transformed ancestor changes the containing block of position:fixed.
+                                        // Move the picker under document.body so 50vw/50vh refers to the viewport.
+                                        if (!assetAllotmentPickerPlaceholder && picker.parentNode !== document.body) {
+                                            assetAllotmentPickerPlaceholder = document.createComment(
+                                                "AssetAllotmentRequestPickerPlaceholder");
+                                            picker.parentNode.insertBefore(assetAllotmentPickerPlaceholder, picker);
+                                            document.body.appendChild(picker);
                                         }
 
+                                        picker.classList.add("asset-allotment-picker-portal");
                                         picker.style.position = "fixed";
-                                        picker.style.left = left + "px";
-                                        picker.style.top = top + "px";
-                                        picker.style.width = width + "px";
-                                        picker.style.maxHeight = Math.floor(window.innerHeight * 0.72) + "px";
-                                        picker.style.zIndex = "100000";
+                                        picker.style.left = "50vw";
+                                        picker.style.top = "50vh";
+                                        picker.style.right = "auto";
+                                        picker.style.bottom = "auto";
+                                        picker.style.transform = "translate(-50%, -50%)";
+                                        picker.style.width = "min(1100px, 94vw)";
+                                        picker.style.maxWidth = "94vw";
+                                        picker.style.maxHeight = "78vh";
+                                        picker.style.zIndex = "2147483000";
                                     }
 
                                     async function showAssetAllotmentRequestPicker() {
@@ -2269,11 +2387,14 @@
                                             return;
                                         }
 
-                                        // Make the request picker visible immediately. It uses fixed viewport
-                                        // positioning to escape the parent form's overflow:auto clipping.
+                                        // Move the picker directly under document.body and centre it in the
+                                        // viewport before showing it. This escapes transformed modal ancestors.
+                                        positionAssetAllotmentRequestPicker();
                                         picker.hidden = false;
                                         picker.style.display = "block";
-                                        positionAssetAllotmentRequestPicker();
+                                        picker.style.left = "50vw";
+                                        picker.style.top = "50vh";
+                                        picker.style.transform = "translate(-50%, -50%)";
 
                                         if (searchBox) searchBox.value = "";
                                         if (empty) {
@@ -2302,6 +2423,7 @@
                                             var grid = $("#assetAllotmentRequestGrid").data("kendoGrid");
                                             if (grid) {
                                                 grid.resize(true);
+                                                positionAssetAllotmentRequestPicker();
                                                 if (empty) empty.hidden = true;
                                             } else if (empty) {
                                                 empty.hidden = false;
@@ -2356,20 +2478,44 @@
                                     }
 
                                     function assetAllotmentStatusEditor(container, options) {
-                                        $('<input required name="' + options.field + '"/>')
-                                            .appendTo(container)
-                                            .kendoDropDownList({
-                                                dataTextField: "name",
-                                                dataValueField: "id",
-                                                valuePrimitive: true,
-                                                optionLabel: "Select status...",
-                                                dataSource: allotmentStatuses.map(function (status) {
-                                                    return {
-                                                        id: Number(allotmentValue(status, ["currentAssetStatusID"])),
-                                                        name: String(allotmentValue(status, ["currentAssetStatusName"]))
-                                                    };
-                                                })
+                                        // Keep the Kendo dropdown 25px narrower than its grid cell
+                                        // so the control does not touch or overflow the cell borders.
+                                        var cellWidth = $(container).innerWidth() || 0;
+                                        var dropdownWidth = Math.max(60, cellWidth - 25);
+
+                                        var editorInput = $('<input required name="' + options.field + '"/>')
+                                            .css({
+                                                width: "calc(100% - 25px)",
+                                                maxWidth: "calc(100% - 25px)",
+                                                boxSizing: "border-box"
+                                            })
+                                            .appendTo(container);
+
+                                        editorInput.kendoDropDownList({
+                                            dataTextField: "name",
+                                            dataValueField: "id",
+                                            valuePrimitive: true,
+                                            optionLabel: "Select status...",
+                                            dataSource: allotmentStatuses.map(function (status) {
+                                                return {
+                                                    id: Number(allotmentValue(status, ["currentAssetStatusID"])),
+                                                    name: String(allotmentValue(status, ["currentAssetStatusName"]))
+                                                };
+                                            })
+                                        });
+
+                                        var dropdown = editorInput.data("kendoDropDownList");
+                                        if (dropdown) {
+                                            dropdown.wrapper.css({
+                                                width: dropdownWidth + "px",
+                                                maxWidth: "calc(100% - 25px)",
+                                                boxSizing: "border-box"
                                             });
+                                            dropdown.wrapper.find(".k-dropdown-wrap").css({
+                                                width: "100%",
+                                                boxSizing: "border-box"
+                                            });
+                                        }
                                     }
 
                                     function renderAssetAllotmentRows() {
@@ -2489,7 +2635,7 @@
                                             document.getElementById("allotmentRequestCode").value =
                                                 allotmentValue(master, ["assetRequestCode"]);
                                             document.getElementById("allotmentRequestDate").value =
-                                                allotmentValue(master, ["assetRequestDate"]);
+                                                formatAssetAllotmentDate(allotmentValue(master, ["assetRequestDate"]));
                                             document.getElementById("allotmentRequestStatus").value =
                                                 allotmentValue(master, ["requestStatus"]) || "In Progress";
                                             document.getElementById("allotmentDescription").value =
