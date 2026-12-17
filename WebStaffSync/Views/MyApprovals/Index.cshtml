@@ -909,7 +909,25 @@
                     copy.status = staged.get(stageKey(category, copy.requestId, copy.assetRequestDetailId))?.status || row.status || "Pending";
                     return copy;
                 });
-                document.getElementById(def.countId).textContent = data.length;
+                // Asset requests can contain multiple grid rows for the same Request Code
+                // (one row per requested asset). Count distinct request headers, not detail rows.
+                var summaryCount = data.length;
+                if (category === "asset") {
+                    var uniqueAssetRequestCodes = new Set(
+                        data.map(function (row) {
+                            var requestCodeKey = Object.keys(row).find(function (key) {
+                                return key.toLowerCase() === "requestcode";
+                            });
+                            return requestCodeKey
+                                ? String(row[requestCodeKey] == null ? "" : row[requestCodeKey]).trim().toUpperCase()
+                                : "";
+                        }).filter(function (requestCode) {
+                            return requestCode.length > 0;
+                        })
+                    );
+                    summaryCount = uniqueAssetRequestCodes.size;
+                }
+                document.getElementById(def.countId).textContent = summaryCount;
 
                 if (!window.StaffSyncKendoGrid ||
                     typeof window.StaffSyncKendoGrid.initialize !== "function") {
