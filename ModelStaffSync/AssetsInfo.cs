@@ -66,16 +66,16 @@ namespace ModelStaffSync
         [DisplayName("Asset Description")]
         public string AssetDescription { get; set; }
 
-        [DisplayName("Asset Category")] 
+        [DisplayName("Asset Category")]
         public string AssetCategoryName { get; set; }
 
-        [DisplayName("Quantity")] 
+        [DisplayName("Quantity")]
         public string OutstandingQuantity { get; set; }
 
         [DisplayName("Asset Current Status")]
         public string CurrentAssetStatusName { get; set; }
 
-        [DisplayName("Asset Current Status Description")] 
+        [DisplayName("Asset Current Status Description")]
         public string CurrentAssetDescription { get; set; }
         public decimal RequestQuantity { get; set; } = 0;
         public int AssetCatMasID { get; set; }
@@ -87,14 +87,14 @@ namespace ModelStaffSync
     public class AssetCompleteInfo
     {
         public int AssetID { get; set; }
-        
-        [DisplayName("Asset Code")] 
+
+        [DisplayName("Asset Code")]
         public string AssetCode { get; set; }
-        
-        [DisplayName("Asset Name")] 
+
+        [DisplayName("Asset Name")]
         public string AssetName { get; set; }
-        
-        [DisplayName("Asset Description")] 
+
+        [DisplayName("Asset Description")]
         public string AssetDescription { get; set; }
         public bool IsActive { get; set; }
         public bool IsDeleted { get; set; }
@@ -111,21 +111,21 @@ namespace ModelStaffSync
         [DisplayName("Category Name")]
         public string AssetCategoryName { get; set; }
 
-        [DisplayName("Recovery Type Code")] 
+        [DisplayName("Recovery Type Code")]
         public string RecoveryTypeCode { get; set; }
 
-        [DisplayName("Recovery Type Name")] 
+        [DisplayName("Recovery Type Name")]
         public string RecoveryTypeName { get; set; }
 
 
-        [DisplayName("Recovery Type Description")] 
+        [DisplayName("Recovery Type Description")]
         public string RecoveryTypeDescription { get; set; }
 
         [DisplayName("Asset Current Status Code")]
         public string CurrentAssetStatusCode { get; set; }
 
 
-        [DisplayName("Asset Current Status Name")] 
+        [DisplayName("Asset Current Status Name")]
         public string CurrentAssetStatusName { get; set; }
 
         [DisplayName("Asset Current Status Description")]
@@ -133,7 +133,7 @@ namespace ModelStaffSync
         public int ClientID { get; set; }
     }
 
-    public class  AssetsAssociatedWithRequest
+    public class AssetsAssociatedWithRequest
     {
         public int AssetRequestDetailID { get; set; }
         public int AssetID { get; set; }
@@ -148,22 +148,22 @@ namespace ModelStaffSync
 
         [DisplayName("Date")]
         public DateTime AssetTRDate { get; set; }
-        [DisplayName("Opening Balance")] 
+        [DisplayName("Opening Balance")]
         public decimal OBalance { get; set; }
 
-        [DisplayName("Credit")] 
+        [DisplayName("Credit")]
         public decimal CrBalance { get; set; }
-        
+
         [DisplayName("Debit")]
         public decimal DrBalance { get; set; }
-        
-        [DisplayName("Closing Balance")] 
+
+        [DisplayName("Closing Balance")]
         public decimal CBalance { get; set; }
 
         [DisplayName("Operation Type")]
         public string TRType { get; set; }
-        
-        [DisplayName("Comments")] 
+
+        [DisplayName("Comments")]
         public string Comments { get; set; }
         public int OrderID { get; set; }
         public int EmpAdvanceRequestID { get; set; }
@@ -183,41 +183,41 @@ namespace ModelStaffSync
         [DisplayName("Asset Code")]
         public string AssetCode { get; set; }
 
-        [DisplayName("Asset Name")] 
+        [DisplayName("Asset Name")]
         public string AssetName { get; set; }
         public int AssetRequestID { get; set; }
-        
-        [DisplayName("Request Code")] 
+
+        [DisplayName("Request Code")]
         public string AssetRequestCode { get; set; }
-        
-        [DisplayName("Request Date")] 
+
+        [DisplayName("Request Date")]
         public DateTime AssetRequestDate { get; set; }
 
         [DisplayName("Request Comments")]
         public string AssetRequestComments { get; set; }
-        
-        [DisplayName("Request Status")] 
+
+        [DisplayName("Request Status")]
         public bool AssetRequestStatus { get; set; }
 
         public int EmpID { get; set; }
 
-        [DisplayName("Employee Code")] 
+        [DisplayName("Employee Code")]
         public string EmpCode { get; set; }
 
 
-        [DisplayName("Employee Name")] 
+        [DisplayName("Employee Name")]
         public string EmpName { get; set; }
 
         [DisplayName("Designation")]
         public string DesignationTitle { get; set; }
 
-        [DisplayName("Department")] 
+        [DisplayName("Department")]
         public string DepartmentTitle { get; set; }
-        
-        [DisplayName("Contact Number")] 
+
+        [DisplayName("Contact Number")]
         public string ContactNumber1 { get; set; }
 
-        [DisplayName("Mail ID")] 
+        [DisplayName("Mail ID")]
         public string ContactNumber2 { get; set; }
     }
 
@@ -232,20 +232,20 @@ namespace ModelStaffSync
     }
 
     public class AssetApproverPendingList
-    {        
-        public bool Select {  get; set; }
+    {
+        public bool Select { get; set; }
         public int EmpID { get; set; }
 
         [DisplayName("Employee Code")]
         public string EmpCode { get; set; }
-        
-        [DisplayName("Employee Name")] 
+
+        [DisplayName("Employee Name")]
         public string EmpName { get; set; }
-        
-        [DisplayName("Designation")] 
+
+        [DisplayName("Designation")]
         public string DesignationTitle { get; set; }
-        
-        [DisplayName("Department")] 
+
+        [DisplayName("Department")]
         public string DepartmentTitle { get; set; }
         public int PersonalInfoID { get; set; }
 
@@ -268,32 +268,36 @@ namespace ModelStaffSync
         [DisplayName("Asset Name")]
         public string AssetName { get; set; }
 
-        public int AssetRequestID {  set; get; }
+        public int AssetRequestID { set; get; }
 
-        [DisplayName("Asset Request Code")] 
+        [DisplayName("Asset Request Code")]
         public string AssetRequestCode { set; get; }
 
         [DisplayName("Asset Request Date")]
         public DateTime AssetRequestDate { set; get; }
+
+        // Date recorded when the request advances after first approval.
+        // Used as the ageing start date while pending with the second approver.
+        public DateTime? FirstApprovalDate { get; set; }
 
         [DisplayName("Asset Request Quantity")]
         public decimal AssetRequestQty { set; get; }
 
         public int AssetRequestByID { set; get; }
 
-        [DisplayName("Comments")] 
+        [DisplayName("Comments")]
         public string AssetRequestComments { set; get; }
-        
-        [DisplayName("First Approver Status")] 
+
+        [DisplayName("First Approver Status")]
         public bool AssetRequestByStatus { get; set; }
         public string RequestedTo { set; get; }
         public string RequestedDate { set; get; }
         public string RequestedToComments { set; get; }
-        
-        [DisplayName("Second Approver Status")] 
+
+        [DisplayName("Second Approver Status")]
         public string AssetRequestStatus { set; get; }
 
-        [DisplayName("Status")] 
+        [DisplayName("Status")]
         public string RequestStatus { set; get; }
         // Approver assigned to the current approval stage.
         public int ApproverID { get; set; }
@@ -331,52 +335,52 @@ namespace ModelStaffSync
         public string AssetRequestComments { set; get; }
     }
 
-    public class  SelectedAssetInfo
+    public class SelectedAssetInfo
     {
         public int AssetID { get; set; }
-        
-        [DisplayName("Asset Code")] 
-        public string AssetCode { get; set; }
-        
-        [DisplayName("Asset Name")] 
-        public string AssetName { get; set; }
 
-        [DisplayName("Quantity")] 
-        public decimal TotalQuantity { get; set; }
-
-        [DisplayName("Balance Quantity")] 
-        public decimal OutstandingQuantity { get; set; }
-    }
-
-    public class ApprovedAssetInformationRequestList
-    {   
-        public int AssetRequestID { get; set; }
-        public int AssetCatMasID { get; set; }
-
-        [DisplayName("Category Code")] 
-        public string CatAssetCode { get; set; }
-        
-        [DisplayName("Category Name")] 
-        public string CatAssetName { get; set; }
-        public int AssetID { get; set; }
-        
         [DisplayName("Asset Code")]
         public string AssetCode { get; set; }
 
         [DisplayName("Asset Name")]
         public string AssetName { get; set; }
 
-        [DisplayName("Asset Request Code")] 
+        [DisplayName("Quantity")]
+        public decimal TotalQuantity { get; set; }
+
+        [DisplayName("Balance Quantity")]
+        public decimal OutstandingQuantity { get; set; }
+    }
+
+    public class ApprovedAssetInformationRequestList
+    {
+        public int AssetRequestID { get; set; }
+        public int AssetCatMasID { get; set; }
+
+        [DisplayName("Category Code")]
+        public string CatAssetCode { get; set; }
+
+        [DisplayName("Category Name")]
+        public string CatAssetName { get; set; }
+        public int AssetID { get; set; }
+
+        [DisplayName("Asset Code")]
+        public string AssetCode { get; set; }
+
+        [DisplayName("Asset Name")]
+        public string AssetName { get; set; }
+
+        [DisplayName("Asset Request Code")]
         public string AssetRequestCode { set; get; }
 
-        [DisplayName("Request Date")] 
+        [DisplayName("Request Date")]
         public DateTime AssetRequestDate { set; get; }
 
-        [DisplayName("Description")] 
-        public string AssetRequestComments { set; get;}
+        [DisplayName("Description")]
+        public string AssetRequestComments { set; get; }
 
-        [DisplayName("Request Status")] 
-        public string RequestStatus {  get; set; }
+        [DisplayName("Request Status")]
+        public string RequestStatus { get; set; }
         public int EmpID { get; set; }
 
         [DisplayName("Employee Code")]
@@ -398,30 +402,30 @@ namespace ModelStaffSync
     {
         public int EmpAssetAllocationID { get; set; }
         public int AssetCatMasID { get; set; }
-        
-        [DisplayName("Category")] 
+
+        [DisplayName("Category")]
         public string AssetCategoryName { get; set; }
         public int AssetID { get; set; }
-        
-        [DisplayName("Asset Code")] 
+
+        [DisplayName("Asset Code")]
         public string AssetCode { get; set; }
 
-        [DisplayName("Asset Name")] 
+        [DisplayName("Asset Name")]
         public string AssetName { get; set; }
         public int AssetMasMoreDetID { get; set; }
 
-        [DisplayName("Serial Number")] 
+        [DisplayName("Serial Number")]
         public string SerialNumber { get; set; }
 
-        [DisplayName("Asset Model Number")] 
+        [DisplayName("Asset Model Number")]
         public string ModelNumber { get; set; }
 
-        [DisplayName("Asset Tag")] 
+        [DisplayName("Asset Tag")]
         public string AssetTag { get; set; }
 
         public int AssetRequestID { get; set; }
         public int AssetRegID { get; set; }
-        
+
         //[DisplayName("Available Quantity")] 
         //public decimal OBalance { get; set; }
 
@@ -431,22 +435,22 @@ namespace ModelStaffSync
         //[DisplayName("Balance Quantity")] 
         //public decimal CBalance { get; set; }
 
-        [DisplayName("Quantity")] 
+        [DisplayName("Quantity")]
         public decimal AssetRequestQty { get; set; }
 
         [DisplayName("Asset TR Type")]
         public string TRType { get; set; }
 
-        [DisplayName("Request Description")] 
+        [DisplayName("Request Description")]
         public string Comments { get; set; }
 
         [DisplayName("Asset Status")]
         public string CurrentAssetStatusName { get; set; }
 
-        [DisplayName("Issue Date")] 
+        [DisplayName("Issue Date")]
         public DateTime IssueDate { get; set; }
 
-        [DisplayName("Issue Condition")] 
+        [DisplayName("Issue Condition")]
         public string IssueCondition { get; set; }
 
         [DisplayName("Remarks")]
@@ -466,7 +470,7 @@ namespace ModelStaffSync
         public int AssetID { get; set; }
         public string AssetCode { get; set; }
         public string AssetName { get; set; }
-        public decimal TotalQuantity {  get; set; }
+        public decimal TotalQuantity { get; set; }
         public decimal OutstandingQuantity { get; set; }
         public decimal IssuedQuantity { get; set; }
         public DateTime IssueDate { get; set; }

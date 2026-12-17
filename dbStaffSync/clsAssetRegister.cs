@@ -581,6 +581,7 @@ namespace dbStaffSync
                                         R.AssetRequestID,
                                         R.AssetRequestCode,
                                         R.AssetRequestDate,
+                                        R.RequestedDate AS FirstApprovalDate,
                                         E.EmpID AS EmpID,
                                         E.EmpCode AS EmpCode,
                                         E.EmpName AS EmpName,

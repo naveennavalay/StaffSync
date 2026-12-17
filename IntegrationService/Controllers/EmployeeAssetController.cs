@@ -175,6 +175,7 @@ namespace IntegrationService.Controllers
                         requestId = item.AssetRequestID,
                         requestReference = item.AssetRequestCode,
                         requestDate = item.AssetRequestDate,
+                        firstApprovalDate = item.FirstApprovalDate,
                         requestComments = item.AssetRequestComments,
                         approvalStatus = Convert.ToString(item.RequestStatus),
                         assetCode = item.AssetCode,
