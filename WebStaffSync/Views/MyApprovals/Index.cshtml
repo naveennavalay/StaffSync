@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "My Approvals";
     var clientSlug = (string?)ViewBag.ClientSlug ?? "";
 }
@@ -25,23 +25,68 @@
 
     <section class="approvals-panel">
         <div class="approvals-panel-heading">
-            <div><h5>Advance Requesters List</h5><p>Advance requests awaiting your approval</p></div>
+            <div class="approvals-panel-heading-text">
+                <h5>Advance Requesters List</h5>
+                <p>Advance requests awaiting your approval</p>
+            </div>
+            <button type="button"
+                    class="approvals-panel-toggle"
+                    id="advanceRequesterPanelToggle"
+                    aria-controls="advanceRequesterPanelBody"
+                    aria-expanded="true"
+                    title="Collapse Advance Requesters List">
+                <span class="approvals-panel-toggle-icon" aria-hidden="true">−</span>
+            </button>
         </div>
-        <div class="approvals-grid-host"><div id="advanceApprovalsGrid"></div></div>
+        <div class="approvals-panel-body" id="advanceRequesterPanelBody">
+            <div class="approvals-grid-host">
+                <div id="advanceApprovalsGrid"></div>
+            </div>
+        </div>
     </section>
 
     <section class="approvals-panel">
         <div class="approvals-panel-heading">
-            <div><h5>Assets Requesters List</h5><p>Asset requests awaiting your approval</p></div>
+            <div class="approvals-panel-heading-text">
+                <h5>Assets Requesters List</h5>
+                <p>Asset requests awaiting your approval</p>
+            </div>
+            <button type="button"
+                    class="approvals-panel-toggle"
+                    id="assetRequesterPanelToggle"
+                    aria-controls="assetRequesterPanelBody"
+                    aria-expanded="true"
+                    title="Collapse Assets Requesters List">
+                <span class="approvals-panel-toggle-icon" aria-hidden="true">−</span>
+            </button>
         </div>
-        <div class="approvals-grid-host"><div id="assetApprovalsGrid"></div></div>
+        <div class="approvals-panel-body" id="assetRequesterPanelBody">
+            <div class="approvals-grid-host">
+                <div id="assetApprovalsGrid"></div>
+            </div>
+        </div>
     </section>
 
     <section class="approvals-panel">
         <div class="approvals-panel-heading">
-            <div><h5>Reimbursement Requesters List</h5><p>Reimbursement requests awaiting your approval</p></div>
+            <div class="approvals-panel-heading-text">
+                <h5>Reimbursement Requesters List</h5>
+                <p>Reimbursement requests awaiting your approval</p>
+            </div>
+            <button type="button"
+                    class="approvals-panel-toggle"
+                    id="reimbursementRequesterPanelToggle"
+                    aria-controls="reimbursementRequesterPanelBody"
+                    aria-expanded="true"
+                    title="Collapse Reimbursement Requesters List">
+                <span class="approvals-panel-toggle-icon" aria-hidden="true">−</span>
+            </button>
         </div>
-        <div class="approvals-grid-host"><div id="reimbursementApprovalsGrid"></div></div>
+        <div class="approvals-panel-body" id="reimbursementRequesterPanelBody">
+            <div class="approvals-grid-host">
+                <div id="reimbursementApprovalsGrid"></div>
+            </div>
+        </div>
     </section>
 
     <div class="approvals-actions">
@@ -188,22 +233,81 @@
             border-bottom: 1px solid #e8edf3
         }
 
-            .my-approvals-page .approvals-panel-heading h5 {
-                margin: 0;
-                color: #315d87;
-                font-size: 1rem;
-                font-weight: 650
+        .my-approvals-page .approvals-panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .my-approvals-page .approvals-panel-heading-text {
+            min-width: 0;
+        }
+
+        .my-approvals-page .approvals-panel-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 34px;
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            border: 1px solid #cbd9e5;
+            border-radius: 4px;
+            background: #fff;
+            color: #315d87;
+            cursor: pointer;
+        }
+
+            .my-approvals-page .approvals-panel-toggle:hover {
+                background: #f2f8fc;
             }
 
-            .my-approvals-page .approvals-panel-heading p {
-                margin: 4px 0 0;
-                color: #8795a4;
-                font-size: .78rem
-            }
+        .my-approvals-page .approvals-panel-toggle-icon {
+            display: inline-block;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .my-approvals-page .approvals-panel-body[hidden] {
+            display: none !important;
+        }
+
+        .my-approvals-page .approvals-panel-heading h5 {
+            margin: 0;
+            color: #315d87;
+            font-size: 1rem;
+            font-weight: 650
+        }
+
+        .my-approvals-page .approvals-panel-heading p {
+            margin: 4px 0 0;
+            color: #8795a4;
+            font-size: .78rem
+        }
 
         .my-approvals-page .approvals-grid-host {
-            padding: 12px 15px 15px
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            box-sizing: border-box;
         }
+
+            .my-approvals-page .approvals-grid-host > div,
+            .my-approvals-page .approvals-grid-host .k-grid,
+            .my-approvals-page .approvals-grid-host .k-grid-content,
+            .my-approvals-page .approvals-grid-host .k-grid-header-wrap {
+                width: 100% !important;
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+
+                .my-approvals-page .approvals-grid-host .k-grid table {
+                    width: 100%;
+                }
 
         .my-approvals-page .k-grid {
             border: 0;
@@ -550,6 +654,39 @@
             var processConfirmModal = document.getElementById("processApprovalConfirmModal");
             var processConfirmResolver = null;
 
+            // Independent expand/collapse controls for each requester grid panel.
+            document.querySelectorAll(".my-approvals-page .approvals-panel-toggle").forEach(function (toggle) {
+                var bodyId = toggle.getAttribute("aria-controls");
+                var panelBody = bodyId ? document.getElementById(bodyId) : null;
+                if (!panelBody) return;
+
+                function syncPanelState(expanded) {
+                    panelBody.hidden = !expanded;
+                    toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+                    var title = toggle.closest(".approvals-panel")?.querySelector(".approvals-panel-heading h5")?.textContent.trim() || "panel";
+                    toggle.setAttribute("title", (expanded ? "Collapse " : "Expand ") + title);
+
+                    var icon = toggle.querySelector(".approvals-panel-toggle-icon");
+                    if (icon) icon.textContent = expanded ? "−" : "+";
+
+                    // Kendo calculates column/layout sizes while visible; refresh it after expansion.
+                    if (expanded && window.jQuery) {
+                        window.requestAnimationFrame(function () {
+                            var gridHost = panelBody.querySelector(".k-grid");
+                            var grid = gridHost ? window.jQuery(gridHost).data("kendoGrid") : null;
+                            if (grid && typeof grid.resize === "function") grid.resize();
+                        });
+                    }
+                }
+
+                syncPanelState(true);
+                toggle.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    syncPanelState(panelBody.hidden);
+                });
+            });
+
             function closeProcessApprovalConfirm(confirmed) {
                 if (!processConfirmModal) return;
                 processConfirmModal.classList.remove("is-open");
@@ -792,6 +929,10 @@
                 window.jQuery(host).empty();
                 gridRefs[category] = null;
 
+                host.style.width = "100%";
+                host.style.maxWidth = "100%";
+                host.style.boxSizing = "border-box";
+
                 gridRefs[category] = window.StaffSyncKendoGrid.initialize(host, {
                     payload: {
                         data: data,
@@ -809,6 +950,13 @@
                         selectable:"row"
                     }
                 });
+
+                // Force the Kendo grid wrapper to occupy the complete Bootstrap panel width.
+                var initializedGrid = window.jQuery(host).data("kendoGrid");
+                if (initializedGrid) {
+                    initializedGrid.wrapper.css({ width: "100%", maxWidth: "100%" });
+                    if (typeof initializedGrid.resize === "function") initializedGrid.resize();
+                }
 
                 // Status editing is intentionally activated by selecting a row, matching the
                 // desktop workflow where the approver selects a request before choosing status.
