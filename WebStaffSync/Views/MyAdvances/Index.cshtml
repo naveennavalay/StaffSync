@@ -40,7 +40,9 @@
                     <p>Enter your advance request details for approval</p>
                 </div>
                 <button type="button" class="btn btn-outline-secondary btn-sm advance-modal-close" id="closeAdvanceRequestButton"
-                        aria-label="Close request form">&times;</button>
+                        aria-label="Close request form">
+                    &times;
+                </button>
             </div>
 
             <form id="advanceRequestForm" novalidate>
@@ -155,86 +157,126 @@
     </div>
 
 
-    <section class="advances-panel mb-4" id="pendingAdvanceRequestsPanel">
-        <div class="panel-heading">
-            <div>
-                <h5>
-                    <i class="fas fa-hourglass-half mr-2"></i>Pending Advance Requests
-                    <span class="badge badge-warning ml-2" id="pendingAdvanceRequestsCount">0</span>
-                </h5>
-                <div class="panel-subtitle">
-                    Advance requests you have raised that are still awaiting approval
+    <div class="panel panel-default advance-sections-bootstrap-panel mb-4">
+        <div class="panel-heading advance-sections-bootstrap-heading">
+            <h4 class="mb-0"><i class="fas fa-list-alt mr-2"></i>Advance Details</h4>
+        </div>
+        <div class="panel-body advance-sections-bootstrap-body">
+            <section class="advances-panel mb-4" id="pendingAdvanceRequestsPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h5>
+                            <i class="fas fa-hourglass-half mr-2"></i>Pending Advance Requests
+                            <span class="badge badge-warning ml-2" id="pendingAdvanceRequestsCount">0</span>
+                        </h5>
+                        <div class="panel-subtitle">
+                            Advance requests you have raised that are still awaiting approval
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <div class="grid-host">
-            <div id="pendingAdvanceRequestsGrid"></div>
-            <div id="pendingAdvanceRequestsMessage" class="advance-chart-message" hidden>
-                No pending advance requests found.
-            </div>
-        </div>
-    </section>
+                <div class="grid-host">
+                    <div id="pendingAdvanceRequestsGrid"></div>
+                    <div id="pendingAdvanceRequestsMessage" class="advance-chart-message" hidden>
+                        No pending advance requests found.
+                    </div>
+                </div>
+            </section>
 
-    <section class="advances-panel mb-4" id="advanceTypeSummaryPanel">
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-chart-bar mr-2"></i>Advance Type Summary</h5>
-                <div class="panel-subtitle">Requested, approved, repaid and outstanding amounts by advance type</div>
-            </div>
-        </div>
-        <div class="advance-chart-host">
-            <div id="advanceTypeSummaryChart" class="advance-chart"></div>
-            <div id="advanceTypeSummaryMessage" class="advance-chart-message" hidden>
-                Advance type summary will appear here when advance data is available.
-            </div>
-        </div>
-    </section>
+            <section class="advances-panel mb-4" id="advanceTypeSummaryPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h5><i class="fas fa-chart-bar mr-2"></i>Advance Type Summary</h5>
+                        <div class="panel-subtitle">Requested, approved, repaid and outstanding amounts by advance type</div>
+                    </div>
+                </div>
+                <div class="advance-chart-host">
+                    <div id="advanceTypeSummaryChart" class="advance-chart"></div>
+                    <div id="advanceTypeSummaryMessage" class="advance-chart-message" hidden>
+                        Advance type summary will appear here when advance data is available.
+                    </div>
+                </div>
+            </section>
 
-    <section class="advances-panel mb-4" id="monthlyAdvanceInformationPanel">
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-chart-column mr-2"></i>Monthly Advance Information</h5>
-                <div class="panel-subtitle">Month-wise comparison of requested, approved, repaid and outstanding amounts</div>
-            </div>
-        </div>
-        <div class="advance-chart-host">
-            <div id="monthlyAdvanceInformationChart" class="advance-chart"></div>
-            <div id="monthlyAdvanceInformationMessage" class="advance-chart-message" hidden>
-                Monthly advance information will appear here when advance data is available.
-            </div>
-        </div>
-    </section>
+            <section class="advances-panel mb-4" id="monthlyAdvanceInformationPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h5><i class="fas fa-chart-column mr-2"></i>Monthly Advance Information</h5>
+                        <div class="panel-subtitle">Month-wise comparison of requested, approved, repaid and outstanding amounts</div>
+                    </div>
+                </div>
+                <div class="advance-chart-host">
+                    <div id="monthlyAdvanceInformationChart" class="advance-chart"></div>
+                    <div id="monthlyAdvanceInformationMessage" class="advance-chart-message" hidden>
+                        Monthly advance information will appear here when advance data is available.
+                    </div>
+                </div>
+            </section>
 
-    <section class="advances-panel mb-4" id="installmentStatusPanel">
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-calendar-check mr-2"></i>Advance-wise Installment &amp; Repayment Status</h5>
-                <div class="panel-subtitle">Salary-cycle installment progress, partial recoveries and outstanding balances</div>
-            </div>
-        </div>
-        <div class="grid-host">
-            <div id="installmentStatusGrid"></div>
-            <div id="installmentStatusMessage" class="advance-chart-message" hidden>
-                Installment information will appear here when approved advance data is available.
-            </div>
-        </div>
-    </section>
+            <section class="advances-panel mb-4" id="installmentStatusPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h5><i class="fas fa-calendar-check mr-2"></i>Advance-wise Installment &amp; Repayment Status</h5>
+                        <div class="panel-subtitle">Salary-cycle installment progress, partial recoveries and outstanding balances</div>
+                    </div>
+                </div>
+                <div class="grid-host">
+                    <div id="installmentStatusGrid"></div>
+                    <div id="installmentStatusMessage" class="advance-chart-message" hidden>
+                        Installment information will appear here when approved advance data is available.
+                    </div>
+                </div>
+            </section>
 
 
-    <section class="advances-panel mb-4" id="repaymentHistoryPanel">
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-receipt mr-2"></i>Repayment History</h5>
-                <div class="panel-subtitle">Repayment transactions recorded against your advances</div>
-            </div>
+            <section class="advances-panel mb-4" id="repaymentHistoryPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h5><i class="fas fa-receipt mr-2"></i>Repayment History</h5>
+                        <div class="panel-subtitle">Repayment transactions recorded against your advances</div>
+                    </div>
+                </div>
+                <div class="grid-host">
+                    <div id="repaymentHistoryGrid"></div>
+                </div>
+            </section>
         </div>
-        <div class="grid-host">
-            <div id="repaymentHistoryGrid"></div>
-        </div>
-    </section>
+    </div>
 </div>
 
 <style>
+    /* Bootstrap panel grouping for the five advance detail sections. */
+    .my-advances-page .advance-sections-bootstrap-panel {
+        margin-bottom: 1.5rem;
+        border: 1px solid #dce6ef;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(30,55,80,.04);
+        overflow: hidden;
+    }
+
+    .my-advances-page .advance-sections-bootstrap-heading {
+        display: block;
+        padding: 14px 18px;
+        background: #eaf3fb;
+        border-bottom: 1px solid #dce6ef;
+        color: #315d87;
+    }
+
+        .my-advances-page .advance-sections-bootstrap-heading h4 {
+            color: #315d87;
+            font-size: 1.05rem;
+            font-weight: 650;
+        }
+
+    .my-advances-page .advance-sections-bootstrap-body {
+        padding: 16px;
+        background: #fff;
+    }
+
+        .my-advances-page .advance-sections-bootstrap-body > .advances-panel:last-child {
+            margin-bottom: 0 !important;
+        }
+
     .my-advances-page {
         padding: 1.25rem;
         color: #344e68;
@@ -264,11 +306,13 @@
             position: relative;
             width: 100%;
         }
+
         .my-advances-page .my-advances-title-content {
             flex: 1 1 auto;
             min-width: 0;
             align-items: flex-start;
         }
+
         .my-advances-page .my-advances-header-actions {
             position: absolute;
             top: 50px;
@@ -279,6 +323,7 @@
             text-align: right;
             margin: 0;
         }
+
         .my-advances-page .request-advance-button {
             margin-left: auto;
         }
@@ -531,154 +576,229 @@
             }
     }
 
-        .my-advances-page #advanceDashboardStatus {
-            border-radius: 8px;
-            font-size: .85rem;
-        }
+    .my-advances-page #advanceDashboardStatus {
+        border-radius: 8px;
+        font-size: .85rem;
+    }
 
 
-        /* Repayment History: keep rows belonging to the same advance reference
-           in one soft colour group. The palette cycles for additional references. */
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td { background-color: #F1F6FF !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1 > td { background-color: #F1FAF5 !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2 > td { background-color: #FFF7ED !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3 > td { background-color: #F7F2FF !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4 > td { background-color: #EFFAFC !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5 > td { background-color: #FFF1F3 !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6 > td { background-color: #F6F8EC !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7 > td { background-color: #F2F4F8 !important; }
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6:hover > td,
-        .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7:hover > td {
-            filter: brightness(0.975);
-        }
+    /* Repayment History: keep rows belonging to the same advance reference
+               in one soft colour group. The palette cycles for additional references. */
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td {
+        background-color: #F1F6FF !important;
+    }
 
-    
-        /* Request Advance action and modal */
-        .my-advances-page .my-advances-header-actions { gap: 10px; }
-        .my-advances-page .request-advance-button {
-            border-radius: 9px;
-            padding: 9px 16px;
-            font-weight: 600;
-            box-shadow: 0 3px 9px rgba(46, 112, 210, 0.16);
-        }
-        .my-advances-page .advance-request-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 1085;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 22px;
-        }
-        .my-advances-page .advance-request-modal.is-open { display: flex; }
-        .my-advances-page .advance-request-backdrop {
-            position: absolute;
-            inset: 0;
-            background: rgba(17, 32, 55, 0.48);
-            backdrop-filter: blur(2px);
-        }
-        .my-advances-page .advance-request-dialog {
-            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-            font-size: 13px;
-            font-weight: 400;
-            letter-spacing: 0.05px;
-            color: #43566B;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-        .my-advances-page .advance-request-modal-header h4 {
-            font-weight: 600;
-            letter-spacing: 0;
-        }
-        .my-advances-page .advance-request-modal-header p {
-            font-size: 12.5px;
-            font-weight: 400;
-            line-height: 1.5;
-        }
-        .my-advances-page .advance-form-field label {
-            font-weight: 600;
-            letter-spacing: 0.05px;
-        }
-        .my-advances-page .advance-form-field input,
-        .my-advances-page .advance-form-field select,
-        .my-advances-page .advance-form-field textarea {
-            font-family: inherit;
-            font-weight: 400;
-            letter-spacing: 0.05px;
-        }
-        .my-advances-page .advance-request-note,
-        .my-advances-page .advance-form-message,
-        .my-advances-page .advance-field-hint {
-            font-weight: 400;
-            line-height: 1.55;
-        }
-        .my-advances-page .advance-request-dialog {
-            position: relative;
-            z-index: 1;
-            width: min(780px, 100%);
-            max-height: calc(100vh - 44px);
-            overflow: auto;
-            background: #DCEBF7;
-            border: 1px solid #C6D8E8;
-            border-radius: 14px;
-            box-shadow: 0 18px 55px rgba(16, 39, 68, 0.25);
-        }
-        .my-advances-page .advance-request-modal-header {
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1 > td {
+        background-color: #F1FAF5 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2 > td {
+        background-color: #FFF7ED !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3 > td {
+        background-color: #F7F2FF !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4 > td {
+        background-color: #EFFAFC !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5 > td {
+        background-color: #FFF1F3 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6 > td {
+        background-color: #F6F8EC !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7 > td {
+        background-color: #F2F4F8 !important;
+    }
+
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-1:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-2:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-3:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-4:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-5:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-6:hover > td,
+    .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-7:hover > td {
+        filter: brightness(0.975);
+    }
+
+
+    /* Request Advance action and modal */
+    .my-advances-page .my-advances-header-actions {
+        gap: 10px;
+    }
+
+    .my-advances-page .request-advance-button {
+        border-radius: 9px;
+        padding: 9px 16px;
+        font-weight: 600;
+        box-shadow: 0 3px 9px rgba(46, 112, 210, 0.16);
+    }
+
+    .my-advances-page .advance-request-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1085;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 22px;
+    }
+
+        .my-advances-page .advance-request-modal.is-open {
             display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            padding: 20px 24px 14px;
-            border-bottom: 1px solid rgba(91, 125, 157, 0.18);
         }
+
+    .my-advances-page .advance-request-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(17, 32, 55, 0.48);
+        backdrop-filter: blur(2px);
+    }
+
+    .my-advances-page .advance-request-dialog {
+        font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0.05px;
+        color: #43566B;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    .my-advances-page .advance-request-modal-header h4 {
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    .my-advances-page .advance-request-modal-header p {
+        font-size: 12.5px;
+        font-weight: 400;
+        line-height: 1.5;
+    }
+
+    .my-advances-page .advance-form-field label {
+        font-weight: 600;
+        letter-spacing: 0.05px;
+    }
+
+    .my-advances-page .advance-form-field input,
+    .my-advances-page .advance-form-field select,
+    .my-advances-page .advance-form-field textarea {
+        font-family: inherit;
+        font-weight: 400;
+        letter-spacing: 0.05px;
+    }
+
+    .my-advances-page .advance-request-note,
+    .my-advances-page .advance-form-message,
+    .my-advances-page .advance-field-hint {
+        font-weight: 400;
+        line-height: 1.55;
+    }
+
+    .my-advances-page .advance-request-dialog {
+        position: relative;
+        z-index: 1;
+        width: min(780px, 100%);
+        max-height: calc(100vh - 44px);
+        overflow: auto;
+        background: #DCEBF7;
+        border: 1px solid #C6D8E8;
+        border-radius: 14px;
+        box-shadow: 0 18px 55px rgba(16, 39, 68, 0.25);
+    }
+
+    .my-advances-page .advance-request-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 20px 24px 14px;
+        border-bottom: 1px solid rgba(91, 125, 157, 0.18);
+    }
+
         .my-advances-page .advance-request-modal-header h4 {
             margin: 0 0 4px;
             color: #244D75;
             font-size: 19px;
             font-weight: 700;
         }
+
         .my-advances-page .advance-request-modal-header p {
             margin: 0;
             color: #647D94;
             font-size: 12px;
         }
-        .my-advances-page .advance-modal-close {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            font-size: 20px;
-            line-height: 1;
-        }
-        .my-advances-page .advance-request-modal-body { padding: 20px 24px; }
-        .my-advances-page .advance-request-form-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-            grid-template-areas:
-                "type max"
-                "tenure ."
-                "amount installment"
-                "start end"
-                "reason reason";
-            column-gap: 28px;
-            row-gap: 15px;
-        }
-        .my-advances-page .advance-field-type { grid-area: type; }
-        .my-advances-page .advance-field-max { grid-area: max; }
-        .my-advances-page .advance-field-tenure { grid-area: tenure; }
-        .my-advances-page .advance-field-amount { grid-area: amount; }
-        .my-advances-page .advance-field-installment { grid-area: installment; }
-        .my-advances-page .advance-field-start { grid-area: start; }
-        .my-advances-page .advance-field-end { grid-area: end; }
-        .my-advances-page .advance-field-reason { grid-area: reason; }
-        .my-advances-page .advance-form-field { min-width: 0; }
+
+    .my-advances-page .advance-modal-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    .my-advances-page .advance-request-modal-body {
+        padding: 20px 24px;
+    }
+
+    .my-advances-page .advance-request-form-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        grid-template-areas:
+            "type max"
+            "tenure ."
+            "amount installment"
+            "start end"
+            "reason reason";
+        column-gap: 28px;
+        row-gap: 15px;
+    }
+
+    .my-advances-page .advance-field-type {
+        grid-area: type;
+    }
+
+    .my-advances-page .advance-field-max {
+        grid-area: max;
+    }
+
+    .my-advances-page .advance-field-tenure {
+        grid-area: tenure;
+    }
+
+    .my-advances-page .advance-field-amount {
+        grid-area: amount;
+    }
+
+    .my-advances-page .advance-field-installment {
+        grid-area: installment;
+    }
+
+    .my-advances-page .advance-field-start {
+        grid-area: start;
+    }
+
+    .my-advances-page .advance-field-end {
+        grid-area: end;
+    }
+
+    .my-advances-page .advance-field-reason {
+        grid-area: reason;
+    }
+
+    .my-advances-page .advance-form-field {
+        min-width: 0;
+    }
+
         .my-advances-page .advance-form-field label {
             display: block;
             margin: 0 0 6px;
@@ -686,6 +806,7 @@
             font-size: 12px;
             font-weight: 700;
         }
+
         .my-advances-page .advance-form-field input,
         .my-advances-page .advance-form-field select,
         .my-advances-page .advance-form-field textarea {
@@ -700,115 +821,161 @@
             font-size: 13px;
             outline: none;
         }
-        .my-advances-page .advance-form-field input:focus,
-        .my-advances-page .advance-form-field select:focus,
-        .my-advances-page .advance-form-field textarea:focus {
-            border-color: #4386D9;
-            box-shadow: 0 0 0 3px rgba(67, 134, 217, 0.13);
+
+            .my-advances-page .advance-form-field input:focus,
+            .my-advances-page .advance-form-field select:focus,
+            .my-advances-page .advance-form-field textarea:focus {
+                border-color: #4386D9;
+                box-shadow: 0 0 0 3px rgba(67, 134, 217, 0.13);
+            }
+
+            .my-advances-page .advance-form-field input[readonly] {
+                background: #EDF3F8;
+                color: #536B80;
+            }
+
+    .my-advances-page .advance-type-control {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+        .my-advances-page .advance-type-control select {
+            flex: 1;
         }
-        .my-advances-page .advance-form-field input[readonly] {
-            background: #EDF3F8;
-            color: #536B80;
+
+    .my-advances-page .advance-info-button {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .my-advances-page .advance-input-suffix {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+        .my-advances-page .advance-input-suffix input {
+            flex: 1;
         }
-        .my-advances-page .advance-type-control {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-        .my-advances-page .advance-type-control select { flex: 1; }
-        .my-advances-page .advance-info-button {
-            flex: 0 0 34px;
-            width: 34px;
-            height: 34px;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .my-advances-page .advance-input-suffix {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-        .my-advances-page .advance-input-suffix input { flex: 1; }
+
         .my-advances-page .advance-input-suffix span {
             color: #435D75;
             font-size: 12px;
             font-weight: 600;
         }
-        .my-advances-page .required-mark { color: #C34B4B; }
-        .my-advances-page .advance-field-hint {
-            display: block;
-            margin-top: 5px;
-            color: #607991;
-            font-size: 11px;
+
+    .my-advances-page .required-mark {
+        color: #C34B4B;
+    }
+
+    .my-advances-page .advance-field-hint {
+        display: block;
+        margin-top: 5px;
+        color: #607991;
+        font-size: 11px;
+    }
+
+    .my-advances-page .advance-field-reason {
+        grid-column: 1 / -1;
+    }
+
+    .my-advances-page .advance-form-field textarea {
+        min-height: 88px;
+        resize: vertical;
+    }
+
+    .my-advances-page .advance-request-note {
+        display: flex;
+        gap: 9px;
+        margin-top: 18px;
+        padding: 10px 12px;
+        border: 1px solid rgba(87, 125, 160, 0.18);
+        border-radius: 7px;
+        background: rgba(255,255,255,0.42);
+        color: #536D84;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+        .my-advances-page .advance-request-note i {
+            margin-top: 2px;
+            color: #4779AA;
         }
-        .my-advances-page .advance-field-reason { grid-column: 1 / -1; }
-        .my-advances-page .advance-form-field textarea {
-            min-height: 88px;
-            resize: vertical;
-        }
-        .my-advances-page .advance-request-note {
-            display: flex;
-            gap: 9px;
-            margin-top: 18px;
-            padding: 10px 12px;
-            border: 1px solid rgba(87, 125, 160, 0.18);
-            border-radius: 7px;
-            background: rgba(255,255,255,0.42);
-            color: #536D84;
-            font-size: 11px;
-            line-height: 1.5;
-        }
-        .my-advances-page .advance-request-note i { margin-top: 2px; color: #4779AA; }
-        .my-advances-page .advance-form-message {
-            margin-bottom: 15px;
-            padding: 9px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-        }
+
+    .my-advances-page .advance-form-message {
+        margin-bottom: 15px;
+        padding: 9px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+    }
+
         .my-advances-page .advance-form-message.error {
             border: 1px solid #E9B8B8;
             background: #FFF0F0;
             color: #9A3333;
         }
+
         .my-advances-page .advance-form-message.info {
             border: 1px solid #B9D4EA;
             background: #EFF7FD;
             color: #315F84;
         }
-        .my-advances-page .advance-request-modal-footer {
-            display: flex;
+
+    .my-advances-page .advance-request-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 24px 20px;
+        border-top: 1px solid rgba(91, 125, 157, 0.18);
+    }
+
+        .my-advances-page .advance-request-modal-footer .btn {
+            min-width: 105px;
+            border-radius: 7px;
+        }
+
+    body.advance-request-modal-open {
+        overflow: hidden;
+    }
+
+    @@media (max-width: 640px) {
+        .my-advances-page .advance-request-modal {
+            padding: 10px;
+        }
+
+        .my-advances-page .advance-request-dialog {
+            max-height: calc(100vh - 20px);
+        }
+
+        .my-advances-page .advance-request-modal-header,
+        .my-advances-page .advance-request-modal-body {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .my-advances-page .advance-request-form-grid {
+            grid-template-columns: 1fr;
+            grid-template-areas:
+                "type" "max" "tenure" "amount" "installment"
+                "start" "end" "reason";
+            row-gap: 12px;
+        }
+
+        .my-advances-page .my-advances-header-actions {
+            position: static;
+            margin-top: 12px;
+            margin-left: auto;
+            width: 100%;
             justify-content: flex-end;
-            gap: 9px;
-            padding: 14px 24px 20px;
-            border-top: 1px solid rgba(91, 125, 157, 0.18);
         }
-        .my-advances-page .advance-request-modal-footer .btn { min-width: 105px; border-radius: 7px; }
-        body.advance-request-modal-open { overflow: hidden; }
-
-        @@media (max-width: 640px) {
-            .my-advances-page .advance-request-modal { padding: 10px; }
-            .my-advances-page .advance-request-dialog { max-height: calc(100vh - 20px); }
-            .my-advances-page .advance-request-modal-header,
-            .my-advances-page .advance-request-modal-body { padding-left: 16px; padding-right: 16px; }
-            .my-advances-page .advance-request-form-grid {
-                grid-template-columns: 1fr;
-                grid-template-areas:
-                    "type" "max" "tenure" "amount" "installment"
-                    "start" "end" "reason";
-                row-gap: 12px;
-            }
-            .my-advances-page .my-advances-header-actions {
-                position: static;
-                margin-top: 12px;
-                margin-left: auto;
-                width: 100%;
-                justify-content: flex-end;
-            }
-        }
-
-    </style>
+    }
+</style>
 
 @section Scripts {
     @* Keep the same CDN-based Kendo dependency sequence used by My Leaves/Index.cshtml. *@
@@ -1087,13 +1254,13 @@
                                 "CurrentApprovalStage"
                             ],
                             columnMetadata: [
-                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
+                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:145, dataType:"string", alignment:"left", order:1 },
                                 { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:150, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure (Months)", width:125, dataType:"number", format:"n0", alignment:"center", order:4 },
+                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Rqsted. Amount", width:150, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:125, dataType:"number", format:"n0", alignment:"center", order:4 },
                                 { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:5 },
-                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
+                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
                                 { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
                             ]
                         },
@@ -1121,16 +1288,16 @@
 
             async function loadPendingAdvanceRequests() {
                 var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
-                ));
+                                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
+                            ));
 
-                try {
-                    var response = await fetch(endpoint, {
-                        method: "GET",
-                        headers: { "Accept": "application/json" },
-                        credentials: "same-origin",
-                        cache: "no-store"
-                    });
+            try {
+                var response = await fetch(endpoint, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
 
                     if (!response.ok)
                         throw new Error("Pending advance service returned HTTP " + response.status + ".");
@@ -1568,7 +1735,7 @@
                     formatCurrency(getProperty(summary, "totalOutstanding", "TotalOutstanding"));
             }
 
-            
+
             function normalizeRepaymentHistory(rows) {
                 if (!Array.isArray(rows)) return [];
 
@@ -1590,16 +1757,16 @@
                 setDashboardStatus("Loading your advance information...", false);
 
                 var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                    Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
-                ));
+                                Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
+                        ));
 
-                try {
-                    var response = await fetch(endpoint, {
-                        method: "GET",
-                        headers: { "Accept": "application/json" },
-                        credentials: "same-origin",
-                        cache: "no-store"
-                    });
+            try {
+                var response = await fetch(endpoint, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
 
                     if (!response.ok) {
                         throw new Error("Advance service returned HTTP " + response.status + ".");
