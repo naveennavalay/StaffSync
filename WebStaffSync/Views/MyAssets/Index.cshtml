@@ -113,14 +113,6 @@
                             <div id="assetQuantityChartEmpty" class="analytics-empty" hidden>No assigned assets to summarize.</div>
                         </article>
 
-                        <article class="analytics-card analytics-card-wide analytics-detail-card">
-                            <div class="analytics-card-heading">
-                                <div><h3>Asset Allotment Details</h3><p>Asset name, allotted quantity and allotment date</p></div>
-                                <span class="analytics-icon analytics-icon-orange"><i class="fas fa-list-alt"></i></span>
-                            </div>
-                            <div id="assetAllotmentSummaryGrid"></div>
-                            <div id="assetAllotmentSummaryEmpty" class="analytics-empty" hidden>No allotment details are available.</div>
-                        </article>
                     </div>
 
                     <div class="asset-insight-strip" id="assetInsightStrip">
@@ -2124,6 +2116,7 @@
                                                 var assignedColumns = [
                                                     { field:"AssetCode", sourceName:"AssetCode", title:"Asset Code", width:125, dataType:"string", alignment:"left", order:0 },
                                                     { field:"AssetName", sourceName:"AssetName", title:"Asset Name", width:210, dataType:"string", alignment:"left", order:1 },
+                                                    { field:"Quantity", sourceName:"Quantity", title:"Quantity", width:95, dataType:"number", alignment:"center", order:2 },
                                                     { field:"AssetCategoryName", sourceName:"AssetCategoryName", title:"Category", width:155, dataType:"string", alignment:"left", order:3 },
                                                     { field:"SerialNumber", sourceName:"SerialNumber", title:"Serial Number", width:145, dataType:"string", alignment:"left", order:4 },
                                                     { field:"ModelNumber", sourceName:"ModelNumber", title:"Model Number", width:145, dataType:"string", alignment:"left", order:5 },
@@ -2245,65 +2238,6 @@
                                                             },
                                                             valueAxis: { min: 0, majorUnit: 1, line: { visible: false }, majorGridLines: { color: "#e8eef5" } },
                                                             tooltip: { visible: true, template: "#= category #: #= value #" }
-                                                        });
-                                                    }
-
-                                                    // Details are grouped by asset name and allotment date; each source row represents one allotted item.
-                                                    var detailMap = new Map();
-                                                    rows.forEach(function (row) {
-                                                        var name = String(row.AssetName || "").trim() || "Unspecified";
-                                                        var date = dateValue(row.IssueDate);
-                                                        var dateKey = date ? date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0") : "";
-                                                        var key = name + "|" + dateKey;
-                                                        if (!detailMap.has(key)) {
-                                                            detailMap.set(key, {
-                                                                AssetName: name,
-                                                                Quantity: 0,
-                                                                AllottedDate: date
-                                                            });
-                                                        }
-                                                        detailMap.get(key).Quantity += 1;
-                                                    });
-                                                    var detailRows = Array.from(detailMap.values()).sort(function (a, b) {
-                                                        var at = a.AllottedDate ? a.AllottedDate.getTime() : 0;
-                                                        var bt = b.AllottedDate ? b.AllottedDate.getTime() : 0;
-                                                        return bt - at || a.AssetName.localeCompare(b.AssetName);
-                                                    });
-
-                                                    var detailHost = document.getElementById("assetAllotmentSummaryGrid");
-                                                    var detailEmpty = document.getElementById("assetAllotmentSummaryEmpty");
-                                                    if (detailHost) {
-                                                        var oldGrid = $(detailHost).data("kendoGrid");
-                                                        if (oldGrid) oldGrid.destroy();
-                                                        detailHost.innerHTML = "";
-                                                        detailHost.style.display = detailRows.length ? "block" : "none";
-                                                    }
-                                                    if (detailEmpty) detailEmpty.hidden = detailRows.length > 0;
-                                                    if (detailHost && detailRows.length) {
-                                                        $(detailHost).kendoGrid({
-                                                            dataSource: {
-                                                                data: detailRows,
-                                                                pageSize: 10,
-                                                                schema: {
-                                                                    model: {
-                                                                        fields: {
-                                                                            AssetName: { type: "string" },
-                                                                            Quantity: { type: "number" },
-                                                                            AllottedDate: { type: "date" }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            },
-                                                            columns: [
-                                                                { field: "AssetName", title: "Asset Name", minResizableWidth: 220 },
-                                                                { field: "Quantity", title: "Quantity", width: 120, attributes: { style: "text-align:center" }, headerAttributes: { style: "text-align:center" } },
-                                                                { field: "AllottedDate", title: "Allotted Date", width: 160, format: "{0:dd-MMM-yyyy}", template: "#= AllottedDate ? kendo.toString(AllottedDate, 'dd-MMM-yyyy') : '—' #" }
-                                                            ],
-                                                            pageable: { refresh: true, pageSizes: [10, 20, 50], buttonCount: 5 },
-                                                            sortable: true,
-                                                            filterable: true,
-                                                            resizable: true,
-                                                            noRecords: { template: "No allotment details are available." }
                                                         });
                                                     }
 
@@ -2554,6 +2488,25 @@
                                                         var summary = getValue(result, "summary", "Summary") || {};
 
                                                         assignedAssetsData = Array.isArray(assignedRows) ? assignedRows.map(normalizeAsset) : [];
+
+                                                        // The service returns one row per assigned asset item.
+                                                        // Calculate the displayed quantity by asset name and category.
+                                                        var assignedQuantityMap = new Map();
+                                                        assignedAssetsData.forEach(function (asset) {
+                                                            var quantityKey = [
+                                                                String(asset.AssetName || "").trim().toLowerCase(),
+                                                                String(asset.AssetCategoryName || "").trim().toLowerCase()
+                                                            ].join("|");
+                                                            assignedQuantityMap.set(quantityKey, (assignedQuantityMap.get(quantityKey) || 0) + 1);
+                                                        });
+                                                        assignedAssetsData.forEach(function (asset) {
+                                                            var quantityKey = [
+                                                                String(asset.AssetName || "").trim().toLowerCase(),
+                                                                String(asset.AssetCategoryName || "").trim().toLowerCase()
+                                                            ].join("|");
+                                                            asset.Quantity = assignedQuantityMap.get(quantityKey) || 1;
+                                                        });
+
                                                         assignmentHistoryData = Array.isArray(historyRows) ? historyRows.map(normalizeAsset) : [];
 
                                                         setSummary(summary, assignedAssetsData, assignmentHistoryData);
