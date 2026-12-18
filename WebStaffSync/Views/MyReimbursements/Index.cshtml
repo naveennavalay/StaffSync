@@ -34,6 +34,7 @@
     <div class="reimb-summary-grid mb-4">
         <div class="reimb-summary-card card-pending"><div class="summary-label">Approval Pending</div><div class="summary-value" id="pendingCount">—</div><div class="summary-note">Awaiting first or second-level approval</div></div>
         <div class="reimb-summary-card card-approved"><div class="summary-label">Approved Reimbursements</div><div class="summary-value" id="approvedCount">—</div><div class="summary-note">Claims approved through the workflow</div></div>
+        <div class="reimb-summary-card card-pending"><div class="summary-label">Total Pending Request Amount</div><div class="summary-value" id="totalPendingRequestAmount">₹0.00</div><div class="summary-note">Sum of requests awaiting approval</div></div>
 
         <div class="reimb-summary-card card-requested"><div class="summary-label">Total Requested</div><div class="summary-value" id="totalRequested">—</div><div class="summary-note">Total unique claim amount submitted</div></div>
         <div class="reimb-summary-card card-paid"><div class="summary-label">Total Approved</div><div class="summary-value" id="totalApproved">—</div><div class="summary-note">Amount approved through workflow</div></div>
@@ -722,7 +723,7 @@
         }
     }
     /* Bootstrap panel-info appearance for reimbursement dashboard sections.
-                               Uses local styles so it works with the application's existing Bootstrap version. */
+                                   Uses local styles so it works with the application's existing Bootstrap version. */
     .reimbursements-page .content-panel.panel-info,
     .reimbursements-page .analytics-card.panel-info {
         border: 1px solid #bce8f1;
@@ -1847,6 +1848,15 @@
                     column[4]=true;
             });
         }
+        // Sum the Request Amount values from the complete pending-request data set.
+        // This uses the same rows supplied to the Approval Pending Reimbursements grid,
+        // so the card includes all pending requests, not only the currently visible page.
+        var totalPendingRequestAmount=pending.reduce(function(total,row){
+            var amount=pick(row,["requestAmount","requestedAmount","claimAmount","reimbursementAmount"]);
+            return total+num(amount);
+        },0);
+        document.getElementById("totalPendingRequestAmount").textContent=money(totalPendingRequestAmount);
+
         grid("pendingReimbursementsGrid","pendingGridEmpty",pending,common,"No pending reimbursement claims found.");
         // Calculate the pending-payment balance for each approved request using the same
         // Option B rule used by the reimbursement analytics: latest ledger closing balance
@@ -1888,7 +1898,7 @@
                 ?Math.min(approvedAmount,ledger.latestClosing)
                 :Math.max(0,approvedAmount-(ledger?ledger.paid:0));
         });
-        grid("approvedReimbursementsGrid","approvedGridEmpty",approved,[["approvalRequestCode","Request Code",155],["approvalRequestDate","Approval Date",130,"date"],["reimbursementTitle","Reimbursement Type",180],["approvedRequestAmount","Approved Request Amount",165,"number"],["paidAmount","Paid Amount",130,"number"],["lastTransactionAmount","Last Trans. Amount",145,"number"],["lastTransactionDate","Last Trans. Date",135,"date"],["outstandingAmount","Outstanding Amount",155,"number"]],"No approved reimbursement claims found.");grid("approvedReimbursementTransactionsGrid","approvedTransactionGridEmpty",approvedTransactions,[["approvalRequestCode","Approval Request Code",155],["transactionRequestCode","Transaction Code",145],["reimbursementTitle","Reimbursement Title",175],["description","Description",220],["transactionDate","Date",135,"date"],["transactionType","Tr. Type",120],["openingBalance","O. Balance",135,"number"],["creditAmount","Credit",115,"number"],["debitAmount","Debit",125,"number"],["closingBalance","C. Balance",140,"number"],["comments","Comments",220],["transactionId","Transaction ID",115,"number", true]],"No transactions are recorded for approved reimbursements.");grid("reimbursementHistoryGrid","historyGridEmpty",history,[["requestCode","Request Code",145],["reimbursementTitle","Reimbursement Type",180],["transactionDate","Transaction Date",140,"date"],["requestAmount","Request Amount",140,"number",true],["approvedAmount","Approved Amount",140,"number",true],["balanceAmount","Balance",130,"number"],["status","Status",150],["comments","Comments",220]],"No reimbursement history is available.");var chartTotals=buildCharts(all,pending,approved,history,approvedTransactions);document.getElementById("totalRequested").textContent=money(chartTotals.requested);document.getElementById("totalApproved").textContent=money(chartTotals.approved);document.getElementById("totalOutstanding").textContent=money(chartTotals.outstanding);document.getElementById("totalPaid").textContent=money(chartTotals.paid);statusMsg("");}catch(e){console.error(e);statusMsg(e.message||"Unable to load reimbursement information.",true)}finally{b.disabled=false}}
+        grid("approvedReimbursementsGrid","approvedGridEmpty",approved,[["approvalRequestCode","Request Code",155],["approvalRequestDate","Approval Date",130,"date"],["reimbursementTitle","Reimbursement Type",180],["approvedRequestAmount","Approved Request Amount",165,"number"],["paidAmount","Paid Amount",130,"number"],["lastTransactionAmount","Last Trans. Amount",145,"number"],["lastTransactionDate","Last Trans. Date",135,"date"],["outstandingAmount","Outstanding Amount",155,"number"]],"No approved reimbursement claims found.");grid("approvedReimbursementTransactionsGrid","approvedTransactionGridEmpty",approvedTransactions,[["approvalRequestCode","Approval Request Code",155],["reimbursementTitle","Reimbursement Title",175],["description","Description",220],["transactionDate","Date",115,"date"],["transactionType","Tr. Type",75],["openingBalance","O. Balance",115,"number"],["creditAmount","Credit",115,"number"],["debitAmount","Debit",115,"number"],["closingBalance","C. Balance",115,"number"],["comments","Comments",220],["transactionId","Transaction ID",115,"number", true]],"No transactions are recorded for approved reimbursements.");grid("reimbursementHistoryGrid","historyGridEmpty",history,[["requestCode","Request Code",145],["reimbursementTitle","Reimbursement Type",180],["transactionDate","Transaction Date",140,"date"],["requestAmount","Request Amount",140,"number",true],["approvedAmount","Approved Amount",140,"number",true],["balanceAmount","Balance",130,"number"],["status","Status",150],["comments","Comments",220]],"No reimbursement history is available.");var chartTotals=buildCharts(all,pending,approved,history,approvedTransactions);document.getElementById("totalRequested").textContent=money(chartTotals.requested);document.getElementById("totalApproved").textContent=money(chartTotals.approved);document.getElementById("totalOutstanding").textContent=money(chartTotals.outstanding);document.getElementById("totalPaid").textContent=money(chartTotals.paid);statusMsg("");}catch(e){console.error(e);statusMsg(e.message||"Unable to load reimbursement information.",true)}finally{b.disabled=false}}
         document.getElementById("refreshMyReimbursements").addEventListener("click",load);load();
         })();
     </script>
