@@ -3,7 +3,12 @@
     ViewData["PageTitle"] = "My Reimbursements";
     ViewData["PageDescription"] = "Track your reimbursement claims, approvals and payment history.";
 }
-<div class="reimbursements-page container-fluid">
+<div class="reimbursements-page container-fluid"
+     data-dashboard-url="@Url.Action("DashboardData", "MyReimbursements", new { client = ViewBag.ClientSlug })"
+     data-create-url="@Url.Action("CreateRequest", "MyReimbursements", new { client = ViewBag.ClientSlug })"
+     data-pending-payments-url="@Url.Action("PendingPaymentRequests", "MyReimbursements", new { client = ViewBag.ClientSlug })"
+     data-payment-details-url="@Url.Action("PaymentRequestDetails", "MyReimbursements", new { client = ViewBag.ClientSlug })"
+     data-save-payment-url="@Url.Action("SavePayment", "MyReimbursements", new { client = ViewBag.ClientSlug })">
     <div class="d-flex justify-content-between align-items-center page-heading mb-4">
         <div><div class="page-eyebrow">Employee Self-Service</div><h1 class="page-title">My Reimbursements</h1><p class="page-description">Track your reimbursement claims, approval progress and payment history.</p></div>
         <div class="d-flex align-items-center" style="gap:10px">
@@ -717,7 +722,7 @@
         }
     }
     /* Bootstrap panel-info appearance for reimbursement dashboard sections.
-                           Uses local styles so it works with the application's existing Bootstrap version. */
+                               Uses local styles so it works with the application's existing Bootstrap version. */
     .reimbursements-page .content-panel.panel-info,
     .reimbursements-page .analytics-card.panel-info {
         border: 1px solid #bce8f1;
@@ -1153,11 +1158,12 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="https://unpkg.com/jszip/dist/jszip.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script><script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script><script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
     <script>
         (function(){"use strict";
-        var url=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("DashboardData", "MyReimbursements", new { client = ViewBag.ClientSlug })));
-        var createUrl=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("CreateRequest", "MyReimbursements", new { client = ViewBag.ClientSlug })));
-        var pendingPaymentsUrl=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("PendingPaymentRequests", "MyReimbursements", new { client = ViewBag.ClientSlug })));
-        var paymentDetailsUrl=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("PaymentRequestDetails", "MyReimbursements", new { client = ViewBag.ClientSlug })));
-        var savePaymentUrl=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePayment", "MyReimbursements", new { client = ViewBag.ClientSlug })));
+        var reimbursementRoot=document.querySelector(".reimbursements-page");
+        var url=reimbursementRoot.getAttribute("data-dashboard-url");
+        var createUrl=reimbursementRoot.getAttribute("data-create-url");
+        var pendingPaymentsUrl=reimbursementRoot.getAttribute("data-pending-payments-url");
+        var paymentDetailsUrl=reimbursementRoot.getAttribute("data-payment-details-url");
+        var savePaymentUrl=reimbursementRoot.getAttribute("data-save-payment-url");
         function val(o,a,b){return o?(o[a]!==undefined&&o[a]!==null?o[a]:o[b]):null}function num(v){var n=Number(v);return Number.isFinite(n)?n:0}function money(v){return "₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
         function statusMsg(t,error){var e=document.getElementById("myReimbursementsStatus");e.textContent=t||"";e.hidden=!t;e.className="alert py-2 "+(error?"alert-danger":"alert-info")}
         var reimbursementTypes=[];
