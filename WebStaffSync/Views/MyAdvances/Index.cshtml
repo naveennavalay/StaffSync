@@ -33,6 +33,10 @@
                             aria-controls="advanceRequestModal">
                         <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Advance
                     </button>
+                    <button type="button" class="advance-action-menu-item" role="menuitem"
+                            id="openAdvanceRepaymentButton">
+                        <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Advance Repayment
+                    </button>
                 </div>
             </div>
         </div>
@@ -723,6 +727,12 @@
             outline: none;
         }
 
+    .my-advances-page .advance-action-target-highlight {
+        outline: 2px solid rgba(52, 144, 220, .45);
+        outline-offset: 3px;
+        transition: outline-color .25s ease;
+    }
+
     /* Request Advance action and modal */
     .my-advances-page .my-advances-header-actions {
         gap: 10px;
@@ -1355,13 +1365,13 @@
                                 "CurrentApprovalStage"
                             ],
                             columnMetadata: [
-                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:145, dataType:"string", alignment:"left", order:0 },
+                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:1 },
                                 { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:200, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:125, dataType:"number", format:"n0", alignment:"center", order:4 },
-                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:5 },
-                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
+                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:155, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:100, dataType:"number", format:"n0", alignment:"center", order:4 },
+                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:135, dataType:"number", format:"n2", alignment:"right", order:5 },
+                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
                                 { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
                             ]
                         },
@@ -2275,7 +2285,10 @@
                         setActionMenuOpen(actionMenu.hidden);
                     });
                     actionMenu.addEventListener("click", function (event) {
-                        if (event.target.closest("#openAdvanceRequestButton")) setActionMenuOpen(false);
+                        if (event.target.closest("#openAdvanceRequestButton") ||
+                            event.target.closest("#openAdvanceRepaymentButton")) {
+                            setActionMenuOpen(false);
+                        }
                     });
                     document.addEventListener("click", function (event) {
                         if (!actionDropdown.contains(event.target)) setActionMenuOpen(false);
@@ -2292,6 +2305,22 @@
                 var form = document.getElementById("advanceRequestForm");
 
                 if (openButton) openButton.addEventListener("click", openAdvanceRequestModal);
+
+                // Advance Repayment takes the employee to the existing repayment history section.
+                var repaymentActionButton = document.getElementById("openAdvanceRepaymentButton");
+                if (repaymentActionButton) {
+                    repaymentActionButton.addEventListener("click", function () {
+                        var repaymentPanel = document.getElementById("repaymentHistoryPanel");
+                        if (repaymentPanel) {
+                            repaymentPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+                            repaymentPanel.classList.add("advance-action-target-highlight");
+                            window.setTimeout(function () {
+                                repaymentPanel.classList.remove("advance-action-target-highlight");
+                            }, 1600);
+                        }
+                    });
+                }
+
                 var advanceTypeSelect = document.getElementById("requestAdvanceType");
                 if (advanceTypeSelect) advanceTypeSelect.addEventListener("change", loadSelectedAdvanceEligibility);
                 if (closeButton) closeButton.addEventListener("click", closeAdvanceRequestModal);
