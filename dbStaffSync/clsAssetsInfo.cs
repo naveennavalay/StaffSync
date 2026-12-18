@@ -1138,11 +1138,11 @@ namespace dbStaffSync
 
                 if(FirstApproverStatus == "Approved")
                 {
-                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestByStatus = True, RequestedToStatus = True, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
+                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestByStatus = True, RequestedDate = #" + DateTime.Today.Date.ToString("dd-MMM-yyyy") + "#, RequestedToStatus = True, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
                 }
                 else if(FirstApproverStatus == "In Progress")
                 {
-                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestByStatus = True, RequestedToStatus = False, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
+                    strQuery = "UPDATE EmpAssetRequest SET AssetRequestByStatus = True, RequestedDate = #" + DateTime.Today.Date.ToString("dd-MMM-yyyy") + "#, RequestedToStatus = False, AssetRequestStatus = False WHERE AssetRequestID = " + AssetRequestID;
                 }
                 else if (FirstApproverStatus == "Cancelled" )
                 {

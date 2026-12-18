@@ -2371,6 +2371,7 @@
                                                                 "RequestedQuantity",
                                                                 "RequestComments",
                                                                 "CurrentApprovalStage",
+                                                                "CurrentApproverDisplay",
                                                                 "DaysPending"
                                                             ],
                                                             columnMetadata: [
@@ -2382,11 +2383,8 @@
                                                                 { field:"RequestedQuantity", sourceName:"RequestedQuantity", title:"Requested Quantity", width:135, dataType:"number", format:"n2", alignment:"right", order:5 },
                                                                 { field:"RequestComments", sourceName:"RequestComments", title:"Request Remarks", width:190, dataType:"string", alignment:"left", order:6 },
                                                                 { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:180, dataType:"string", alignment:"left", order:7 },
-                                                                { field:"DaysPending", sourceName:"DaysPending", title:"Days Pending", width:115, dataType:"number", alignment:"center", order:8 },
-                                                                { field:"FirstApproverCode", sourceName:"FirstApproverCode", title:"First Approver Emp Code", width:155, dataType:"string", alignment:"left", order:9 },
-                                                                { field:"FirstApproverName", sourceName:"FirstApproverName", title:"First Approver Emp Name", width:190, dataType:"string", alignment:"left", order:10 },
-                                                                { field:"SecondApproverCode", sourceName:"SecondApproverCode", title:"Second Approver Emp Code", width:160, dataType:"string", alignment:"left", order:11 },
-                                                                { field:"SecondApproverName", sourceName:"SecondApproverName", title:"Second Approver Emp Name", width:195, dataType:"string", alignment:"left", order:12 }
+                                                                { field:"CurrentApproverDisplay", sourceName:"CurrentApproverDisplay", title:"Approver Code / Name", width:260, dataType:"string", alignment:"left", order:8 },
+                                                                { field:"DaysPending", sourceName:"DaysPending", title:"Days Pending", width:115, dataType:"number", alignment:"center", order:9 }
                                                             ]
                                                         },
                                                         gridOptions: {
@@ -2409,6 +2407,41 @@
                                                             height: 360
                                                         }
                                                     });
+
+                                                    // Exactly one approver column is rendered. Set its title to the
+                                                    // applicable stage when all loaded rows share that stage.
+                                                    var approvalStages = new Set(
+                                                        pendingAssetRequestsData.map(function (row) {
+                                                            return String(row.CurrentApprovalStage || "").trim().toLowerCase();
+                                                        }).filter(Boolean)
+                                                    );
+
+                                                    var approverColumnTitle = "Approver Code / Name";
+                                                    if (approvalStages.size === 1) {
+                                                        var onlyStage = Array.from(approvalStages)[0];
+                                                        if (onlyStage === "pending with first approver") {
+                                                            approverColumnTitle = "First Approver Code / Name";
+                                                        } else if (onlyStage === "pending with second approver") {
+                                                            approverColumnTitle = "Second Approver Code / Name";
+                                                        }
+                                                    }
+
+                                                    var assetKendoGrid = window.jQuery
+                                                        ? window.jQuery(gridElement).data("kendoGrid")
+                                                        : null;
+                                                    if (assetKendoGrid) {
+                                                        var approverColumn = assetKendoGrid.columns.find(function (column) {
+                                                            return column.field === "CurrentApproverDisplay";
+                                                        });
+                                                        if (approverColumn) {
+                                                            assetKendoGrid.thead.find("th[data-field='CurrentApproverDisplay']")
+                                                                .text(approverColumnTitle);
+                                                        }
+                                                        if (typeof assetKendoGrid.resize === "function") {
+                                                            assetKendoGrid.resize();
+                                                        }
+                                                    }
+
                                                 }
 
                                                 async function loadPendingAssetRequests() {
@@ -2455,10 +2488,23 @@
                                                                     getValue(item, "approvalStatus", "ApprovalStatus") ||
                                                                         getValue(item, "currentApprovalStage", "CurrentApprovalStage")
                                                                 ),
-                                                                FirstApproverCode: getValue(item, "firstApproverCode", "FirstApproverCode") || "",
-                                                                FirstApproverName: getValue(item, "firstApproverName", "FirstApproverName") || "",
-                                                                SecondApproverCode: getValue(item, "secondApproverCode", "SecondApproverCode") || "",
-                                                                SecondApproverName: getValue(item, "secondApproverName", "SecondApproverName") || ""
+                                                                CurrentApproverDisplay: (function () {
+                                                                    var status = String(getValue(item, "approvalStatus", "ApprovalStatus") ||
+                                                                        getValue(item, "currentApprovalStage", "CurrentApprovalStage") || "").trim().toLowerCase();
+
+                                                                    var code = "";
+                                                                    var name = "";
+
+                                                                    if (status === "pending with first approver") {
+                                                                        code = getValue(item, "firstApproverCode", "FirstApproverCode") || "";
+                                                                        name = getValue(item, "firstApproverName", "FirstApproverName") || "";
+                                                                    } else if (status === "pending with second approver") {
+                                                                        code = getValue(item, "secondApproverCode", "SecondApproverCode") || "";
+                                                                        name = getValue(item, "secondApproverName", "SecondApproverName") || "";
+                                                                    }
+
+                                                                    return [code, name].filter(Boolean).join(" / ");
+                                                                })()
                                                             };
                                                         }) : [];
 
