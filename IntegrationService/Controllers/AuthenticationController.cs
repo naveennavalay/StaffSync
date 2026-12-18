@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Net;
 using System.Web.Http;
 using IntegrationService.Infrastructure;
@@ -63,17 +65,25 @@ namespace IntegrationService.Controllers
                 if (!authenticated)
                     return InvalidCredentials();
 
-                // Do not call getLoggedInUserInfo() here.
-                // That desktop method populates ModelStaffSync.CurrentUser,
-                // which is shared static state and is not safe for concurrent
-                // WebStaffSync employee sessions.
+                // Resolve this user's assigned roles through the existing DAL.
+                // GetRolesAndResponsibilitiesInfo reads UserRoles and Roles;
+                // no desktop CurrentUser static state is used.
+                var assignedRoles = new DALStaffSync.clsRolesAndResponsibilities()
+                    .GetRolesAndResponsibilitiesInfo(userInfo.UserID);
+
+                var roleNames = (assignedRoles ?? new List<ModelStaffSync.RolesAndResponsibilitiesInfo>())
+                    .Where(role => role != null && !string.IsNullOrWhiteSpace(role.RoleTitle))
+                    .Select(role => role.RoleTitle.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
 
                 return Ok(new LoginResponse
                 {
                     Success = true,
                     Message = "Login successful.",
                     EmployeeId = userInfo.EmpID,
-                    UserName = userInfo.EmpUserName
+                    UserName = userInfo.EmpUserName,
+                    Roles = roleNames
                 });
             }
             catch (Exception ex)
@@ -114,5 +124,6 @@ namespace IntegrationService.Controllers
         public string Message { get; set; }
         public int EmployeeId { get; set; }
         public string UserName { get; set; }
+        public List<string> Roles { get; set; } = new List<string>();
     }
 }

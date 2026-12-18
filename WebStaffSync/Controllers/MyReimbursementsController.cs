@@ -343,11 +343,13 @@ namespace WebStaffSync.Controllers
                             t.TryGetProperty("approvalRequestCode", out var txApprovalCode) &&
                             string.Equals(txApprovalCode.GetString(), approvalCode,
                                 StringComparison.OrdinalIgnoreCase))
+                        // Match the WinForms DAL: the latest ledger row is the one
+                        // with the greatest ReimbRequestDetailID (transactionId).
+                        // Transaction dates are not guaranteed to be chronological.
                         .OrderByDescending(t =>
-                            t.TryGetProperty("transactionDate", out var dt) &&
-                            dt.ValueKind == JsonValueKind.String
-                                ? dt.GetDateTime()
-                                : DateTime.MinValue)
+                            t.TryGetProperty("transactionId", out var detailId) &&
+                            detailId.TryGetInt32(out var parsedDetailId)
+                                ? parsedDetailId : 0)
                         .ThenByDescending(t =>
                             t.TryGetProperty("orderId", out var order) && order.TryGetInt32(out var orderId)
                                 ? orderId : 0)

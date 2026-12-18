@@ -86,6 +86,19 @@ namespace WebStaffSync.Controllers
                     new Claim(ClaimTypes.Name, result.UserName ?? model.UserName.Trim())
                 };
 
+                // Add every role returned by IntegrationService as a standard
+                // role claim so User.IsInRole() and [Authorize(Roles=...)] work.
+                foreach (var roleName in result.Roles ?? new List<string>())
+                {
+                    if (!string.IsNullOrWhiteSpace(roleName) &&
+                        !claims.Any(claim =>
+                            claim.Type == ClaimTypes.Role &&
+                            string.Equals(claim.Value, roleName.Trim(), StringComparison.OrdinalIgnoreCase)))
+                    {
+                        claims.Add(new Claim(ClaimTypes.Role, roleName.Trim()));
+                    }
+                }
+
                 var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 var principal = new ClaimsPrincipal(identity);
 
@@ -120,6 +133,7 @@ namespace WebStaffSync.Controllers
             public string? Message { get; set; }
             public int EmployeeId { get; set; }
             public string? UserName { get; set; }
+            public List<string>? Roles { get; set; }
         }
 
         [HttpPost]

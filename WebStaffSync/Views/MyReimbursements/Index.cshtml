@@ -76,7 +76,6 @@
             </div>
             <div id="reimbRequestFormMessage" class="reimb-request-form-message" role="status" hidden></div>
             <div class="reimb-request-actions">
-                <button type="button" class="btn btn-primary" id="generateReimbursementDescription"><i class="fas fa-file-alt mr-1"></i>Generate</button>
                 <button type="button" class="btn btn-success" id="saveReimbursementRequest"><i class="fas fa-save mr-1"></i>Save</button>
                 <button type="button" class="btn btn-secondary" id="cancelReimbursementRequest"><i class="fas fa-file-circle-xmark mr-1"></i>Cancel</button>
                 <button type="button" class="btn btn-outline-secondary reimb-close-me" id="closeReimbursementRequestBottom"><i class="fas fa-reply mr-1"></i>Close Me</button>
@@ -718,7 +717,7 @@
         }
     }
     /* Bootstrap panel-info appearance for reimbursement dashboard sections.
-               Uses local styles so it works with the application's existing Bootstrap version. */
+                           Uses local styles so it works with the application's existing Bootstrap version. */
     .reimbursements-page .content-panel.panel-info,
     .reimbursements-page .analytics-card.panel-info {
         border: 1px solid #bce8f1;
@@ -1178,7 +1177,6 @@
             });
         })();
         function showReimbFormMessage(message){var el=document.getElementById("reimbRequestFormMessage");el.textContent=message;el.hidden=false}
-        function generateReimbursementDescription(){var select=document.getElementById("reimbRequestType"),title=select.options[select.selectedIndex]?select.options[select.selectedIndex].text:"";var amount=Number(document.getElementById("reimbRequestAmount").value);if(!select.value){showReimbFormMessage("Please select a reimbursement type first.");return}if(!Number.isFinite(amount)||amount<0){showReimbFormMessage("Please enter a valid reimbursement amount.");return}document.getElementById("reimbRequestDescription").value='Please approve my "'+title+'" reimbursement amount of '+amount.toFixed(2)+'/- .\n\nMore details as below:';document.getElementById("reimbRequestFormMessage").hidden=true}
         // Action dropdown behavior is managed locally so it works with either Bootstrap 4 or 5.
         (function(){
             var wrapper=document.getElementById("reimbursementActionsMenu");
@@ -1208,7 +1206,6 @@
         document.getElementById("newReimbursementRequest").addEventListener("click",openReimbursementRequest);
         ["closeReimbursementRequest","closeReimbursementRequestBottom","cancelReimbursementRequest"].forEach(function(id){document.getElementById(id).addEventListener("click",closeReimbursementRequest)});
         document.querySelector("#reimbursementRequestModal [data-reimb-close]").addEventListener("click",closeReimbursementRequest);
-        document.getElementById("generateReimbursementDescription").addEventListener("click",generateReimbursementDescription);
         document.getElementById("reimbRequestType").addEventListener("change",function(){document.getElementById("reimbRequestFormMessage").hidden=true});
         document.getElementById("saveReimbursementRequest").addEventListener("click",async function(){var select=document.getElementById("reimbRequestType"),amount=Number(document.getElementById("reimbRequestAmount").value),date=document.getElementById("reimbRequestDate").value,description=document.getElementById("reimbRequestDescription").value||"",button=this;if(!select.value){showReimbFormMessage("Please select a reimbursement type.");return}if(!Number.isFinite(amount)||amount<=0){showReimbFormMessage("Please enter an amount greater than zero.");return}if(!date){showReimbFormMessage("Please select the request date.");return}if(date>(function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()){showReimbFormMessage("Request date cannot be in the future.");return}var token=document.querySelector('#reimbursementRequestForm input[name="__RequestVerificationToken"]');button.disabled=true;button.dataset.originalText=button.textContent;button.textContent="Saving...";try{var response=await fetch(createUrl,{method:"POST",headers:{"Content-Type":"application/json","RequestVerificationToken":token?token.value:""},body:JSON.stringify({reimbID:Number(select.value),amount:amount,requestDate:date,includeInNextPayslipProcess:document.getElementById("reimbIncludeNextPayslip").checked,description:description})});var result=await response.json().catch(function(){return {};});if(!response.ok||result.success===false)throw new Error(result.message||"Unable to save the reimbursement request.");showReimbFormMessage((result.message||"Reimbursement request submitted successfully.")+(result.requestCode?" Request Code: "+result.requestCode:""));document.getElementById("reimbRequestAmount").value="0";document.getElementById("reimbRequestDescription").value="";document.getElementById("reimbIncludeNextPayslip").checked=false;await load();setTimeout(closeReimbursementRequest,1200)}catch(error){showReimbFormMessage(error.message||"Unable to save the reimbursement request.")}finally{button.disabled=false;button.textContent="Save"}});
 
@@ -1250,7 +1247,7 @@
                         paymentField(x, ["requestDate", "RequestDate", "ReimbursRequestDate", "ReimbursementRequestDate"]),
                         paymentField(x, ["requestStatus", "RequestStatus", "Status"]),
                         paymentField(x, ["lastPayDate", "LastPayDate", "paymentDate", "PaymentDate", "ReimbRequestTRDate"]),
-                        paymentField(x, ["outstandingBalance", "OutstandingBalance", "closingBalance", "ClosingBalance", "currentBalance", "CurrentBalance"]),
+                        paymentField(x, ["CBalance", "cBalance", "closingBalance", "ClosingBalance", "outstandingBalance", "OutstandingBalance", "currentBalance", "CurrentBalance"]),
                         paymentField(x, ["comments", "Comments", "reimbursementComments", "ReimbursementComments", "ReimbursAproveComments1"])
                     ].join(" ").toLowerCase().includes(q);
                 });
@@ -1286,7 +1283,7 @@
                         '<td>' + esc(paymentDate(requestDate)) + '</td>' +
                         '<td>' + esc(paymentField(x, ["requestStatus", "RequestStatus", "Status"])) + '</td>' +
                         '<td>' + esc(paymentDate(lastPayDate)) + '</td>' +
-                        '<td>' + money(paymentField(x, ["outstandingBalance", "OutstandingBalance", "closingBalance", "ClosingBalance", "currentBalance", "CurrentBalance"])) + '</td>' +
+                        '<td>' + money(paymentField(x, ["CBalance", "cBalance", "closingBalance", "ClosingBalance", "outstandingBalance", "OutstandingBalance", "currentBalance", "CurrentBalance"])) + '</td>' +
                         '<td>' + esc(comments || "") + '</td>' +
                         '</tr>';
                 });
@@ -1306,7 +1303,7 @@
             }
             function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
             async function loadPaymentRequests(){paymentMessage("Loading reimbursement requests...");try{var r=await fetch(pendingPaymentsUrl+(pendingPaymentsUrl.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store"});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while loading payment requests."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to load payment requests.");paymentRows=Array.isArray(d.data)?d.data:(Array.isArray(d.requests)?d.requests:[]);renderPaymentRequests();paymentMessage("")}catch(e){paymentMessage(e.message,true)}}
-            function renderPaymentTransactions(items){var host=document.getElementById("paymentTransactionGrid");if(!items||!items.length){host.innerHTML='<div class="analytics-empty">No payment transactions recorded.</div>';return}var credit=0,debit=0,html='<table><thead><tr><th>Date</th><th>O. Balance</th><th>Cr. Amount</th><th>Dr. Amount</th><th>C. Balance</th><th>Trans. Type</th><th>Comments</th></tr></thead><tbody>';items.forEach(function(x){credit+=num(x.CrAmount??x.crAmount);debit+=num(x.DrAmount??x.drAmount);html+='<tr><td>'+esc(paymentDate(x.ReimbRequestTRDate??x.reimbRequestTRDate))+'</td><td>'+money(x.OBalance??x.oBalance)+'</td><td>'+money(x.CrAmount??x.crAmount)+'</td><td>'+money(x.DrAmount??x.drAmount)+'</td><td>'+money(x.CBalance??x.cBalance)+'</td><td>'+esc(x.TRType??x.tRType)+'</td><td>'+esc(x.Comments??x.comments)+'</td></tr>'});host.innerHTML=html+'</tbody></table>';document.getElementById("paymentTotalCredit").textContent=money(credit);document.getElementById("paymentTotalDebit").textContent=money(debit)}
+            function renderPaymentTransactions(items){var host=document.getElementById("paymentTransactionGrid");if(!items||!items.length){host.innerHTML='<div class="analytics-empty">No payment transactions recorded.</div>';return}var credit=0,debit=0,html='<table><thead><tr><th>Date</th><th>O. Balance</th><th>Cr. Amount</th><th>Dr. Amount</th><th>C. Balance</th><th>Trans. Type</th><th>Comments</th></tr></thead><tbody>';items.forEach(function(x){credit+=num(pick(x,["CrAmount","crAmount"]));debit+=num(pick(x,["DrAmount","drAmount"]));html+='<tr><td>'+esc(paymentDate(pick(x,["ReimbRequestTRDate","reimbRequestTRDate"])))+'</td><td>'+money(pick(x,["OBalance","oBalance"]))+'</td><td>'+money(pick(x,["CrAmount","crAmount"]))+'</td><td>'+money(pick(x,["DrAmount","drAmount"]))+'</td><td>'+money(pick(x,["CBalance","cBalance"]))+'</td><td>'+esc(pick(x,["TRType","tRType"]))+'</td><td>'+esc(pick(x,["Comments","comments"]))+'</td></tr>'});host.innerHTML=html+'</tbody></table>';document.getElementById("paymentTotalCredit").textContent=money(credit);document.getElementById("paymentTotalDebit").textContent=money(debit)}
             async function selectPaymentRequest(id,row){try{document.querySelectorAll("#paymentRequestsGrid tr.selected").forEach(function(x){x.classList.remove("selected")});if(row)row.classList.add("selected");paymentMessage("Loading selected reimbursement request...");var r=await fetch(paymentDetailsUrl+(paymentDetailsUrl.includes("?")?"&":"?")+"requestId="+id,{credentials:"same-origin",cache:"no-store"});var d=await r.json().catch(function(){return {success:false,message:"The server returned an invalid response while loading the selected request."};});if(!r.ok||!d.success)throw new Error(d.message||"Unable to load selected request.");selectedPayment=d.request;var x=selectedPayment;document.getElementById("selectedPaymentRequest").hidden=false;document.getElementById("paymentRequestCode").value=x.requestCode||"";document.getElementById("paymentReimbursementType").value=x.reimbursementType||"";document.getElementById("paymentOriginalRequestDate").value=paymentDate(paymentField(x,["requestDate","RequestDate","ReimbursRequestDate","ReimbursementRequestDate"]));document.getElementById("paymentRequestStatus").value=x.requestStatus||"";document.getElementById("paymentOpeningBalance").value=money(x.openingBalance);document.getElementById("paymentCurrentBalance").value=money(x.currentBalance);document.getElementById("paymentTotalBalance").textContent=money(x.currentBalance);document.getElementById("paymentTotalOutstanding").textContent=money(x.currentBalance);document.getElementById("paymentAmount").value="";document.getElementById("paymentAmount").max=String(x.currentBalance);document.getElementById("paymentDate").value=(function(){var t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")})();document.getElementById("saveReimbursementPayment").disabled=false;renderPaymentTransactions(d.transactions||[]);paymentMessage("")}catch(e){paymentMessage(e.message,true)}}
             document.getElementById("openReimbursementPayments").addEventListener("click",function(){paymentModal(true);document.getElementById("selectedPaymentRequest").hidden=true;selectedPayment=null;paymentRows=[];document.getElementById("paymentRequestsGrid").innerHTML="";document.getElementById("saveReimbursementPayment").disabled=true;paymentMessage("Click Browse to list reimbursement requests with an outstanding balance.")});
             ["closeReimbursementPayments","closeReimbursementPaymentsBottom","cancelReimbursementPayment"].forEach(function(id){document.getElementById(id).addEventListener("click",function(){paymentModal(false)})});
@@ -1747,7 +1744,7 @@
             });
             return chartTotals;
         }
-        async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};populateReimbursementTypes(data);[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount] ].forEach(x=>document.getElementById(x[0]).textContent=x[1]??0);
+        async function load(){var b=document.getElementById("refreshMyReimbursements");b.disabled=true;statusMsg("Loading your reimbursement information...");try{var response=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});var data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Unable to load reimbursement data.");var s=data.summary||{};populateReimbursementTypes(data);[ ["pendingCount",s.pendingCount],["approvedCount",s.approvedCount] ].forEach(x=>document.getElementById(x[0]).textContent=(x[1]!==undefined&&x[1]!==null?x[1]:0));
         var pending=data.pendingRequests||[],approved=data.approvedRequests||[],approvedTransactions=data.approvedTransactions||[],history=data.history||[],all=data.allRequests||[];
         // Normalize history API field-name variants for the History of Reimbursements grid.
         // Keep original row properties and only populate a display field when its current value is missing.
@@ -1854,12 +1851,12 @@
             if(!code)return;
             if(!approvedPaymentBalances[code])approvedPaymentBalances[code]={paid:0,latestDate:null,latestIndex:-1,latestClosing:null,latestTransactionDate:null,latestTransactionIndex:-1,latestTransactionAmount:0};
             var ledger=approvedPaymentBalances[code];
-            var debit=Number(tx.debitAmount??tx.paidAmount??tx.amountPaid??tx.paymentAmount??0)||0;
-            var credit=Number(tx.creditAmount??tx.credit??0)||0;
+            var debit=Number(pick(tx,["debitAmount","paidAmount","amountPaid","paymentAmount"])||0)||0;
+            var credit=Number(pick(tx,["creditAmount","credit"])||0)||0;
             ledger.paid+=Math.max(0,debit);
             var rawDate=tx.transactionDate||tx.paymentDate||tx.issuedDate||tx.createdDate;
             var txDate=chartDate(rawDate);
-            var rawClosing=tx.closingBalance??tx.outstandingBalance??tx.balanceAmount;
+            var rawClosing=pick(tx,["closingBalance","outstandingBalance","balanceAmount"]);
             var closing=rawClosing===undefined||rawClosing===null||rawClosing===""?null:Math.max(0,Number(rawClosing)||0);
             if(closing!==null&&(!ledger.latestDate||(txDate&&txDate>=ledger.latestDate)||(!txDate&&index>ledger.latestIndex))){
                 ledger.latestDate=txDate||ledger.latestDate;
@@ -1871,12 +1868,12 @@
                (!txDate&&!ledger.latestTransactionDate&&index>ledger.latestTransactionIndex)){
                 ledger.latestTransactionDate=txDate;
                 ledger.latestTransactionIndex=index;
-                ledger.latestTransactionAmount=Math.abs(debit)>0?Math.abs(debit):(Math.abs(credit)>0?Math.abs(credit):Math.abs(Number(tx.transactionAmount??tx.amount??0)||0));
+                ledger.latestTransactionAmount=Math.abs(debit)>0?Math.abs(debit):(Math.abs(credit)>0?Math.abs(credit):Math.abs(Number(pick(tx,["transactionAmount","amount"])||0)||0));
             }
         });
         approved.forEach(function(row){
             var code=String(row.approvalRequestCode||row.requestCode||row.approvalCode||row.requestNo||"").trim();
-            var approvedAmount=Math.max(0,Number(row.approvedRequestAmount??row.approvedAmount??row.approvalAmount??0)||0);
+            var approvedAmount=Math.max(0,Number(pick(row,["approvedRequestAmount","approvedAmount","approvalAmount"])||0)||0);
             var ledger=code?approvedPaymentBalances[code]:null;
             row.paidAmount=ledger?Math.max(0,ledger.paid):0;
             row.lastTransactionAmount=ledger?Math.max(0,ledger.latestTransactionAmount||0):0;

@@ -120,16 +120,20 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
                     <span>My Assets</span>
                 </a>
+                @if (User.IsInRole("Global Administrator"))
+                {
 
-                <a id="myApprovalsNavLink"
-                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyApprovals" ? "active" : "")"
-                   asp-controller="MyApprovals" asp-action="Index" asp-route-client="@clientSlug"
-                   data-count-url="@Url.Action("Count", "MyApprovals", new { client = clientSlug })">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
-                    <span>My Approvals</span>
-                    <span id="myApprovalsPendingDot" class="my-approvals-pending-dot" hidden
-                          role="img" aria-label="Pending approvals" title="You have pending approvals"></span>
-                </a>
+                    <a id="myApprovalsNavLink"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyApprovals" ? "active" : "")"
+                       asp-controller="MyApprovals" asp-action="Index" asp-route-client="@clientSlug"
+                       data-count-url="@Url.Action("Count", "MyApprovals", new { client = clientSlug })">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
+                        <span>My Approvals</span>
+                        <span id="myApprovalsPendingDot" class="my-approvals-pending-dot" hidden
+                              role="img" aria-label="Pending approvals" title="You have pending approvals"></span>
+                    </a>
+
+                }
             </nav>
 
             <div class="sidebar-bottom">
