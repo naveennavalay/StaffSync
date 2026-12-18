@@ -20,11 +20,21 @@
             </div>
         </div>
         <div class="d-flex align-items-center flex-wrap my-advances-header-actions">
-            <button type="button" class="btn btn-primary request-advance-button"
-                    id="openAdvanceRequestButton" aria-haspopup="dialog"
-                    aria-controls="advanceRequestModal">
-                <i class="fas fa-plus-circle mr-2"></i>Request Advance
-            </button>
+            <div class="advance-action-dropdown" id="advanceActionDropdownContainer">
+                <button type="button" class="advance-action-toggle"
+                        id="advanceActionsDropdown" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="advanceActionsMenu">
+                    <span>Action</span><span class="advance-action-caret" aria-hidden="true"></span>
+                </button>
+                <div class="advance-action-menu" id="advanceActionsMenu" role="menu"
+                     aria-labelledby="advanceActionsDropdown" hidden>
+                    <button type="button" class="advance-action-menu-item" role="menuitem"
+                            id="openAdvanceRequestButton" aria-haspopup="dialog"
+                            aria-controls="advanceRequestModal">
+                        <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Advance
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -628,10 +638,101 @@
     }
 
 
+
+    /* Header Action dropdown: self-contained styling and behaviour (no Bootstrap JS dependency). */
+    .my-advances-page .my-advances-header-actions {
+        gap: 10px;
+    }
+
+    .my-advances-page .advance-action-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+
+    .my-advances-page .advance-action-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid #59636f;
+        border-radius: 6px;
+        background: #59636f;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+        .my-advances-page .advance-action-toggle:hover,
+        .my-advances-page .advance-action-toggle:focus {
+            background: #48525d;
+            border-color: #48525d;
+            color: #fff;
+        }
+
+    .my-advances-page .advance-action-caret {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+    }
+
+    .my-advances-page .advance-action-menu {
+        position: absolute;
+        top: calc(100% + 3px);
+        right: 0;
+        z-index: 1060;
+        min-width: 190px;
+        padding: 5px 0;
+        margin: 0;
+        background: #fff;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 5px;
+        box-shadow: 0 5px 12px rgba(0,0,0,.16);
+    }
+
+        .my-advances-page .advance-action-menu[hidden] {
+            display: none !important;
+        }
+
+    .my-advances-page .advance-action-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 9px 14px;
+        border: 0;
+        background: transparent;
+        color: #343a40;
+        text-align: left;
+        font: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+        .my-advances-page .advance-action-menu-item:hover,
+        .my-advances-page .advance-action-menu-item:focus {
+            background: #f1f3f5;
+            color: #212529;
+            outline: none;
+        }
+
     /* Request Advance action and modal */
     .my-advances-page .my-advances-header-actions {
         gap: 10px;
     }
+
+        .my-advances-page .my-advances-header-actions .dropdown-item {
+            cursor: pointer;
+            font-weight: 600;
+            padding: 9px 16px;
+        }
 
     .my-advances-page .request-advance-button {
         border-radius: 9px;
@@ -1254,13 +1355,13 @@
                                 "CurrentApprovalStage"
                             ],
                             columnMetadata: [
-                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:145, dataType:"string", alignment:"left", order:1 },
+                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:140, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Reference", width:165, dataType:"string", alignment:"left", order:1 },
                                 { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Rqsted. Amount", width:150, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:200, dataType:"number", format:"n2", alignment:"right", order:3 },
                                 { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:125, dataType:"number", format:"n0", alignment:"center", order:4 },
                                 { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:5 },
-                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:125, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
+                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:135, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
                                 { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
                             ]
                         },
@@ -2160,6 +2261,30 @@
             }
 
             function initializeAdvanceRequestForm() {
+                var actionDropdown = document.getElementById("advanceActionDropdownContainer");
+                var actionToggle = document.getElementById("advanceActionsDropdown");
+                var actionMenu = document.getElementById("advanceActionsMenu");
+                if (actionDropdown && actionToggle && actionMenu) {
+                    function setActionMenuOpen(isOpen) {
+                        actionMenu.hidden = !isOpen;
+                        actionToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                    }
+                    actionToggle.addEventListener("click", function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setActionMenuOpen(actionMenu.hidden);
+                    });
+                    actionMenu.addEventListener("click", function (event) {
+                        if (event.target.closest("#openAdvanceRequestButton")) setActionMenuOpen(false);
+                    });
+                    document.addEventListener("click", function (event) {
+                        if (!actionDropdown.contains(event.target)) setActionMenuOpen(false);
+                    });
+                    document.addEventListener("keydown", function (event) {
+                        if (event.key === "Escape") setActionMenuOpen(false);
+                    });
+                }
+
                 var openButton = document.getElementById("openAdvanceRequestButton");
                 var closeButton = document.getElementById("closeAdvanceRequestButton");
                 var cancelButton = document.getElementById("cancelAdvanceRequestButton");
