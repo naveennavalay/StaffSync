@@ -157,6 +157,7 @@
     <Compile Include="Areas\HelpPage\XmlDocumentationProvider.cs" />
     <Compile Include="Controllers\AssetAllotmentController.cs" />
     <Compile Include="Controllers\EmployeeAdvanceController.cs" />
+    <Compile Include="Controllers\EmployeeAdvanceRepaymentController.cs" />
     <Compile Include="Controllers\EmployeeApprovalController.cs" />
     <Compile Include="Controllers\EmployeeAssetController.cs" />
     <Compile Include="Controllers\EmployeeAttendanceController.cs" />
