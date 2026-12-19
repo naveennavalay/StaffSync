@@ -13,13 +13,13 @@
             <div>
                 <h2 class="mb-1">My Advances</h2>
                 <div class="text-muted">Your advance requests, approvals, outstanding installments and repayment history</div>
-                <div class="advance-page-status mt-2">
-                    <span class="advance-status-dot"></span>
-                    Advance overview
-                </div>
             </div>
         </div>
         <div class="d-flex align-items-center flex-wrap my-advances-header-actions">
+            <div class="advance-page-status">
+                <span class="advance-status-dot"></span>
+                Advance overview
+            </div>
             <div class="advance-action-dropdown" id="advanceActionDropdownContainer">
                 <button type="button" class="advance-action-toggle"
                         id="advanceActionsDropdown" aria-haspopup="true" aria-expanded="false"
@@ -39,6 +39,11 @@
                     </button>
                 </div>
             </div>
+            <button type="button" class="advance-page-refresh" id="refreshMyAdvancesButton"
+                    title="Refresh My Advances" aria-label="Refresh My Advances">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                <span>Refresh</span>
+            </button>
         </div>
     </div>
 
@@ -146,8 +151,13 @@
         </div>
     </div>
 
-    @* Summary cards intentionally use the same four-column CSS grid pattern as My Leaves. *@
+    @* Summary cards include the pending-request total before the existing advance totals. *@
     <div class="advance-summary-grid mb-4">
+        <div class="advance-summary-card advance-card-pending">
+            <div class="summary-label">Total Pending Amount</div>
+            <div class="summary-value" id="totalPendingAmountValue">₹0.00</div>
+            <div class="summary-note">Total amount awaiting approval</div>
+        </div>
         <div class="advance-summary-card advance-card-requested">
             <div class="summary-label">Total Requested</div>
             <div class="summary-value" id="totalRequestedValue">—</div>
@@ -315,7 +325,7 @@
             font-weight: 650;
         }
 
-        /* Keep Request Advance at the far right, with the overview pill under the description. */
+        /* Keep overview, Action and Refresh aligned in one horizontal header row. */
         .my-advances-page .my-advances-title-row {
             position: relative;
             width: 100%;
@@ -328,14 +338,15 @@
         }
 
         .my-advances-page .my-advances-header-actions {
-            position: absolute;
-            top: 50px;
-            right: 0;
+            position: relative;
             z-index: 5;
             display: flex;
+            flex: 0 0 auto;
+            align-items: center;
             justify-content: flex-end;
-            text-align: right;
+            gap: 10px;
             margin: 0;
+            text-align: right;
         }
 
         .my-advances-page .request-advance-button {
@@ -363,10 +374,37 @@
             background: #27ad85;
         }
 
-        /* Four cards remain in one row on desktop, matching the My Leaves summary layout. */
+        .my-advances-page .advance-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .9rem;
+            font-weight: 600;
+            line-height: 1.35;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+            .my-advances-page .advance-page-refresh:hover,
+            .my-advances-page .advance-page-refresh:focus {
+                background: #f3f6f9;
+                border-color: #aebdca;
+                color: #263b50;
+                outline: none;
+            }
+
+        /* Five summary cards remain in one row on desktop. */
         .my-advances-page .advance-summary-grid {
             display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
+            grid-template-columns: repeat(5,minmax(0,1fr));
             gap: 12px;
         }
 
@@ -377,6 +415,11 @@
             border: 1px solid rgba(55,85,120,.10);
             border-radius: 12px;
             box-shadow: 0 2px 8px rgba(30,55,80,.045);
+        }
+
+        .my-advances-page .advance-card-pending {
+            background: #fff4e5;
+            border-left: 4px solid #e4a13b;
         }
 
         .my-advances-page .advance-card-requested {
@@ -597,7 +640,7 @@
 
 
     /* Repayment History: keep rows belonging to the same advance reference
-               in one soft colour group. The palette cycles for additional references. */
+                   in one soft colour group. The palette cycles for additional references. */
     .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td {
         background-color: #F1F6FF !important;
     }
@@ -1082,8 +1125,53 @@
             position: static;
             margin-top: 12px;
             margin-left: auto;
-            width: 100%;
+            width: auto;
             justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+    }
+
+
+    /* Desktop: keep the page title and all three header controls on the same horizontal line. */
+    .my-advances-page .my-advances-title-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start !important;
+        column-gap: 18px;
+        row-gap: 10px;
+        flex-wrap: nowrap !important;
+        width: 100%;
+    }
+
+    .my-advances-page .my-advances-title-content {
+        min-width: 0;
+        align-self: start;
+    }
+
+    .my-advances-page .my-advances-header-actions {
+        align-self: start;
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+        gap: 10px;
+        margin: 0 !important;
+        padding-top: 0;
+        width: auto;
+    }
+
+    /* Stack only on narrow screens to avoid squeezing the title or controls. */
+    @@media (max-width: 640px) {
+        .my-advances-page .my-advances-title-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .my-advances-page .my-advances-header-actions {
+            justify-self: start;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            margin-top: 4px !important;
         }
     }
 </style>
@@ -1319,6 +1407,15 @@
                 );
             }
 
+            function updatePendingAdvanceAmountCard() {
+                var total = pendingAdvanceRequestsData.reduce(function (sum, item) {
+                    return sum + toNumber(item.RequestedAmount);
+                }, 0);
+
+                var valueElement = document.getElementById("totalPendingAmountValue");
+                if (valueElement) valueElement.textContent = formatCurrency(total);
+            }
+
             function initializePendingAdvanceRequestsGrid() {
                 var gridElement = document.getElementById("pendingAdvanceRequestsGrid");
                 var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
@@ -1399,16 +1496,16 @@
 
             async function loadPendingAdvanceRequests() {
                 var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
-                            ));
+                                                                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
+                                                    ));
 
-            try {
-                var response = await fetch(endpoint, {
-                    method: "GET",
-                    headers: { "Accept": "application/json" },
-                    credentials: "same-origin",
-                    cache: "no-store"
-                });
+        try {
+            var response = await fetch(endpoint, {
+                method: "GET",
+                headers: { "Accept": "application/json" },
+                credentials: "same-origin",
+                cache: "no-store"
+            });
 
                     if (!response.ok)
                         throw new Error("Pending advance service returned HTTP " + response.status + ".");
@@ -1434,11 +1531,13 @@
                         })
                         : [];
 
+                    updatePendingAdvanceAmountCard();
                     initializePendingAdvanceRequestsGrid();
                 }
                 catch (error) {
                     console.error("Pending advance requests loading error:", error);
                     pendingAdvanceRequestsData = [];
+                    updatePendingAdvanceAmountCard();
                     initializePendingAdvanceRequestsGrid();
                     var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
                     if (messageElement) {
@@ -1868,16 +1967,16 @@
                 setDashboardStatus("Loading your advance information...", false);
 
                 var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
-                        ));
+                                                        Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
+                                        ));
 
-            try {
-                var response = await fetch(endpoint, {
-                    method: "GET",
-                    headers: { "Accept": "application/json" },
-                    credentials: "same-origin",
-                    cache: "no-store"
-                });
+        try {
+            var response = await fetch(endpoint, {
+                method: "GET",
+                headers: { "Accept": "application/json" },
+                credentials: "same-origin",
+                cache: "no-store"
+            });
 
                     if (!response.ok) {
                         throw new Error("Advance service returned HTTP " + response.status + ".");
@@ -2271,6 +2370,13 @@
             }
 
             function initializeAdvanceRequestForm() {
+                var refreshMyAdvancesButton = document.getElementById("refreshMyAdvancesButton");
+                if (refreshMyAdvancesButton) {
+                    refreshMyAdvancesButton.addEventListener("click", function () {
+                        window.location.reload();
+                    });
+                }
+
                 var actionDropdown = document.getElementById("advanceActionDropdownContainer");
                 var actionToggle = document.getElementById("advanceActionsDropdown");
                 var actionMenu = document.getElementById("advanceActionsMenu");
