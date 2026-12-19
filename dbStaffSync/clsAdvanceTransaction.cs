@@ -81,7 +81,7 @@ namespace dbStaffSync
                 DataTable dt = new DataTable();
 
                 string strQuery = "SELECT " +
-                                        " TOP 1 AdvanceRequestStatus " + 
+                                        " TOP 1 AdvanceRequestStatus " +
                                     " FROM " +
                                         " EmpAdvanceRequestMas " +
                                     " WHERE " +
@@ -111,7 +111,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.closeDBConnection();
             }
 
-            if(objAdvanceRequestStatusInfo.Count > 0)
+            if (objAdvanceRequestStatusInfo.Count > 0)
                 return objAdvanceRequestStatusInfo[0].AdvanceRequestStatus == false ? true : false;
             else
                 return false;
@@ -127,70 +127,70 @@ namespace dbStaffSync
                 //dtDataset = new DataSet();
                 DataTable dt = new DataTable();
 
-                string strQuery = "SELECT " + 
-                                        " ClientMas.ClientID, " + 
-                                        " EmpMas.EmpID AS RequesterEmpID, " + 
-                                        " EmpMas.EmpCode AS RequesterEmpCode, " + 
-                                        " EmpMas.EmpName AS RequesterEmpName, " + 
-                                        " DesigMas.DesignationTitle AS RequesterDesignationTitle, " + 
-                                        " DepMas.DepartmentTitle AS RequesterDepartmentTitle, " + 
-                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " + 
-                                        " AdvanceTypeMas.AdvanceTypeTitle, " + 
-                                        " EmpAdvanceRequestMas.EmpAdvReqCode, " + 
+                string strQuery = "SELECT " +
+                                        " ClientMas.ClientID, " +
+                                        " EmpMas.EmpID AS RequesterEmpID, " +
+                                        " EmpMas.EmpCode AS RequesterEmpCode, " +
+                                        " EmpMas.EmpName AS RequesterEmpName, " +
+                                        " DesigMas.DesignationTitle AS RequesterDesignationTitle, " +
+                                        " DepMas.DepartmentTitle AS RequesterDepartmentTitle, " +
+                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
+                                        " AdvanceTypeMas.AdvanceTypeTitle, " +
+                                        " EmpAdvanceRequestMas.EmpAdvReqCode, " +
                                         " EmpAdvanceRequestMas.EmpAdvanceRequestDate, " +
                                         " EmpAdvanceRequestMas.AdvanceAmount, " +
-                                        " EmpMas_1.EmpID AS ApproverEmpID1, " + 
-                                        " EmpMas_1.EmpCode AS ApproverEmpCode1, " + 
-                                        " EmpMas_1.EmpName AS ApproverEmpName1, " + 
-                                        " PersonalInfoMas_1.ContactNumber2 AS ApproverEmpMailID1, " + 
-                                        " EmpAdvanceRequestMas.RequestedToComments AS ApproverRequestedToComments1, " + 
-                                        " EmpMas_2.EmpID AS ApproverEmpID2, " + 
-                                        " EmpMas_2.EmpCode AS ApproverEmpCode2, " + 
-                                        " EmpMas_2.EmpName AS ApproverEmpName2, " + 
-                                        " PersonalInfoMas_2.ContactNumber2 AS ApproverEmpMailID2, " + 
-                                        " EmpAdvanceRequestMas.RequestMovedTo, " + 
-                                        " EmpAdvanceRequestMas.RequestMovedToComments, " + 
-                                        " EmpAdvanceRequestMas.AdvanceRequestStatus " + 
+                                        " EmpMas_1.EmpID AS ApproverEmpID1, " +
+                                        " EmpMas_1.EmpCode AS ApproverEmpCode1, " +
+                                        " EmpMas_1.EmpName AS ApproverEmpName1, " +
+                                        " PersonalInfoMas_1.ContactNumber2 AS ApproverEmpMailID1, " +
+                                        " EmpAdvanceRequestMas.RequestedToComments AS ApproverRequestedToComments1, " +
+                                        " EmpMas_2.EmpID AS ApproverEmpID2, " +
+                                        " EmpMas_2.EmpCode AS ApproverEmpCode2, " +
+                                        " EmpMas_2.EmpName AS ApproverEmpName2, " +
+                                        " PersonalInfoMas_2.ContactNumber2 AS ApproverEmpMailID2, " +
+                                        " EmpAdvanceRequestMas.RequestMovedTo, " +
+                                        " EmpAdvanceRequestMas.RequestMovedToComments, " +
+                                        " EmpAdvanceRequestMas.AdvanceRequestStatus " +
                                     " FROM " +
-                                        " AdvanceTypeMas " + 
-                                        " INNER JOIN ( " + 
-                                            " ClientMas " + 
-                                            " INNER JOIN ( " + 
-                                                " ( " +  
-                                                    " EmpMas AS EmpMas_2 " + 
-                                                    " INNER JOIN ( " + 
-                                                        " ( " + 
-                                                            " EmpMas AS EmpMas_1 " + 
-                                                            " INNER JOIN PersonalInfoMas AS PersonalInfoMas_1 ON EmpMas_1.EmpID = PersonalInfoMas_1.EmpID " + 
-                                                        " ) " + 
-                                                        " INNER JOIN ( " + 
-                                                            " ( " + 
-                                                                " ( " + 
-                                                                    " DesigMas " + 
-                                                                    " INNER JOIN ( " + 
-                                                                        " DepMas " + 
-                                                                        " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " + 
-                                                                    " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " + 
-                                                                " ) " + 
-                                                                " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " + 
-                                                            " ) " + 
-                                                            " INNER JOIN EmpAdvanceRequestMas ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " + 
-                                                        " ) ON EmpMas_1.EmpID = EmpAdvanceRequestMas.RequestedTo " + 
-                                                    " ) ON EmpMas_2.EmpID = EmpAdvanceRequestMas.RequestMovedTo " + 
-                                                " ) " + 
-                                                " INNER JOIN PersonalInfoMas AS PersonalInfoMas_2 ON EmpMas_2.EmpID = PersonalInfoMas_2.EmpID " + 
-                                            " ) ON ClientMas.ClientID = EmpMas.ClientID " + 
-                                        " ) ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " + 
-                                    " WHERE " + 
-                                        " ( " + 
+                                        " AdvanceTypeMas " +
+                                        " INNER JOIN ( " +
+                                            " ClientMas " +
+                                            " INNER JOIN ( " +
+                                                " ( " +
+                                                    " EmpMas AS EmpMas_2 " +
+                                                    " INNER JOIN ( " +
+                                                        " ( " +
+                                                            " EmpMas AS EmpMas_1 " +
+                                                            " INNER JOIN PersonalInfoMas AS PersonalInfoMas_1 ON EmpMas_1.EmpID = PersonalInfoMas_1.EmpID " +
+                                                        " ) " +
+                                                        " INNER JOIN ( " +
+                                                            " ( " +
+                                                                " ( " +
+                                                                    " DesigMas " +
+                                                                    " INNER JOIN ( " +
+                                                                        " DepMas " +
+                                                                        " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " +
+                                                                    " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " +
+                                                                " ) " +
+                                                                " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " +
+                                                            " ) " +
+                                                            " INNER JOIN EmpAdvanceRequestMas ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " +
+                                                        " ) ON EmpMas_1.EmpID = EmpAdvanceRequestMas.RequestedTo " +
+                                                    " ) ON EmpMas_2.EmpID = EmpAdvanceRequestMas.RequestMovedTo " +
+                                                " ) " +
+                                                " INNER JOIN PersonalInfoMas AS PersonalInfoMas_2 ON EmpMas_2.EmpID = PersonalInfoMas_2.EmpID " +
+                                            " ) ON ClientMas.ClientID = EmpMas.ClientID " +
+                                        " ) ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " +
+                                    " WHERE " +
+                                        " ( " +
                                             " ((ClientMas.ClientID) = " + txtClientID + ") " +
                                             " AND ((EmpAdvanceRequestMas.RequestedTo) = " + txtFirstApproverID + ") " +
                                             " AND ( " +
-                                                " (EmpAdvanceRequestMas.RequestedToComments) = 'Pending' OR (EmpAdvanceRequestMas.RequestedToComments) = 'In Progress'" + 
-                                            " ) " + 
-                                            " AND ( " + 
-                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " + 
-                                            " ) " + 
+                                                " (EmpAdvanceRequestMas.RequestedToComments) = 'Pending' OR (EmpAdvanceRequestMas.RequestedToComments) = 'In Progress'" +
+                                            " ) " +
+                                            " AND ( " +
+                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " +
+                                            " ) " +
                                         " );";
 
                 OleDbCommand cmd = conn.CreateCommand();
@@ -231,70 +231,70 @@ namespace dbStaffSync
                 //dtDataset = new DataSet();
                 DataTable dt = new DataTable();
 
-                string strQuery = "SELECT " + 
-                                        " ClientMas.ClientID, " + 
-                                        " EmpMas.EmpID AS RequesterEmpID, " + 
-                                        " EmpMas.EmpCode AS RequesterEmpCode, " + 
-                                        " EmpMas.EmpName AS RequesterEmpName, " + 
+                string strQuery = "SELECT " +
+                                        " ClientMas.ClientID, " +
+                                        " EmpMas.EmpID AS RequesterEmpID, " +
+                                        " EmpMas.EmpCode AS RequesterEmpCode, " +
+                                        " EmpMas.EmpName AS RequesterEmpName, " +
                                         " DesigMas.DesignationTitle AS RequesterDesignationTitle, " +
                                         " DepMas.DepartmentTitle AS RequesterDepartmentTitle, " +
-                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " + 
-                                        " AdvanceTypeMas.AdvanceTypeTitle, " + 
-                                        " EmpAdvanceRequestMas.EmpAdvReqCode, " + 
+                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
+                                        " AdvanceTypeMas.AdvanceTypeTitle, " +
+                                        " EmpAdvanceRequestMas.EmpAdvReqCode, " +
                                         " EmpAdvanceRequestMas.EmpAdvanceRequestDate, " +
                                         " EmpAdvanceRequestMas.AdvanceAmount, " +
-                                        " EmpMas_1.EmpID AS ApproverEmpID1, " + 
-                                        " EmpMas_1.EmpCode AS ApproverEmpCode1, " + 
-                                        " EmpMas_1.EmpName AS ApproverEmpName1, " + 
-                                        " PersonalInfoMas_1.ContactNumber2 AS ApproverEmpMailID1, " + 
-                                        " EmpAdvanceRequestMas.RequestedToComments AS ApproverRequestedToComments1, " + 
-                                        " EmpMas_2.EmpID AS ApproverEmpID2, " + 
-                                        " EmpMas_2.EmpCode AS ApproverEmpCode2, " + 
-                                        " EmpMas_2.EmpName AS ApproverEmpName2, " + 
-                                        " PersonalInfoMas_2.ContactNumber2 AS ApproverEmpMailID2, " + 
-                                        " EmpAdvanceRequestMas.RequestMovedTo, " + 
-                                        " EmpAdvanceRequestMas.RequestMovedToComments, " + 
-                                        " EmpAdvanceRequestMas.AdvanceRequestStatus " + 
-                                    " FROM " + 
-                                        " AdvanceTypeMas " + 
-                                        " INNER JOIN ( " + 
-                                            " ClientMas " + 
-                                            " INNER JOIN ( " + 
-                                                " ( " + 
-                                                    " EmpMas AS EmpMas_2 " + 
-                                                    " INNER JOIN ( " + 
-                                                        " ( " + 
-                                                            " EmpMas AS EmpMas_1 " + 
-                                                            " INNER JOIN PersonalInfoMas AS PersonalInfoMas_1 ON EmpMas_1.EmpID = PersonalInfoMas_1.EmpID " + 
-                                                        " ) " + 
-                                                        " INNER JOIN ( " + 
-                                                            " ( " + 
-                                                                " ( " + 
-                                                                    " DesigMas " + 
-                                                                    " INNER JOIN ( " + 
-                                                                        " DepMas " + 
-                                                                        " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " + 
-                                                                    " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " + 
-                                                                " ) " + 
-                                                                " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " + 
-                                                            " ) " + 
-                                                            " INNER JOIN EmpAdvanceRequestMas ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " + 
-                                                        " ) ON EmpMas_1.EmpID = EmpAdvanceRequestMas.RequestedTo " + 
-                                                    " ) ON EmpMas_2.EmpID = EmpAdvanceRequestMas.RequestMovedTo " + 
-                                                " ) " + 
-                                                " INNER JOIN PersonalInfoMas AS PersonalInfoMas_2 ON EmpMas_2.EmpID = PersonalInfoMas_2.EmpID " + 
-                                            " ) ON ClientMas.ClientID = EmpMas.ClientID " + 
-                                        " ) ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " + 
-                                    " WHERE " + 
-                                        " ( " + 
+                                        " EmpMas_1.EmpID AS ApproverEmpID1, " +
+                                        " EmpMas_1.EmpCode AS ApproverEmpCode1, " +
+                                        " EmpMas_1.EmpName AS ApproverEmpName1, " +
+                                        " PersonalInfoMas_1.ContactNumber2 AS ApproverEmpMailID1, " +
+                                        " EmpAdvanceRequestMas.RequestedToComments AS ApproverRequestedToComments1, " +
+                                        " EmpMas_2.EmpID AS ApproverEmpID2, " +
+                                        " EmpMas_2.EmpCode AS ApproverEmpCode2, " +
+                                        " EmpMas_2.EmpName AS ApproverEmpName2, " +
+                                        " PersonalInfoMas_2.ContactNumber2 AS ApproverEmpMailID2, " +
+                                        " EmpAdvanceRequestMas.RequestMovedTo, " +
+                                        " EmpAdvanceRequestMas.RequestMovedToComments, " +
+                                        " EmpAdvanceRequestMas.AdvanceRequestStatus " +
+                                    " FROM " +
+                                        " AdvanceTypeMas " +
+                                        " INNER JOIN ( " +
+                                            " ClientMas " +
+                                            " INNER JOIN ( " +
+                                                " ( " +
+                                                    " EmpMas AS EmpMas_2 " +
+                                                    " INNER JOIN ( " +
+                                                        " ( " +
+                                                            " EmpMas AS EmpMas_1 " +
+                                                            " INNER JOIN PersonalInfoMas AS PersonalInfoMas_1 ON EmpMas_1.EmpID = PersonalInfoMas_1.EmpID " +
+                                                        " ) " +
+                                                        " INNER JOIN ( " +
+                                                            " ( " +
+                                                                " ( " +
+                                                                    " DesigMas " +
+                                                                    " INNER JOIN ( " +
+                                                                        " DepMas " +
+                                                                        " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " +
+                                                                    " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " +
+                                                                " ) " +
+                                                                " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " +
+                                                            " ) " +
+                                                            " INNER JOIN EmpAdvanceRequestMas ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " +
+                                                        " ) ON EmpMas_1.EmpID = EmpAdvanceRequestMas.RequestedTo " +
+                                                    " ) ON EmpMas_2.EmpID = EmpAdvanceRequestMas.RequestMovedTo " +
+                                                " ) " +
+                                                " INNER JOIN PersonalInfoMas AS PersonalInfoMas_2 ON EmpMas_2.EmpID = PersonalInfoMas_2.EmpID " +
+                                            " ) ON ClientMas.ClientID = EmpMas.ClientID " +
+                                        " ) ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " +
+                                    " WHERE " +
+                                        " ( " +
                                             " ((ClientMas.ClientID) = " + txtClientID + ") " +
                                             " AND ((EmpAdvanceRequestMas.RequestMovedTo) = " + txtSecondApproverID + ") " +
                                             " AND ( " +
                                                 " (EmpAdvanceRequestMas.RequestMovedToComments) = 'Pending' OR (EmpAdvanceRequestMas.RequestMovedToComments) = 'In Progress'" +
-                                            " ) " + 
-                                            " AND ( " + 
-                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " + 
-                                            " ) " + 
+                                            " ) " +
+                                            " AND ( " +
+                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " +
+                                            " ) " +
                                         " );";
 
                 OleDbCommand cmd = conn.CreateCommand();
@@ -325,8 +325,8 @@ namespace dbStaffSync
                 return new List<AdvanceApprovalPendingList>();
         }
 
-        public int InsertEmpAdvanceRequestMas(int txtEmpPersonalInfoID, int txtAdvanceTypeID, bool IsActive, bool IsDeleted, DateTime txtEmpAdvanceRequestDate, string txtEmpAdvanceRequestComments, int txtRequestedTo, DateTime txtRequestedToDate, 
-            bool RequestedToStatus, string txtRequestedToComments, int RequestMovedTo, DateTime txtRequestMovedToDate, bool txtRequestMovedToStatus, string txtRequestMovedToComments, DateTime txtRequestApprovalDate, 
+        public int InsertEmpAdvanceRequestMas(int txtEmpPersonalInfoID, int txtAdvanceTypeID, bool IsActive, bool IsDeleted, DateTime txtEmpAdvanceRequestDate, string txtEmpAdvanceRequestComments, int txtRequestedTo, DateTime txtRequestedToDate,
+            bool RequestedToStatus, string txtRequestedToComments, int RequestMovedTo, DateTime txtRequestMovedToDate, bool txtRequestMovedToStatus, string txtRequestMovedToComments, DateTime txtRequestApprovalDate,
             bool AdvanceRequestStatus, decimal txtAdvanceAmount, decimal txtAdvanceTenure, decimal AdvanceInstallment, DateTime txtAdvanceStartDate, DateTime AdvanceEndDate)
         {
             int affectedRows = 0;
@@ -339,8 +339,8 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO EmpAdvanceRequestMas (EmpAdvanceRequestID, EmpAdvReqCode, PersonalInfoID, AdvanceTypeID, IsActive, IsDeleted, EmpAdvanceRequestDate, EmpAdvanceRequestComments, RequestedTo, RequestedToDate, RequestedToStatus, RequestedToComments, RequestMovedTo, RequestMovedToDate, RequestMovedToStatus, RequestMovedToComments, RequestApprovalDate, AdvanceRequestStatus, OrderID, AdvanceAmount, AdvanceTenure, AdvanceInstallment, AdvanceStartDate, AdvanceEndDate) VALUES " +
-                 "(" + maxRowCount.Data + ",'" + "ADV-REQ-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "', " + txtEmpPersonalInfoID + "," + txtAdvanceTypeID + ", " + IsActive + ", " + IsDeleted + ", '" + txtEmpAdvanceRequestDate.ToString("dd-MMM-yyyy") + "', 'Advance Request', " + txtRequestedTo + ", '" + txtRequestedToDate.ToString("dd-MMM-yyyy") + "', " + RequestedToStatus + ", " + 
-                 "'" + txtRequestedToComments + "', " + RequestMovedTo + ", '" + txtRequestMovedToDate.ToString("dd-MMM-yyyy")  + "', " + txtRequestMovedToStatus + ", '" + txtRequestMovedToComments + "', '" + txtRequestApprovalDate.ToString("dd-MMM-yyyy") + "', " + 
+                 "(" + maxRowCount.Data + ",'" + "ADV-REQ-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "', " + txtEmpPersonalInfoID + "," + txtAdvanceTypeID + ", " + IsActive + ", " + IsDeleted + ", '" + txtEmpAdvanceRequestDate.ToString("dd-MMM-yyyy") + "', 'Advance Request', " + txtRequestedTo + ", '" + txtRequestedToDate.ToString("dd-MMM-yyyy") + "', " + RequestedToStatus + ", " +
+                 "'" + txtRequestedToComments + "', " + RequestMovedTo + ", '" + txtRequestMovedToDate.ToString("dd-MMM-yyyy") + "', " + txtRequestMovedToStatus + ", '" + txtRequestMovedToComments + "', '" + txtRequestApprovalDate.ToString("dd-MMM-yyyy") + "', " +
                  "" + AdvanceRequestStatus + ", " + maxRowCount.Data + ", " + txtAdvanceAmount + ", " + txtAdvanceTenure + ", " + AdvanceInstallment + ", '" + txtAdvanceStartDate.ToString("dd-MMM-yyyy") + "', '" + AdvanceEndDate.ToString("dd-MMM-yyyy") + "')";
 
                 OleDbCommand cmd = conn.CreateCommand();
@@ -377,29 +377,29 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "UPDATE EmpAdvanceRequestMas " +
-                                        " SET " + 
-                                            " PersonalInfoID = " + txtEmpPersonalInfoID + ", " + 
+                                        " SET " +
+                                            " PersonalInfoID = " + txtEmpPersonalInfoID + ", " +
                                             " AdvanceTypeID = " + txtAdvanceTypeID + ", " +
                                             " IsActive = " + IsActive + ", " +
                                             " IsDeleted = " + IsDeleted + ", " +
-                                            " EmpAdvanceRequestDate = #" + txtEmpAdvanceRequestDate.ToString("dd-MMM-yyyy") + "#, " + 
-                                            " EmpAdvanceRequestComments = '" + txtEmpAdvanceRequestComments + "', " + 
-                                            " RequestedTo = " + txtRequestedTo + ", " + 
-                                            " RequestedToDate = #" + txtRequestedToDate.ToString("dd-MMM-yyyy") + "#, " + 
+                                            " EmpAdvanceRequestDate = #" + txtEmpAdvanceRequestDate.ToString("dd-MMM-yyyy") + "#, " +
+                                            " EmpAdvanceRequestComments = '" + txtEmpAdvanceRequestComments + "', " +
+                                            " RequestedTo = " + txtRequestedTo + ", " +
+                                            " RequestedToDate = #" + txtRequestedToDate.ToString("dd-MMM-yyyy") + "#, " +
                                             " RequestedToStatus = " + RequestedToStatus + ", " +
-                                            " RequestedToComments = '" + txtRequestedToComments + "', " + 
-                                            " RequestMovedTo = " + txtRequestedTo + ", " + 
-                                            " RequestMovedToDate = #" + txtRequestMovedToDate.ToString("dd-MMM-yyyy") + "#, " + 
+                                            " RequestedToComments = '" + txtRequestedToComments + "', " +
+                                            " RequestMovedTo = " + txtRequestedTo + ", " +
+                                            " RequestMovedToDate = #" + txtRequestMovedToDate.ToString("dd-MMM-yyyy") + "#, " +
                                             " RequestMovedToStatus = " + txtRequestMovedToStatus + ", " +
-                                            " RequestMovedToComments = '" + txtRequestMovedToComments + "', " + 
-                                            " RequestApprovalDate = #" + txtRequestApprovalDate.ToString("dd-MMM-yyyy") + "#, " + 
-                                            " AdvanceRequestStatus = " + AdvanceRequestStatus + ", " + 
-                                            " AdvanceAmount = " + txtAdvanceAmount + ", " + 
-                                            " AdvanceTenure = " + txtAdvanceTenure + ", " + 
-                                            " AdvanceInstallment = " + txtAdvanceInstallment + ", " + 
-                                            " AdvanceStartDate = #" + txtAdvanceStartDate.ToString("dd-MMM-yyyy") + "#, " + 
-                                            " AdvanceEndDate = #" + txtAdvanceEndDate.ToString("dd-MMM-yyyy") + "# " + 
-                                        " WHERE " + 
+                                            " RequestMovedToComments = '" + txtRequestMovedToComments + "', " +
+                                            " RequestApprovalDate = #" + txtRequestApprovalDate.ToString("dd-MMM-yyyy") + "#, " +
+                                            " AdvanceRequestStatus = " + AdvanceRequestStatus + ", " +
+                                            " AdvanceAmount = " + txtAdvanceAmount + ", " +
+                                            " AdvanceTenure = " + txtAdvanceTenure + ", " +
+                                            " AdvanceInstallment = " + txtAdvanceInstallment + ", " +
+                                            " AdvanceStartDate = #" + txtAdvanceStartDate.ToString("dd-MMM-yyyy") + "#, " +
+                                            " AdvanceEndDate = #" + txtAdvanceEndDate.ToString("dd-MMM-yyyy") + "# " +
+                                        " WHERE " +
                                             " EmpAdvanceRequestID = " + EmpAdvanceRequestID + "";
 
                 OleDbCommand cmd = conn.CreateCommand();
@@ -458,18 +458,18 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "UPDATE EmpAdvanceRequestMas " + 
+                string strQuery = "UPDATE EmpAdvanceRequestMas " +
                                           " SET " +
                                                 " RequestedTo = " + FirstApproverID + ", " +
                                                 " RequestedToComments = '" + txtRequestedToComments + "', " +
-                                                " RequestedToDate = #" +  RequestedToDate.ToString("dd-MMM-yyyy") + "# " +
-                                            " WHERE " + 
+                                                " RequestedToDate = #" + RequestedToDate.ToString("dd-MMM-yyyy") + "# " +
+                                            " WHERE " +
                                                 " EmpAdvanceRequestID = " + txtEmpAdvanceRequestID;
 
-                if(txtRequestedToComments == "Approved")
+                if (txtRequestedToComments == "Approved")
                     strQuery = "UPDATE EmpAdvanceRequestMas " +
                                           " SET " +
-                                                " RequestMovedTo = " + FirstApproverID + ", " + 
+                                                " RequestMovedTo = " + FirstApproverID + ", " +
                                                 " RequestedToComments = '" + txtRequestedToComments + "', " +
                                                 " RequestedToDate = #" + RequestedToDate.ToString("dd-MMM-yyyy") + "#, " +
                                                 " RequestedToStatus = True " +
@@ -515,7 +515,7 @@ namespace dbStaffSync
                 if (txtRequestMovedToComments == "Approved")
                     strQuery = "UPDATE EmpAdvanceRequestMas " +
                                           " SET " +
-                                                " RequestMovedTo = " + SecondApproverID + ", " + 
+                                                " RequestMovedTo = " + SecondApproverID + ", " +
                                                 " RequestMovedToComments = '" + txtRequestMovedToComments + "', " +
                                                 " RequestMovedToDate = #" + RequestMovedToDate.ToString("dd-MMM-yyyy") + "#, " +
                                                 " RequestApprovalDate = #" + DateTime.Today.ToString("dd-MMM-yyyy") + "#, " +
@@ -629,7 +629,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO EmpAdvanceDetails (EmpAdvanceRecoveryID, EmpAdvReqCode, EmpAdvanceRequestID, AdvanceDate, OBalance, CrBalance, DrBalance, CBalance, TRType, Comments, OrderID, EmpSalID) VALUES " +
-                 "(" + maxRowCount.Data + ",'" + txtEmpAdvReqCode + "', " + EmpAdvanceRequestID  + ", '" + txtAdvanceDate.ToString("dd-MMM-yyyy") + "', " + txtOBalance + ", " + txtCrBalance + ", " + txtDrBalance + ", " + txtCBalance + ", '" + txtTRType + "', '" + txtComments + "', " + OrderID.Data + ", " + txtEmpSalID + ")";
+                 "(" + maxRowCount.Data + ",'" + txtEmpAdvReqCode + "', " + EmpAdvanceRequestID + ", '" + txtAdvanceDate.ToString("dd-MMM-yyyy") + "', " + txtOBalance + ", " + txtCrBalance + ", " + txtDrBalance + ", " + txtCBalance + ", '" + txtTRType + "', '" + txtComments + "', " + OrderID.Data + ", " + txtEmpSalID + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
@@ -685,6 +685,11 @@ namespace dbStaffSync
         /// the approval workflow. Rejected/cancelled requests are excluded because the
         /// existing StaffSync workflow sets AdvanceRequestStatus = True for those requests.
         /// </summary>
+        /// <summary>
+        /// Returns active, incomplete advance requests for the employee, including
+        /// both approver identities and their employee details from EmpMas.
+        /// RequestedTo is the first approver; RequestMovedTo is the second approver.
+        /// </summary>
         public List<EmployeePendingAdvanceRequest> GetEmployeePendingAdvanceRequests(int employeeID)
         {
             if (employeeID <= 0)
@@ -695,37 +700,43 @@ namespace dbStaffSync
             {
                 connection = dbStaffSync.openDBConnection();
 
+                // Use correlated lookups so missing approver rows do not remove the
+                // employee's request (unlike INNER JOINs). The approver IDs are read
+                // directly from EmpAdvanceRequestMas, not inferred from status flags.
                 const string query =
                     "SELECT " +
-                        " EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
-                        " EmpAdvanceRequestMas.EmpAdvReqCode, " +
-                        " EmpAdvanceRequestMas.EmpAdvanceRequestDate, " +
-                        " AdvanceTypeMas.AdvanceTypeTitle, " +
-                        " EmpAdvanceRequestMas.AdvanceAmount, " +
-                        " EmpAdvanceRequestMas.AdvanceTenure, " +
-                        " EmpAdvanceRequestMas.AdvanceInstallment, " +
-                        " EmpAdvanceRequestMas.AdvanceStartDate, " +
-                        " EmpAdvanceRequestMas.AdvanceEndDate, " +
-                        " EmpAdvanceRequestMas.RequestedToStatus, " +
-                        " EmpAdvanceRequestMas.RequestedToComments, " +
-                        " EmpAdvanceRequestMas.RequestMovedToStatus, " +
-                        " EmpAdvanceRequestMas.RequestMovedToComments " +
+                        " R.EmpAdvanceRequestID, " +
+                        " R.EmpAdvReqCode, " +
+                        " R.EmpAdvanceRequestDate, " +
+                        " A.AdvanceTypeTitle, " +
+                        " R.AdvanceAmount, " +
+                        " R.AdvanceTenure, " +
+                        " R.AdvanceInstallment, " +
+                        " R.AdvanceStartDate, " +
+                        " R.AdvanceEndDate, " +
+                        " R.RequestedToStatus, " +
+                        " R.RequestedToComments, " +
+                        " R.RequestMovedToStatus, " +
+                        " R.RequestMovedToComments, " +
+                        " R.RequestedTo AS FirstApproverID, " +
+                        " R.RequestMovedTo AS SecondApproverID, " +
+                        " (SELECT TOP 1 E1.EmpCode FROM EmpMas AS E1 WHERE E1.EmpID = R.RequestedTo) AS FirstApproverEmployeeCode, " +
+                        " (SELECT TOP 1 E1.EmpName FROM EmpMas AS E1 WHERE E1.EmpID = R.RequestedTo) AS FirstApproverEmployeeName, " +
+                        " (SELECT TOP 1 D1.DesignationTitle FROM (EmpMas AS E1 INNER JOIN DesigMas AS D1 ON E1.EmpDesignationID = D1.DesignationID) WHERE E1.EmpID = R.RequestedTo) AS FirstApproverDesignationTitle, " +
+                        " (SELECT TOP 1 E2.EmpCode FROM EmpMas AS E2 WHERE E2.EmpID = R.RequestMovedTo) AS SecondApproverEmployeeCode, " +
+                        " (SELECT TOP 1 E2.EmpName FROM EmpMas AS E2 WHERE E2.EmpID = R.RequestMovedTo) AS SecondApproverEmployeeName, " +
+                        " (SELECT TOP 1 D2.DesignationTitle FROM (EmpMas AS E2 INNER JOIN DesigMas AS D2 ON E2.EmpDesignationID = D2.DesignationID) WHERE E2.EmpID = R.RequestMovedTo) AS SecondApproverDesignationTitle " +
                     " FROM " +
-                        " ( (EmpMas INNER JOIN PersonalInfoMas " +
-                        " ON EmpMas.EmpID = PersonalInfoMas.EmpID) " +
-                        " INNER JOIN EmpAdvanceRequestMas " +
-                        " ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID) " +
-                        " INNER JOIN AdvanceTypeMas " +
-                        " ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " +
+                        " ((EmpMas AS RE INNER JOIN PersonalInfoMas AS PI ON RE.EmpID = PI.EmpID) " +
+                        " INNER JOIN EmpAdvanceRequestMas AS R ON PI.PersonalInfoID = R.PersonalInfoID) " +
+                        " INNER JOIN AdvanceTypeMas AS A ON A.AdvanceTypeID = R.AdvanceTypeID " +
                     " WHERE " +
-                        " EmpMas.EmpID = ? " +
-                        " AND EmpAdvanceRequestMas.IsActive = True " +
-                        " AND EmpAdvanceRequestMas.IsDeleted = False " +
-                        " AND EmpAdvanceRequestMas.AdvanceRequestStatus = False " +
-                        " AND (EmpAdvanceRequestMas.RequestedToStatus = False " +
-                        " OR EmpAdvanceRequestMas.RequestMovedToStatus = False) " +
-                    " ORDER BY EmpAdvanceRequestMas.EmpAdvanceRequestDate DESC, " +
-                        " EmpAdvanceRequestMas.EmpAdvanceRequestID DESC";
+                        " RE.EmpID = ? " +
+                        " AND R.IsActive = True " +
+                        " AND R.IsDeleted = False " +
+                        " AND R.AdvanceRequestStatus = False " +
+                        " AND (R.RequestedToStatus = False OR R.RequestMovedToStatus = False) " +
+                    " ORDER BY R.EmpAdvanceRequestDate DESC, R.EmpAdvanceRequestID DESC";
 
                 using (OleDbCommand command = connection.CreateCommand())
                 {
@@ -761,37 +772,37 @@ namespace dbStaffSync
                 //dtDataset = new DataSet();
                 DataTable dt = new DataTable();
 
-                string strQuery = "SELECT " + 
-                                        "EmpMas.EmpID, " + 
-                                        "EmpMas.EmpCode, " + 
+                string strQuery = "SELECT " +
+                                        "EmpMas.EmpID, " +
+                                        "EmpMas.EmpCode, " +
                                         "EmpMas.EmpName, " +
-                                        "DesigMas.DesignationTitle, " + 
-                                        "DepMas.DepartmentTitle, " + 
-                                        "PersonalInfoMas.PersonalInfoID, " + 
-                                        "PersonalInfoMas.ContactNumber2, " + 
-                                        "EmpAdvanceRequestMas.EmpAdvanceRequestID, " + 
-                                        "EmpAdvanceRequestMas.EmpAdvReqCode, " + 
-                                        "AdvanceTypeMas.AdvanceTypeID, " + 
-                                        "AdvanceTypeMas.AdvanceTypeTitle, " + 
-                                        "EmpAdvanceRequestMas.AdvanceAmount, " + 
-                                        "EmpAdvanceRequestMas.AdvanceInstallment, " + 
-                                        "EmpAdvanceRequestMas.AdvanceStartDate, " + 
-                                        "EmpAdvanceRequestMas.AdvanceEndDate, " + 
+                                        "DesigMas.DesignationTitle, " +
+                                        "DepMas.DepartmentTitle, " +
+                                        "PersonalInfoMas.PersonalInfoID, " +
+                                        "PersonalInfoMas.ContactNumber2, " +
+                                        "EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
+                                        "EmpAdvanceRequestMas.EmpAdvReqCode, " +
+                                        "AdvanceTypeMas.AdvanceTypeID, " +
+                                        "AdvanceTypeMas.AdvanceTypeTitle, " +
+                                        "EmpAdvanceRequestMas.AdvanceAmount, " +
+                                        "EmpAdvanceRequestMas.AdvanceInstallment, " +
+                                        "EmpAdvanceRequestMas.AdvanceStartDate, " +
+                                        "EmpAdvanceRequestMas.AdvanceEndDate, " +
                                         "EmpAdvanceRequestMas.RequestedToStatus, " +
                                         "EmpAdvanceRequestMas.RequestedToComments, " +
                                         "EmpAdvanceRequestMas.RequestMovedToStatus, " +
                                         "EmpAdvanceRequestMas.RequestMovedToComments, " +
                                         "EmpAdvanceRequestMas.RequestApprovalDate, " +
-                                        "EmpAdvanceRequestMas.AdvanceRequestStatus, " + 
-                                        "( " + 
-                                            " SELECT " + 
-                                                " TOP 1 AdvanceDate " + 
-                                            " FROM " + 
-                                                " EmpAdvanceDetails AS d " + 
-                                            " WHERE " + 
-                                                " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " + 
-                                            " ORDER BY " + 
-                                                " d.EmpAdvanceRecoveryID DESC " + 
+                                        "EmpAdvanceRequestMas.AdvanceRequestStatus, " +
+                                        "( " +
+                                            " SELECT " +
+                                                " TOP 1 AdvanceDate " +
+                                            " FROM " +
+                                                " EmpAdvanceDetails AS d " +
+                                            " WHERE " +
+                                                " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                                            " ORDER BY " +
+                                                " d.EmpAdvanceRecoveryID DESC " +
                                         " ) AS LastRepayDate, " +
                                         " ( " +
                                             " SELECT " +
@@ -803,55 +814,55 @@ namespace dbStaffSync
                                             " ORDER BY " +
                                                 " d.EmpAdvanceRecoveryID DESC " +
                                         " ) AS CBalance, " +
-                                        " ( " + 
-                                            " SELECT " + 
-                                                " TOP 1 CBalance " + 
-                                            " FROM " + 
-                                                " EmpAdvanceDetails AS d " + 
-                                            " WHERE " + 
-                                                " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " + 
-                                            " ORDER BY " + 
-                                                " d.EmpAdvanceRecoveryID DESC " + 
-                                        " ) AS RePaymentBalance " + 
-                                    " FROM " + 
-                                        " ( " + 
-                                            " (  " + 
-                                                " DesigMas " + 
-                                                " INNER JOIN( " + 
-                                                    " DepMas " + 
-                                                    " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " + 
-                                                " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " + 
-                                            " ) " + 
-                                            " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " + 
-                                        " ) " + 
-                                        " INNER JOIN( " + 
-                                            " AdvanceTypeMas " + 
-                                            " INNER JOIN EmpAdvanceRequestMas ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " + 
-                                        " ) ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " + 
-                                    " WHERE " + 
-                                        " ( " + 
-                                            " ((EmpMas.EmpID) = " + txtEmpID + ") " + 
-                                            " AND (  " + 
-                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " + 
-                                            " ) " + 
-                                            " AND ( " +  
-                                                " ( " + 
-                                                    " ( " + 
-                                                        " SELECT " + 
-                                                            " TOP 1 CBalance " + 
-                                                        " FROM " + 
-                                                            " EmpAdvanceDetails AS d " + 
-                                                        " WHERE " + 
-                                                            " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " + 
-                                                        " ORDER BY " + 
-                                                            " d.EmpAdvanceRecoveryID DESC " + 
-                                                    " ) " + 
-                                                " ) > 0 " + 
-                                            " ) " + 
-                                            " AND((EmpAdvanceRequestMas.IsActive) = True) " + 
-                                            " AND((EmpAdvanceRequestMas.IsDeleted) = False) " + 
-                                        " ) " + 
-                                    " ORDER BY " + 
+                                        " ( " +
+                                            " SELECT " +
+                                                " TOP 1 CBalance " +
+                                            " FROM " +
+                                                " EmpAdvanceDetails AS d " +
+                                            " WHERE " +
+                                                " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                                            " ORDER BY " +
+                                                " d.EmpAdvanceRecoveryID DESC " +
+                                        " ) AS RePaymentBalance " +
+                                    " FROM " +
+                                        " ( " +
+                                            " (  " +
+                                                " DesigMas " +
+                                                " INNER JOIN( " +
+                                                    " DepMas " +
+                                                    " INNER JOIN EmpMas ON DepMas.DepartmentID = EmpMas.DepartmentID " +
+                                                " ) ON DesigMas.DesignationID = EmpMas.EmpDesignationID " +
+                                            " ) " +
+                                            " INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID " +
+                                        " ) " +
+                                        " INNER JOIN( " +
+                                            " AdvanceTypeMas " +
+                                            " INNER JOIN EmpAdvanceRequestMas ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID " +
+                                        " ) ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " +
+                                    " WHERE " +
+                                        " ( " +
+                                            " ((EmpMas.EmpID) = " + txtEmpID + ") " +
+                                            " AND (  " +
+                                                " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " +
+                                            " ) " +
+                                            " AND ( " +
+                                                " ( " +
+                                                    " ( " +
+                                                        " SELECT " +
+                                                            " TOP 1 CBalance " +
+                                                        " FROM " +
+                                                            " EmpAdvanceDetails AS d " +
+                                                        " WHERE " +
+                                                            " d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                                                        " ORDER BY " +
+                                                            " d.EmpAdvanceRecoveryID DESC " +
+                                                    " ) " +
+                                                " ) > 0 " +
+                                            " ) " +
+                                            " AND((EmpAdvanceRequestMas.IsActive) = True) " +
+                                            " AND((EmpAdvanceRequestMas.IsDeleted) = False) " +
+                                        " ) " +
+                                    " ORDER BY " +
                                         " EmpAdvanceRequestMas.EmpAdvanceRequestID DESC;";
 
                 if (txtEmpID != 0 && (txtAdvanceID != 0 && txtAdvanceID != -1))
@@ -925,7 +936,7 @@ namespace dbStaffSync
                                                         " WHERE " +
                                                             " ( " +
                                                                 " ((EmpMas.EmpID) = " + txtEmpID + ") " +
-                                                                " AND ((EmpAdvanceRequestMas.EmpAdvanceRequestID) = " + txtAdvanceID + ") " + 
+                                                                " AND ((EmpAdvanceRequestMas.EmpAdvanceRequestID) = " + txtAdvanceID + ") " +
                                                                 " AND (  " +
                                                                     " (EmpAdvanceRequestMas.AdvanceRequestStatus) = False " +
                                                                 " ) " +
@@ -951,7 +962,7 @@ namespace dbStaffSync
 
 
                 if (txtEmpID == 0 && txtAdvanceID == 0)
-                    strQuery = "SELECT " + 
+                    strQuery = "SELECT " +
                                     " EmpMas.EmpID, " +
                                     " EmpMas.EmpCode, " +
                                     " EmpMas.EmpName, " +
@@ -1076,24 +1087,24 @@ namespace dbStaffSync
                 //dtDataset = new DataSet();
                 DataTable dt = new DataTable();
 
-                string strQuery = "SELECT " + 
-                                        " EmpAdvanceDetails.EmpAdvanceRecoveryID, " + 
-                                        " EmpAdvanceDetails.AdvanceDate, " + 
-                                        " EmpAdvanceDetails.OBalance, " + 
-                                        " EmpAdvanceDetails.CrBalance, " + 
-                                        " EmpAdvanceDetails.DrBalance, " + 
-                                        " EmpAdvanceDetails.CBalance, " + 
-                                        " EmpAdvanceDetails.TRType, " + 
-                                        " EmpAdvanceDetails.Comments, " + 
+                string strQuery = "SELECT " +
+                                        " EmpAdvanceDetails.EmpAdvanceRecoveryID, " +
+                                        " EmpAdvanceDetails.AdvanceDate, " +
+                                        " EmpAdvanceDetails.OBalance, " +
+                                        " EmpAdvanceDetails.CrBalance, " +
+                                        " EmpAdvanceDetails.DrBalance, " +
+                                        " EmpAdvanceDetails.CBalance, " +
+                                        " EmpAdvanceDetails.TRType, " +
+                                        " EmpAdvanceDetails.Comments, " +
                                          " EmpAdvanceDetails.OrderID, " +
                                         " EmpAdvanceDetails.EmpSalID, " +
                                         " EmpAdvanceRequestMas.EmpAdvanceRequestID " +
-                                    " FROM " + 
-                                        " EmpAdvanceRequestMas " + 
+                                    " FROM " +
+                                        " EmpAdvanceRequestMas " +
                                         " INNER JOIN EmpAdvanceDetails ON EmpAdvanceRequestMas.EmpAdvanceRequestID = EmpAdvanceDetails.EmpAdvanceRequestID " +
-                                    " WHERE " + 
-                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID =  " + txtEmpAdvanceRequestID  +
-                                    " ORDER BY " + 
+                                    " WHERE " +
+                                        " EmpAdvanceRequestMas.EmpAdvanceRequestID =  " + txtEmpAdvanceRequestID +
+                                    " ORDER BY " +
                                         " EmpAdvanceDetails.EmpAdvanceRecoveryID, EmpAdvanceDetails.OrderID Asc;";
 
                 OleDbCommand cmd = conn.CreateCommand();

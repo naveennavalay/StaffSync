@@ -734,7 +734,7 @@
 
 
     /* Repayment History: keep rows belonging to the same advance reference
-                       in one soft colour group. The palette cycles for additional references. */
+                               in one soft colour group. The palette cycles for additional references. */
     .my-advances-page #repaymentHistoryGrid tr.advance-ref-group-0 > td {
         background-color: #F1F6FF !important;
     }
@@ -1685,784 +1685,315 @@
     <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 
     <script>
-        (function () {
-            "use strict";
+                (function () {
+                    "use strict";
 
-            // Data will be connected to the employee-specific advance view model in the next phase.
-            // Keep these arrays independent so data and grid metadata can be supplied separately.
-            var advanceTypeSummaryData = [];
-            var monthlyAdvanceInformationData = [];
-            var repaymentHistoryData = [];
-            var installmentStatusData = [];
-            var pendingAdvanceRequestsData = [];
+                    // Data will be connected to the employee-specific advance view model in the next phase.
+                    // Keep these arrays independent so data and grid metadata can be supplied separately.
+                    var advanceTypeSummaryData = [];
+                    var monthlyAdvanceInformationData = [];
+                    var repaymentHistoryData = [];
+                    var installmentStatusData = [];
+                    var pendingAdvanceRequestsData = [];
 
-            var advanceTypeChart = null;
-            var pendingAdvanceRequestsGrid = null;
-            var monthlyAdvanceChart = null;
-            var repaymentHistoryGrid = null;
+                    var advanceTypeChart = null;
+                    var pendingAdvanceRequestsGrid = null;
+                    var monthlyAdvanceChart = null;
+                    var repaymentHistoryGrid = null;
 
-            function initializeCollapsibleAdvanceSections() {
-                var panels = document.querySelectorAll(".my-advances-page section.advances-panel");
+                    function initializeCollapsibleAdvanceSections() {
+                        var panels = document.querySelectorAll(".my-advances-page section.advances-panel");
 
-                panels.forEach(function (panel, index) {
-                    var heading = panel.querySelector(":scope > .panel-heading");
-                    if (!heading || heading.dataset.collapseReady === "true") return;
+                        panels.forEach(function (panel, index) {
+                            var heading = panel.querySelector(":scope > .panel-heading");
+                            if (!heading || heading.dataset.collapseReady === "true") return;
 
-                    heading.dataset.collapseReady = "true";
+                            heading.dataset.collapseReady = "true";
 
-                    var titleBlock = heading.firstElementChild;
-                    if (titleBlock) titleBlock.classList.add("panel-heading-main");
+                            var titleBlock = heading.firstElementChild;
+                            if (titleBlock) titleBlock.classList.add("panel-heading-main");
 
-                    var actions = document.createElement("div");
-                    actions.className = "panel-heading-actions";
+                            var actions = document.createElement("div");
+                            actions.className = "panel-heading-actions";
 
-                    // Preserve any future filters or action controls already placed in the heading.
-                    while (heading.children.length > 1) {
-                        actions.appendChild(heading.children[1]);
-                    }
-
-                    var body = document.createElement("div");
-                    body.className = "panel-collapse-body";
-                    body.id = panel.id ? panel.id + "Content" : "myAdvancesSectionContent" + (index + 1);
-
-                    while (heading.nextSibling) {
-                        body.appendChild(heading.nextSibling);
-                    }
-
-                    var toggle = document.createElement("button");
-                    toggle.type = "button";
-                    toggle.className = "panel-collapse-toggle";
-                    toggle.setAttribute("aria-controls", body.id);
-                    toggle.setAttribute("aria-expanded", "true");
-                    toggle.setAttribute("aria-label", "Collapse section");
-                    toggle.title = "Collapse section";
-                    toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
-
-                    actions.appendChild(toggle);
-                    heading.appendChild(actions);
-                    panel.appendChild(body);
-
-                    toggle.addEventListener("click", function () {
-                        var expanded = toggle.getAttribute("aria-expanded") === "true";
-                        var nextExpanded = !expanded;
-
-                        body.hidden = !nextExpanded;
-                        toggle.setAttribute("aria-expanded", String(nextExpanded));
-                        toggle.setAttribute("aria-label", nextExpanded ? "Collapse section" : "Expand section");
-                        toggle.title = nextExpanded ? "Collapse section" : "Expand section";
-                        toggle.innerHTML = nextExpanded
-                            ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
-                            : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
-
-                        if (nextExpanded) {
-                            window.setTimeout(function () {
-                                body.querySelectorAll("[id]").forEach(function (element) {
-                                    if (window.echarts) {
-                                        var chart = window.echarts.getInstanceByDom(element);
-                                        if (chart) chart.resize();
-                                    }
-                                });
-                                if (window.kendo && window.kendo.resize) {
-                                    window.kendo.resize(body);
-                                }
-                            }, 80);
-                        }
-                    });
-                });
-            }
-
-            function applyAdvanceReferenceRowColors(grid) {
-                if (!grid || !grid.tbody) return;
-
-                // Assign a stable pastel colour to each reference, independent
-                // of the order in which rows happen to be rendered on a page.
-                var referenceKeys = [];
-                (repaymentHistoryData || []).forEach(function (item) {
-                    var reference = String(item.AdvanceReference || "NO-REFERENCE");
-                    if (referenceKeys.indexOf(reference) === -1)
-                        referenceKeys.push(reference);
-                });
-
-                referenceKeys.sort(function (a, b) {
-                    return a.localeCompare(b, undefined, {
-                        numeric: true,
-                        sensitivity: "base"
-                    });
-                });
-
-                var referenceColourMap = {};
-                referenceKeys.forEach(function (reference, index) {
-                    referenceColourMap[reference] = index % 8;
-                });
-
-                grid.tbody.find("tr").each(function () {
-                    var row = this;
-                    var item = grid.dataItem(row);
-                    if (!item) return;
-
-                    var reference = String(item.AdvanceReference || "NO-REFERENCE");
-                    var colourIndex = referenceColourMap[reference];
-
-                    for (var i = 0; i < 8; i++)
-                        row.classList.remove("advance-ref-group-" + i);
-
-                    if (colourIndex !== undefined)
-                        row.classList.add("advance-ref-group-" + colourIndex);
-                });
-            }
-
-            function initializeInstallmentStatusGrid() {
-                var gridElement = document.getElementById("installmentStatusGrid");
-                var messageElement = document.getElementById("installmentStatusMessage");
-                if (!gridElement) return;
-
-                var hasData = Array.isArray(installmentStatusData) &&
-                    installmentStatusData.length > 0;
-
-                gridElement.style.display = hasData ? "block" : "none";
-                if (messageElement) messageElement.hidden = hasData;
-
-                if (!hasData) {
-                    gridElement.innerHTML = "";
-                    return;
-                }
-
-                if (!window.StaffSyncKendoGrid ||
-                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
-                    console.error("StaffSync Kendo Grid framework is not loaded.");
-                    return;
-                }
-
-                window.StaffSyncKendoGrid.initialize(
-                    gridElement,
-                    {
-                        payload: {
-                            data: installmentStatusData,
-                            columns: [
-                                "AdvanceType",
-                                "AdvanceReference",
-                                "IssueDate",
-                                "IssueAmount",
-                                "InstallmentAmount",
-                                "TotalInstallments",
-                                "PaidInstallments",
-                                "PartialInstallments",
-                                "DueInstallments",
-                                "UpcomingInstallments",
-                                "TotalRepaid",
-                                "OutstandingBalance",
-                                "RecoveredPercentage",
-                                "ToBeRecoveredPercentage",
-                                "LastPaidDate",
-                                "NextDueDate",
-                                "Status"
-                            ],
-                            columnMetadata: [
-                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0 },
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:160, dataType:"string", alignment:"left", order:1 },
-                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
-                                { field:"IssueAmount", sourceName:"IssueAmount", title:"Issue Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
-                                { field:"TotalInstallments", sourceName:"TotalInstallments", title:"Tenure", width:145, dataType:"number", alignment:"center", order:5 },
-                                { field:"PaidInstallments", sourceName:"PaidInstallments", title:"Paid", width:125, dataType:"number", alignment:"center", order:6 },
-                                { field:"PartialInstallments", sourceName:"PartialInstallments", title:"Partial", width:125, dataType:"number", alignment:"center", order:7 },
-                                { field:"DueInstallments", sourceName:"DueInstallments", title:"Due", width:125, dataType:"number", alignment:"center", order:8 },
-                                { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:125, dataType:"number", alignment:"center", order:9 },
-                                { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Repaid", width:145, dataType:"number", format:"n2", alignment:"right", order:10 },
-                                { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding", width:145, dataType:"number", format:"n2", alignment:"right", order:11 },
-                                { field:"RecoveredPercentage", sourceName:"RecoveredPercentage", title:"% Recovered", width:145, dataType:"number", format:"n2", alignment:"right", order:12 },
-                                { field:"ToBeRecoveredPercentage", sourceName:"ToBeRecoveredPercentage", title:"% To Be Recovered", width:175, dataType:"number", format:"n2", alignment:"right", order:13 },
-                                { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:14 },
-                                { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:15 },
-                                { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:16 }
-                            ]
-                        },
-                        gridOptions: {
-                            dataSource: {
-                                pageSize: 10,
-                                sort: [
-                                    { field: "IssueDate", dir: "desc" }
-                                ]
-                            },
-                            pageable: {
-                                refresh: true,
-                                pageSizes: [10, 20, 50],
-                                buttonCount: 5
-                            },
-                            sortable: true,
-                            filterable: true,
-                            groupable: false,
-                            noRecords: {
-                                template: "No installment information found."
-                            },
-                            height: 390
-                        }
-                    }
-                );
-            }
-
-            function updatePendingAdvanceAmountCard() {
-                var total = pendingAdvanceRequestsData.reduce(function (sum, item) {
-                    return sum + toNumber(item.RequestedAmount);
-                }, 0);
-
-                var valueElement = document.getElementById("totalPendingAmountValue");
-                if (valueElement) valueElement.textContent = formatCurrency(total);
-            }
-
-            function initializePendingAdvanceRequestsGrid() {
-                var gridElement = document.getElementById("pendingAdvanceRequestsGrid");
-                var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
-                var countElement = document.getElementById("pendingAdvanceRequestsCount");
-                if (!gridElement) return;
-
-                var hasData = Array.isArray(pendingAdvanceRequestsData) &&
-                    pendingAdvanceRequestsData.length > 0;
-
-                if (countElement)
-                    countElement.textContent = String(pendingAdvanceRequestsData.length);
-
-                gridElement.style.display = hasData ? "block" : "none";
-                if (messageElement) messageElement.hidden = hasData;
-
-                if (!hasData) {
-                    gridElement.innerHTML = "";
-                    return;
-                }
-
-                if (!window.StaffSyncKendoGrid ||
-                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
-                    console.error("StaffSync Kendo Grid framework is not loaded.");
-                    if (messageElement) {
-                        messageElement.hidden = false;
-                        messageElement.textContent = "The pending requests grid could not be initialized.";
-                    }
-                    return;
-                }
-
-                pendingAdvanceRequestsGrid = window.StaffSyncKendoGrid.initialize(
-                    gridElement,
-                    {
-                        payload: {
-                            data: pendingAdvanceRequestsData,
-                            columns: [
-                                "RequestDate",
-                                "AdvanceReference",
-                                "AdvanceType",
-                                "RequestedAmount",
-                                "TenureMonths",
-                                "InstallmentAmount",
-                                "StartDate",
-                                "CurrentApprovalStage"
-                            ],
-                            columnMetadata: [
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:145, dataType:"string", alignment:"left", order:0 },
-                                { field:"RequestDate", sourceName:"RequestDate", title:"Request Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:1 },
-                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:155, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:100, dataType:"number", format:"n0", alignment:"center", order:4 },
-                                { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:135, dataType:"number", format:"n2", alignment:"right", order:5 },
-                                { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
-                                { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:205, dataType:"string", alignment:"left", order:7 }
-                            ]
-                        },
-                        gridOptions: {
-                            dataSource: {
-                                pageSize: 10,
-                                sort: [{ field: "RequestDate", dir: "desc" }]
-                            },
-                            pageable: {
-                                refresh: true,
-                                pageSizes: [10, 20, 50],
-                                buttonCount: 5
-                            },
-                            sortable: true,
-                            filterable: true,
-                            groupable: false,
-                            noRecords: {
-                                template: "No pending advance requests found."
-                            },
-                            height: 360
-                        }
-                    }
-                );
-            }
-
-            async function loadPendingAdvanceRequests() {
-                var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                                                                                                                    Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
-                                                                                                    ));
-
-    try {
-        var response = await fetch(endpoint, {
-            method: "GET",
-            headers: { "Accept": "application/json" },
-            credentials: "same-origin",
-            cache: "no-store"
-        });
-
-                    if (!response.ok)
-                        throw new Error("Pending advance service returned HTTP " + response.status + ".");
-
-                    var result = await response.json();
-                    if (!result || result.success !== true)
-                        throw new Error((result && result.message) ||
-                            "Unable to retrieve pending advance requests.");
-
-                    var rows = getProperty(result, "pendingRequests", "PendingRequests");
-                    pendingAdvanceRequestsData = Array.isArray(rows)
-                        ? rows.map(function (item) {
-                            return {
-                                RequestDate: getProperty(item, "empAdvanceRequestDate", "EmpAdvanceRequestDate"),
-                                AdvanceReference: getProperty(item, "empAdvReqCode", "EmpAdvReqCode") || "",
-                                AdvanceType: getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "",
-                                RequestedAmount: toNumber(getProperty(item, "advanceAmount", "AdvanceAmount")),
-                                TenureMonths: toNumber(getProperty(item, "advanceTenure", "AdvanceTenure")),
-                                InstallmentAmount: toNumber(getProperty(item, "advanceInstallment", "AdvanceInstallment")),
-                                StartDate: getProperty(item, "advanceStartDate", "AdvanceStartDate"),
-                                CurrentApprovalStage: getProperty(item, "currentApprovalStage", "CurrentApprovalStage") || "Awaiting approval"
-                            };
-                        })
-                        : [];
-
-                    updatePendingAdvanceAmountCard();
-                    initializePendingAdvanceRequestsGrid();
-                }
-                catch (error) {
-                    console.error("Pending advance requests loading error:", error);
-                    pendingAdvanceRequestsData = [];
-                    updatePendingAdvanceAmountCard();
-                    initializePendingAdvanceRequestsGrid();
-                    var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
-                    if (messageElement) {
-                        messageElement.hidden = false;
-                        messageElement.textContent =
-                            "Unable to load pending advance requests. " +
-                            (error && error.message ? error.message : "Please try again later.");
-                    }
-                }
-            }
-
-            function initializeRepaymentHistoryGrid() {
-                if (!window.StaffSyncKendoGrid ||
-                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
-                    console.error("StaffSync Kendo Grid framework is not loaded.");
-                    return;
-                }
-
-                var gridElement = document.getElementById("repaymentHistoryGrid");
-                if (!gridElement) return;
-
-                repaymentHistoryGrid = window.StaffSyncKendoGrid.initialize(
-                    gridElement,
-                    {
-                        payload: {
-                            data: repaymentHistoryData,
-                            columns: [
-                                "RepaymentDate",
-                                "AdvanceType",
-                                "AdvanceReference",
-                                "RepaymentAmount",
-                                "OutstandingBalance"
-                            ],
-                            columnMetadata: [
-                                { field:"RepaymentDate", sourceName:"RepaymentDate", title:"Repayment Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0, sortDirection:"asc", sortOrder:0 },
-                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:190, dataType:"string", alignment:"left", order:1 },
-                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:180, dataType:"string", alignment:"left", order:2 },
-                                { field:"RepaymentAmount", sourceName:"RepaymentAmount", title:"Repayment Amount", width:160, dataType:"number", format:"n2", alignment:"right", order:3 },
-                                { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding Balance", width:170, dataType:"number", format:"n2", alignment:"right", order:4 }
-                            ]
-                        },
-                        gridOptions: {
-                            dataSource: {
-                                pageSize: 20,
-                                sort: [
-                                    { field: "RepaymentDate", dir: "asc" }
-                                ]
-                            },
-                            pageable: {
-                                refresh: true,
-                                pageSizes: [10, 20, 50, 100],
-                                buttonCount: 5
-                            },
-                            sortable: true,
-                            filterable: true,
-                            groupable: false,
-                            noRecords: {
-                                template: "No repayment history found."
-                            },
-                            height: 380,
-                            dataBound: function (e) {
-                                applyAdvanceReferenceRowColors(e.sender);
+                            // Preserve any future filters or action controls already placed in the heading.
+                            while (heading.children.length > 1) {
+                                actions.appendChild(heading.children[1]);
                             }
-                        }
-                    }
-                );
 
-                // Ensure the default sort is applied even if the shared grid
-                // wrapper normalizes or replaces the initial dataSource options.
-                var kendoGrid = window.jQuery
-                    ? window.jQuery(gridElement).data("kendoGrid")
-                    : null;
+                            var body = document.createElement("div");
+                            body.className = "panel-collapse-body";
+                            body.id = panel.id ? panel.id + "Content" : "myAdvancesSectionContent" + (index + 1);
 
-                if (kendoGrid) {
-                    kendoGrid.bind("dataBound", function (e) {
-                        applyAdvanceReferenceRowColors(e.sender);
-                    });
+                            while (heading.nextSibling) {
+                                body.appendChild(heading.nextSibling);
+                            }
 
-                    var currentSort = kendoGrid.dataSource.sort();
-                    if (!currentSort || !currentSort.length ||
-                        currentSort[0].field !== "RepaymentDate" ||
-                        currentSort[0].dir !== "asc") {
-                        kendoGrid.dataSource.sort({
-                            field: "RepaymentDate",
-                            dir: "asc"
+                            var toggle = document.createElement("button");
+                            toggle.type = "button";
+                            toggle.className = "panel-collapse-toggle";
+                            toggle.setAttribute("aria-controls", body.id);
+                            toggle.setAttribute("aria-expanded", "true");
+                            toggle.setAttribute("aria-label", "Collapse section");
+                            toggle.title = "Collapse section";
+                            toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
+
+                            actions.appendChild(toggle);
+                            heading.appendChild(actions);
+                            panel.appendChild(body);
+
+                            toggle.addEventListener("click", function () {
+                                var expanded = toggle.getAttribute("aria-expanded") === "true";
+                                var nextExpanded = !expanded;
+
+                                body.hidden = !nextExpanded;
+                                toggle.setAttribute("aria-expanded", String(nextExpanded));
+                                toggle.setAttribute("aria-label", nextExpanded ? "Collapse section" : "Expand section");
+                                toggle.title = nextExpanded ? "Collapse section" : "Expand section";
+                                toggle.innerHTML = nextExpanded
+                                    ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
+                                    : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+
+                                if (nextExpanded) {
+                                    window.setTimeout(function () {
+                                        body.querySelectorAll("[id]").forEach(function (element) {
+                                            if (window.echarts) {
+                                                var chart = window.echarts.getInstanceByDom(element);
+                                                if (chart) chart.resize();
+                                            }
+                                        });
+                                        if (window.kendo && window.kendo.resize) {
+                                            window.kendo.resize(body);
+                                        }
+                                    }, 80);
+                                }
+                            });
                         });
-                    } else {
-                        applyAdvanceReferenceRowColors(kendoGrid);
                     }
-                }
-            }
 
-            function showChartMessage(chartId, messageId, hasData) {
-                var chartElement = document.getElementById(chartId);
-                var messageElement = document.getElementById(messageId);
-                if (chartElement) chartElement.style.display = hasData ? "block" : "none";
-                if (messageElement) messageElement.hidden = !!hasData;
-            }
+                    function applyAdvanceReferenceRowColors(grid) {
+                        if (!grid || !grid.tbody) return;
 
-            // Creates a glossy gradient fill while retaining the existing StaffSync chart palette.
-            function createGlossyBarFill(baseColor, highlightColor, shadowColor, vertical) {
-                var direction = vertical
-                    ? new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                        { offset: 0, color: highlightColor },
-                        { offset: 0.38, color: baseColor },
-                        { offset: 1, color: shadowColor }
-                    ])
-                    : new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                        { offset: 0, color: baseColor },
-                        { offset: 0.72, color: baseColor },
-                        { offset: 1, color: highlightColor }
-                    ]);
+                        // Assign a stable pastel colour to each reference, independent
+                        // of the order in which rows happen to be rendered on a page.
+                        var referenceKeys = [];
+                        (repaymentHistoryData || []).forEach(function (item) {
+                            var reference = String(item.AdvanceReference || "NO-REFERENCE");
+                            if (referenceKeys.indexOf(reference) === -1)
+                                referenceKeys.push(reference);
+                        });
 
-                return {
-                    color: direction,
-                    borderRadius: vertical ? [8, 8, 2, 2] : [0, 9, 9, 0],
-                    borderColor: shadowColor,
-                    borderWidth: 0.5,
-                    shadowColor: "rgba(31, 55, 90, 0.13)",
-                    shadowBlur: 3,
-                    shadowOffsetY: 1
-                };
-            }
+                        referenceKeys.sort(function (a, b) {
+                            return a.localeCompare(b, undefined, {
+                                numeric: true,
+                                sensitivity: "base"
+                            });
+                        });
 
-            function formatChartAmount(value) {
-                return "₹" + Number(value || 0).toLocaleString("en-IN", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
+                        var referenceColourMap = {};
+                        referenceKeys.forEach(function (reference, index) {
+                            referenceColourMap[reference] = index % 8;
+                        });
 
-            function getOrCreateChart(element) {
-                var existingChart = window.echarts.getInstanceByDom(element);
-                return existingChart || window.echarts.init(element);
-            }
+                        grid.tbody.find("tr").each(function () {
+                            var row = this;
+                            var item = grid.dataItem(row);
+                            if (!item) return;
 
-            function initializeAdvanceTypeChart() {
-                var hasData = Array.isArray(advanceTypeSummaryData) &&
-                    advanceTypeSummaryData.length > 0;
+                            var reference = String(item.AdvanceReference || "NO-REFERENCE");
+                            var colourIndex = referenceColourMap[reference];
 
-                showChartMessage(
-                    "advanceTypeSummaryChart",
-                    "advanceTypeSummaryMessage",
-                    hasData
-                );
+                            for (var i = 0; i < 8; i++)
+                                row.classList.remove("advance-ref-group-" + i);
 
-                if (!hasData || !window.echarts) return;
+                            if (colourIndex !== undefined)
+                                row.classList.add("advance-ref-group-" + colourIndex);
+                        });
+                    }
 
-                var element = document.getElementById("advanceTypeSummaryChart");
-                advanceTypeChart = getOrCreateChart(element);
+                    function initializeInstallmentStatusGrid() {
+                        var gridElement = document.getElementById("installmentStatusGrid");
+                        var messageElement = document.getElementById("installmentStatusMessage");
+                        if (!gridElement) return;
 
-                var palettes = [
-                    { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
-                    { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
-                    { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
-                    { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
-                ];
+                        var hasData = Array.isArray(installmentStatusData) &&
+                            installmentStatusData.length > 0;
 
-                var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
-                var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+                        gridElement.style.display = hasData ? "block" : "none";
+                        if (messageElement) messageElement.hidden = hasData;
 
-                advanceTypeChart.setOption({
-                    animationDuration: 650,
-                    animationEasing: "cubicOut",
-                    tooltip: {
-                        trigger: "axis",
-                        axisPointer: { type: "shadow" },
-                        valueFormatter: formatChartAmount
-                    },
-                    legend: {
-                        top: 4,
-                        data: seriesNames,
-                        itemWidth: 17,
-                        itemHeight: 12,
-                        textStyle: { color: "#46566B", fontSize: 11 }
-                    },
-                    grid: {
-                        left: 145,
-                        right: 125,
-                        top: 45,
-                        bottom: 25,
-                        containLabel: false
-                    },
-                    xAxis: {
-                        type: "value",
-                        min: 0,
-                        max: function (value) {
-                            return value.max > 0 ? value.max * 1.20 : 1;
-                        },
-                        axisLabel: {
-                            color: "#68778B",
-                            formatter: function (v) {
-                                return "₹" + Number(v).toLocaleString("en-IN");
-                            }
-                        },
-                        axisLine: { lineStyle: { color: "#C8D3E1" } },
-                        splitLine: { lineStyle: { color: "#DCE5F0", type: "solid" } }
-                    },
-                    yAxis: {
-                        type: "category",
-                        data: advanceTypeSummaryData.map(function (x) {
-                            return x.AdvanceType;
-                        }),
-                        axisLabel: { color: "#52677B", fontSize: 11 },
-                        axisLine: { lineStyle: { color: "#C8D3E1" } },
-                        axisTick: { show: false }
-                    },
-                    series: dataKeys.map(function (key, index) {
-                        var palette = palettes[index];
+                        if (!hasData) {
+                            gridElement.innerHTML = "";
+                            return;
+                        }
 
-                        return {
-                            name: seriesNames[index],
-                            type: "bar",
-                            barMaxWidth: 16,
-                            barGap: "28%",
-                            data: advanceTypeSummaryData.map(function (x) {
-                                return Number(x[key] || 0);
-                            }),
-                            itemStyle: createGlossyBarFill(
-                                palette.base,
-                                palette.highlight,
-                                palette.shadow,
-                                false
-                            ),
-                            label: {
-                                show: true,
-                                position: "right",
-                                distance: 7,
-                                color: "#43536A",
-                                fontSize: 10,
-                                fontWeight: 600,
-                                formatter: function (params) {
-                                    return formatChartAmount(params.value);
+                        if (!window.StaffSyncKendoGrid ||
+                            typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                            console.error("StaffSync Kendo Grid framework is not loaded.");
+                            return;
+                        }
+
+                        window.StaffSyncKendoGrid.initialize(
+                            gridElement,
+                            {
+                                payload: {
+                                    data: installmentStatusData,
+                                    columns: [
+                                        "AdvanceType",
+                                        "AdvanceReference",
+                                        "IssueDate",
+                                        "IssueAmount",
+                                        "InstallmentAmount",
+                                        "TotalInstallments",
+                                        "PaidInstallments",
+                                        "PartialInstallments",
+                                        "DueInstallments",
+                                        "UpcomingInstallments",
+                                        "TotalRepaid",
+                                        "OutstandingBalance",
+                                        "RecoveredPercentage",
+                                        "ToBeRecoveredPercentage",
+                                        "LastPaidDate",
+                                        "NextDueDate",
+                                        "Status"
+                                    ],
+                                    columnMetadata: [
+                                        { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0 },
+                                        { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:160, dataType:"string", alignment:"left", order:1 },
+                                        { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
+                                        { field:"IssueAmount", sourceName:"IssueAmount", title:"Issue Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                        { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
+                                        { field:"TotalInstallments", sourceName:"TotalInstallments", title:"Tenure", width:145, dataType:"number", alignment:"center", order:5 },
+                                        { field:"PaidInstallments", sourceName:"PaidInstallments", title:"Paid", width:125, dataType:"number", alignment:"center", order:6 },
+                                        { field:"PartialInstallments", sourceName:"PartialInstallments", title:"Partial", width:125, dataType:"number", alignment:"center", order:7 },
+                                        { field:"DueInstallments", sourceName:"DueInstallments", title:"Due", width:125, dataType:"number", alignment:"center", order:8 },
+                                        { field:"UpcomingInstallments", sourceName:"UpcomingInstallments", title:"Upcoming", width:125, dataType:"number", alignment:"center", order:9 },
+                                        { field:"TotalRepaid", sourceName:"TotalRepaid", title:"Repaid", width:145, dataType:"number", format:"n2", alignment:"right", order:10 },
+                                        { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding", width:145, dataType:"number", format:"n2", alignment:"right", order:11 },
+                                        { field:"RecoveredPercentage", sourceName:"RecoveredPercentage", title:"% Recovered", width:145, dataType:"number", format:"n2", alignment:"right", order:12 },
+                                        { field:"ToBeRecoveredPercentage", sourceName:"ToBeRecoveredPercentage", title:"% To Be Recovered", width:175, dataType:"number", format:"n2", alignment:"right", order:13 },
+                                        { field:"LastPaidDate", sourceName:"LastPaidDate", title:"Last Paid", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:14 },
+                                        { field:"NextDueDate", sourceName:"NextDueDate", title:"Next Due", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:15 },
+                                        { field:"Status", sourceName:"Status", title:"Status", width:120, dataType:"string", alignment:"left", order:16 }
+                                    ]
+                                },
+                                gridOptions: {
+                                    dataSource: {
+                                        pageSize: 10,
+                                        sort: [
+                                            { field: "IssueDate", dir: "desc" }
+                                        ]
+                                    },
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [10, 20, 50],
+                                        buttonCount: 5
+                                    },
+                                    sortable: true,
+                                    filterable: true,
+                                    groupable: false,
+                                    noRecords: {
+                                        template: "No installment information found."
+                                    },
+                                    height: 390
                                 }
-                            },
-                            labelLayout: { hideOverlap: true },
-                            emphasis: {
-                                focus: "series",
-                                itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
                             }
-                        };
-                    })
-                }, true);
-            }
+                        );
+                    }
 
-            function initializeMonthlyAdvanceChart() {
-                var hasData = Array.isArray(monthlyAdvanceInformationData) &&
-                    monthlyAdvanceInformationData.length > 0;
+                    function updatePendingAdvanceAmountCard() {
+                        var total = pendingAdvanceRequestsData.reduce(function (sum, item) {
+                            return sum + toNumber(item.RequestedAmount);
+                        }, 0);
 
-                showChartMessage(
-                    "monthlyAdvanceInformationChart",
-                    "monthlyAdvanceInformationMessage",
-                    hasData
-                );
+                        var valueElement = document.getElementById("totalPendingAmountValue");
+                        if (valueElement) valueElement.textContent = formatCurrency(total);
+                    }
 
-                if (!hasData || !window.echarts) return;
+                    function initializePendingAdvanceRequestsGrid() {
+                        var gridElement = document.getElementById("pendingAdvanceRequestsGrid");
+                        var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
+                        var countElement = document.getElementById("pendingAdvanceRequestsCount");
+                        if (!gridElement) return;
 
-                var element = document.getElementById("monthlyAdvanceInformationChart");
-                monthlyAdvanceChart = getOrCreateChart(element);
+                        var hasData = Array.isArray(pendingAdvanceRequestsData) &&
+                            pendingAdvanceRequestsData.length > 0;
 
-                var palettes = [
-                    { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
-                    { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
-                    { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
-                    { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
-                ];
+                        if (countElement)
+                            countElement.textContent = String(pendingAdvanceRequestsData.length);
 
-                var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
-                var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+                        gridElement.style.display = hasData ? "block" : "none";
+                        if (messageElement) messageElement.hidden = hasData;
 
-                monthlyAdvanceChart.setOption({
-                    animationDuration: 650,
-                    animationEasing: "cubicOut",
-                    tooltip: {
-                        trigger: "axis",
-                        axisPointer: { type: "shadow" },
-                        valueFormatter: formatChartAmount
-                    },
-                    legend: {
-                        top: 4,
-                        data: seriesNames,
-                        itemWidth: 17,
-                        itemHeight: 12,
-                        textStyle: { color: "#46566B", fontSize: 11 }
-                    },
-                    grid: {
-                        left: 65,
-                        right: 105,
-                        top: 55,
-                        bottom: 45,
-                        containLabel: true
-                    },
-                    xAxis: {
-                        type: "category",
-                        data: monthlyAdvanceInformationData.map(function (x) {
-                            return x.Month;
-                        }),
-                        axisLabel: { color: "#52677B", fontSize: 11 },
-                        axisLine: { lineStyle: { color: "#C8D3E1" } },
-                        axisTick: { show: false }
-                    },
-                    yAxis: {
-                        type: "value",
-                        min: 0,
-                        max: function (value) {
-                            return value.max > 0 ? value.max * 1.22 : 1;
-                        },
-                        axisLabel: {
-                            color: "#68778B",
-                            formatter: function (v) {
-                                return "₹" + Number(v).toLocaleString("en-IN");
+                        if (!hasData) {
+                            gridElement.innerHTML = "";
+                            return;
+                        }
+
+                        if (!window.StaffSyncKendoGrid ||
+                            typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                            console.error("StaffSync Kendo Grid framework is not loaded.");
+                            if (messageElement) {
+                                messageElement.hidden = false;
+                                messageElement.textContent = "The pending requests grid could not be initialized.";
                             }
-                        },
-                        splitLine: { lineStyle: { color: "#DCE5F0" } }
-                    },
-                    series: dataKeys.map(function (key, index) {
-                        var palette = palettes[index];
+                            return;
+                        }
 
-                        return {
-                            name: seriesNames[index],
-                            type: "bar",
-                            barMaxWidth: 24,
-                            barGap: "24%",
-                            data: monthlyAdvanceInformationData.map(function (x) {
-                                return Number(x[key] || 0);
-                            }),
-                            itemStyle: createGlossyBarFill(
-                                palette.base,
-                                palette.highlight,
-                                palette.shadow,
-                                true
-                            ),
-                            label: {
-                                show: true,
-                                position: "top",
-                                distance: 5,
-                                color: "#43536A",
-                                fontSize: 9,
-                                fontWeight: 600,
-                                formatter: function (params) {
-                                    return formatChartAmount(params.value);
+                        pendingAdvanceRequestsGrid = window.StaffSyncKendoGrid.initialize(
+                            gridElement,
+                            {
+                                payload: {
+                                    data: pendingAdvanceRequestsData,
+                                    columns: [
+                                        "RequestDate",
+                                        "AdvanceReference",
+                                        "AdvanceType",
+                                        "RequestedAmount",
+                                        "TenureMonths",
+                                        "InstallmentAmount",
+                                        "StartDate",
+                                        "CurrentApprovalStage",
+                                        "PendingApprover"
+                                    ],
+                                    columnMetadata: [
+                                        { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:145, dataType:"string", alignment:"left", order:0 },
+                                        { field:"RequestDate", sourceName:"RequestDate", title:"Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:1 },
+                                        { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:180, dataType:"string", alignment:"left", order:2 },
+                                        { field:"RequestedAmount", sourceName:"RequestedAmount", title:"Requested Amount", width:200, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                        { field:"TenureMonths", sourceName:"TenureMonths", title:"Tenure", width:100, dataType:"number", format:"n0", alignment:"center", order:4 },
+                                        { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:135, dataType:"number", format:"n2", alignment:"right", order:5 },
+                                        { field:"StartDate", sourceName:"StartDate", title:"Start Date", width:133, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:6 },
+                                        { field:"CurrentApprovalStage", sourceName:"CurrentApprovalStage", title:"Approval Status", width:250, dataType:"string", alignment:"left", order:7 },
+                                        { field:"PendingApprover", sourceName:"PendingApprover", title:"Approver", width:250, dataType:"string", alignment:"left", order:8 }
+                                    ]
+                                },
+                                gridOptions: {
+                                    dataSource: {
+                                        pageSize: 10,
+                                        sort: [{ field: "RequestDate", dir: "desc" }]
+                                    },
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [10, 20, 50],
+                                        buttonCount: 5
+                                    },
+                                    sortable: true,
+                                    filterable: true,
+                                    groupable: false,
+                                    noRecords: {
+                                        template: "No pending advance requests found."
+                                    },
+                                    height: 360
                                 }
-                            },
-                            labelLayout: { hideOverlap: true },
-                            emphasis: {
-                                focus: "series",
-                                itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
                             }
-                        };
-                    })
-                }, true);
-            }
+                        );
+                    }
 
-            function getProperty(source, camelName, pascalName) {
-                if (!source) return undefined;
-                if (source[camelName] !== undefined) return source[camelName];
-                return source[pascalName];
-            }
-
-            function toNumber(value) {
-                var number = Number(value);
-                return Number.isFinite(number) ? number : 0;
-            }
-
-            function formatCurrency(value) {
-                return "₹" + toNumber(value).toLocaleString("en-IN", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
-
-            function setDashboardStatus(message, isError) {
-                var element = document.getElementById("advanceDashboardStatus");
-                if (!element) return;
-
-                if (!message) {
-                    element.hidden = true;
-                    element.textContent = "";
-                    element.className = "alert py-2 mb-3";
-                    return;
-                }
-
-                element.hidden = false;
-                element.textContent = message;
-                element.className = "alert py-2 mb-3 " +
-                    (isError ? "alert-danger" : "alert-info");
-            }
-
-            function populateSummaryCards(summary) {
-                summary = summary || {};
-
-                document.getElementById("totalRequestedValue").textContent =
-                    formatCurrency(getProperty(summary, "totalRequested", "TotalRequested"));
-
-                var approved = getProperty(summary, "totalApproved", "TotalApproved");
-                document.getElementById("totalApprovedValue").textContent =
-                    approved === null || approved === undefined
-                        ? "Not available"
-                        : formatCurrency(approved);
-
-                document.getElementById("totalRepaidValue").textContent =
-                    formatCurrency(getProperty(summary, "totalRepaid", "TotalRepaid"));
-
-                document.getElementById("totalOutstandingValue").textContent =
-                    formatCurrency(getProperty(summary, "totalOutstanding", "TotalOutstanding"));
-            }
-
-
-            function normalizeRepaymentHistory(rows) {
-                if (!Array.isArray(rows)) return [];
-
-                return rows.map(function (item) {
-                    return {
-                        RepaymentDate: getProperty(item, "advanceDate", "AdvanceDate") ||
-                            getProperty(item, "repaymentDate", "RepaymentDate"),
-                        AdvanceType: getProperty(item, "advanceType", "AdvanceType") || "",
-                        AdvanceReference: getProperty(item, "advanceReference", "AdvanceReference") || "",
-                        RepaymentAmount: toNumber(
-                            getProperty(item, "repaymentAmount", "RepaymentAmount")),
-                        OutstandingBalance: toNumber(
-                            getProperty(item, "outstandingBalance", "OutstandingBalance"))
-                    };
-                });
-            }
-
-            async function loadMyAdvances() {
-                setDashboardStatus("Loading your advance information...", false);
-
-                var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                                                                                        Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
-                                                                        ));
+                    async function loadPendingAdvanceRequests() {
+                        var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            Url.Action("PendingRequests", "MyAdvances", new { client = ViewBag.ClientSlug })
+                                                                                                                                                                                                                                                                                                                                                                                                                            ));
 
     try {
         var response = await fetch(endpoint, {
@@ -2472,756 +2003,1252 @@
             cache: "no-store"
         });
 
-                    if (!response.ok) {
-                        throw new Error("Advance service returned HTTP " + response.status + ".");
+                            if (!response.ok)
+                                throw new Error("Pending advance service returned HTTP " + response.status + ".");
+
+                            var result = await response.json();
+                            if (!result || result.success !== true)
+                                throw new Error((result && result.message) ||
+                                    "Unable to retrieve pending advance requests.");
+
+                            var rows = getProperty(result, "pendingRequests", "PendingRequests");
+                            pendingAdvanceRequestsData = Array.isArray(rows)
+                                ? rows.map(function (item) {
+                                    return {
+                                        RequestDate: getProperty(item, "empAdvanceRequestDate", "EmpAdvanceRequestDate"),
+                                        AdvanceReference: getProperty(item, "empAdvReqCode", "EmpAdvReqCode") || "",
+                                        AdvanceType: getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "",
+                                        RequestedAmount: toNumber(getProperty(item, "advanceAmount", "AdvanceAmount")),
+                                        TenureMonths: toNumber(getProperty(item, "advanceTenure", "AdvanceTenure")),
+                                        InstallmentAmount: toNumber(getProperty(item, "advanceInstallment", "AdvanceInstallment")),
+                                        StartDate: getProperty(item, "advanceStartDate", "AdvanceStartDate"),
+                                        CurrentApprovalStage: getProperty(item, "currentApprovalStage", "CurrentApprovalStage") || "Awaiting approval",
+                                        PendingApprover: (function () {
+                                            var stage = String(getProperty(item, "currentApprovalStage", "CurrentApprovalStage") || "").toLowerCase();
+                                            var isFirstApprover = stage.indexOf("first") >= 0;
+                                            var isSecondApprover = stage.indexOf("second") >= 0;
+                                            if (!isFirstApprover && !isSecondApprover) return "";
+
+                                            var code = isFirstApprover
+                                                ? getProperty(item, "firstApproverEmployeeCode", "FirstApproverEmployeeCode", "firstApproverCode", "FirstApproverCode", "firstApproverEmpCode", "FirstApproverEmpCode")
+                                                : getProperty(item, "secondApproverEmployeeCode", "SecondApproverEmployeeCode", "secondApproverCode", "SecondApproverCode", "secondApproverEmpCode", "SecondApproverEmpCode");
+                                            var name = isFirstApprover
+                                                ? getProperty(item, "firstApproverEmployeeName", "FirstApproverEmployeeName", "firstApproverName", "FirstApproverName", "firstApproverEmpName", "FirstApproverEmpName")
+                                                : getProperty(item, "secondApproverEmployeeName", "SecondApproverEmployeeName", "secondApproverName", "SecondApproverName", "secondApproverEmpName", "SecondApproverEmpName");
+                                            var designation = isFirstApprover
+                                                ? getProperty(item, "firstApproverDesignationTitle", "FirstApproverDesignationTitle")
+                                                : getProperty(item, "secondApproverDesignationTitle", "SecondApproverDesignationTitle");
+
+                                            // Prefer the server-resolved current approver fields if present.
+                                            code = getProperty(item, "pendingApproverEmployeeCode", "PendingApproverEmployeeCode") || code;
+                                            name = getProperty(item, "pendingApproverEmployeeName", "PendingApproverEmployeeName") || name;
+                                            designation = getProperty(item, "pendingApproverDesignationTitle", "PendingApproverDesignationTitle") || designation;
+
+                                            return [code, name, designation].filter(function (value) {
+                                                return value !== null && value !== undefined && String(value).trim() !== "";
+                                            }).map(function (value) { return String(value).trim(); }).join(" / ");
+                                        })()
+                                    };
+                                })
+                                : [];
+
+                            updatePendingAdvanceAmountCard();
+                            initializePendingAdvanceRequestsGrid();
+                        }
+                        catch (error) {
+                            console.error("Pending advance requests loading error:", error);
+                            pendingAdvanceRequestsData = [];
+                            updatePendingAdvanceAmountCard();
+                            initializePendingAdvanceRequestsGrid();
+                            var messageElement = document.getElementById("pendingAdvanceRequestsMessage");
+                            if (messageElement) {
+                                messageElement.hidden = false;
+                                messageElement.textContent =
+                                    "Unable to load pending advance requests. " +
+                                    (error && error.message ? error.message : "Please try again later.");
+                            }
+                        }
                     }
 
-                    var result = await response.json();
+                    function initializeRepaymentHistoryGrid() {
+                        if (!window.StaffSyncKendoGrid ||
+                            typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                            console.error("StaffSync Kendo Grid framework is not loaded.");
+                            return;
+                        }
 
-                    if (!result || result.success !== true) {
-                        throw new Error(
-                            (result && result.message) ||
-                            "The advance service returned an unsuccessful response.");
+                        var gridElement = document.getElementById("repaymentHistoryGrid");
+                        if (!gridElement) return;
+
+                        repaymentHistoryGrid = window.StaffSyncKendoGrid.initialize(
+                            gridElement,
+                            {
+                                payload: {
+                                    data: repaymentHistoryData,
+                                    columns: [
+                                        "RepaymentDate",
+                                        "AdvanceType",
+                                        "AdvanceReference",
+                                        "RepaymentAmount",
+                                        "OutstandingBalance"
+                                    ],
+                                    columnMetadata: [
+                                        { field:"RepaymentDate", sourceName:"RepaymentDate", title:"Repayment Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0, sortDirection:"asc", sortOrder:0 },
+                                        { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:190, dataType:"string", alignment:"left", order:1 },
+                                        { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:180, dataType:"string", alignment:"left", order:2 },
+                                        { field:"RepaymentAmount", sourceName:"RepaymentAmount", title:"Repayment Amount", width:160, dataType:"number", format:"n2", alignment:"right", order:3 },
+                                        { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding Balance", width:170, dataType:"number", format:"n2", alignment:"right", order:4 }
+                                    ]
+                                },
+                                gridOptions: {
+                                    dataSource: {
+                                        pageSize: 20,
+                                        sort: [
+                                            { field: "RepaymentDate", dir: "asc" }
+                                        ]
+                                    },
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [10, 20, 50, 100],
+                                        buttonCount: 5
+                                    },
+                                    sortable: true,
+                                    filterable: true,
+                                    groupable: false,
+                                    noRecords: {
+                                        template: "No repayment history found."
+                                    },
+                                    height: 380,
+                                    dataBound: function (e) {
+                                        applyAdvanceReferenceRowColors(e.sender);
+                                    }
+                                }
+                            }
+                        );
+
+                        // Ensure the default sort is applied even if the shared grid
+                        // wrapper normalizes or replaces the initial dataSource options.
+                        var kendoGrid = window.jQuery
+                            ? window.jQuery(gridElement).data("kendoGrid")
+                            : null;
+
+                        if (kendoGrid) {
+                            kendoGrid.bind("dataBound", function (e) {
+                                applyAdvanceReferenceRowColors(e.sender);
+                            });
+
+                            var currentSort = kendoGrid.dataSource.sort();
+                            if (!currentSort || !currentSort.length ||
+                                currentSort[0].field !== "RepaymentDate" ||
+                                currentSort[0].dir !== "asc") {
+                                kendoGrid.dataSource.sort({
+                                    field: "RepaymentDate",
+                                    dir: "asc"
+                                });
+                            } else {
+                                applyAdvanceReferenceRowColors(kendoGrid);
+                            }
+                        }
                     }
 
-                    var summary = getProperty(result, "summary", "Summary") || {};
-                    var typeRows = getProperty(result, "advanceTypeSummary", "AdvanceTypeSummary");
-                    var monthlyRows = getProperty(result, "monthlyAdvanceSummary", "MonthlyAdvanceSummary");
-                    var repaymentRows = getProperty(result, "repaymentHistory", "RepaymentHistory");
-                    var installmentRows = getProperty(result, "installmentSummary", "InstallmentSummary");
+                    function showChartMessage(chartId, messageId, hasData) {
+                        var chartElement = document.getElementById(chartId);
+                        var messageElement = document.getElementById(messageId);
+                        if (chartElement) chartElement.style.display = hasData ? "block" : "none";
+                        if (messageElement) messageElement.hidden = !!hasData;
+                    }
 
-                    populateSummaryCards(summary);
+                    // Creates a glossy gradient fill while retaining the existing StaffSync chart palette.
+                    function createGlossyBarFill(baseColor, highlightColor, shadowColor, vertical) {
+                        var direction = vertical
+                            ? new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: highlightColor },
+                                { offset: 0.38, color: baseColor },
+                                { offset: 1, color: shadowColor }
+                            ])
+                            : new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                { offset: 0, color: baseColor },
+                                { offset: 0.72, color: baseColor },
+                                { offset: 1, color: highlightColor }
+                            ]);
 
-                    advanceTypeSummaryData = Array.isArray(typeRows)
-                        ? typeRows.map(function (item) {
+                        return {
+                            color: direction,
+                            borderRadius: vertical ? [8, 8, 2, 2] : [0, 9, 9, 0],
+                            borderColor: shadowColor,
+                            borderWidth: 0.5,
+                            shadowColor: "rgba(31, 55, 90, 0.13)",
+                            shadowBlur: 3,
+                            shadowOffsetY: 1
+                        };
+                    }
+
+                    function formatChartAmount(value) {
+                        return "₹" + Number(value || 0).toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                    }
+
+                    function getOrCreateChart(element) {
+                        var existingChart = window.echarts.getInstanceByDom(element);
+                        return existingChart || window.echarts.init(element);
+                    }
+
+                    function initializeAdvanceTypeChart() {
+                        var hasData = Array.isArray(advanceTypeSummaryData) &&
+                            advanceTypeSummaryData.length > 0;
+
+                        showChartMessage(
+                            "advanceTypeSummaryChart",
+                            "advanceTypeSummaryMessage",
+                            hasData
+                        );
+
+                        if (!hasData || !window.echarts) return;
+
+                        var element = document.getElementById("advanceTypeSummaryChart");
+                        advanceTypeChart = getOrCreateChart(element);
+
+                        var palettes = [
+                            { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
+                            { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
+                            { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
+                            { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
+                        ];
+
+                        var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
+                        var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+
+                        advanceTypeChart.setOption({
+                            animationDuration: 650,
+                            animationEasing: "cubicOut",
+                            tooltip: {
+                                trigger: "axis",
+                                axisPointer: { type: "shadow" },
+                                valueFormatter: formatChartAmount
+                            },
+                            legend: {
+                                top: 4,
+                                data: seriesNames,
+                                itemWidth: 17,
+                                itemHeight: 12,
+                                textStyle: { color: "#46566B", fontSize: 11 }
+                            },
+                            grid: {
+                                left: 145,
+                                right: 125,
+                                top: 45,
+                                bottom: 25,
+                                containLabel: false
+                            },
+                            xAxis: {
+                                type: "value",
+                                min: 0,
+                                max: function (value) {
+                                    return value.max > 0 ? value.max * 1.20 : 1;
+                                },
+                                axisLabel: {
+                                    color: "#68778B",
+                                    formatter: function (v) {
+                                        return "₹" + Number(v).toLocaleString("en-IN");
+                                    }
+                                },
+                                axisLine: { lineStyle: { color: "#C8D3E1" } },
+                                splitLine: { lineStyle: { color: "#DCE5F0", type: "solid" } }
+                            },
+                            yAxis: {
+                                type: "category",
+                                data: advanceTypeSummaryData.map(function (x) {
+                                    return x.AdvanceType;
+                                }),
+                                axisLabel: { color: "#52677B", fontSize: 11 },
+                                axisLine: { lineStyle: { color: "#C8D3E1" } },
+                                axisTick: { show: false }
+                            },
+                            series: dataKeys.map(function (key, index) {
+                                var palette = palettes[index];
+
+                                return {
+                                    name: seriesNames[index],
+                                    type: "bar",
+                                    barMaxWidth: 16,
+                                    barGap: "28%",
+                                    data: advanceTypeSummaryData.map(function (x) {
+                                        return Number(x[key] || 0);
+                                    }),
+                                    itemStyle: createGlossyBarFill(
+                                        palette.base,
+                                        palette.highlight,
+                                        palette.shadow,
+                                        false
+                                    ),
+                                    label: {
+                                        show: true,
+                                        position: "right",
+                                        distance: 7,
+                                        color: "#43536A",
+                                        fontSize: 10,
+                                        fontWeight: 600,
+                                        formatter: function (params) {
+                                            return formatChartAmount(params.value);
+                                        }
+                                    },
+                                    labelLayout: { hideOverlap: true },
+                                    emphasis: {
+                                        focus: "series",
+                                        itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
+                                    }
+                                };
+                            })
+                        }, true);
+                    }
+
+                    function initializeMonthlyAdvanceChart() {
+                        var hasData = Array.isArray(monthlyAdvanceInformationData) &&
+                            monthlyAdvanceInformationData.length > 0;
+
+                        showChartMessage(
+                            "monthlyAdvanceInformationChart",
+                            "monthlyAdvanceInformationMessage",
+                            hasData
+                        );
+
+                        if (!hasData || !window.echarts) return;
+
+                        var element = document.getElementById("monthlyAdvanceInformationChart");
+                        monthlyAdvanceChart = getOrCreateChart(element);
+
+                        var palettes = [
+                            { base: "#5378D5", highlight: "#8EAEFF", shadow: "#3659B5" },
+                            { base: "#A6CE36", highlight: "#D2EF79", shadow: "#78A51B" },
+                            { base: "#626783", highlight: "#9299B8", shadow: "#454A66" },
+                            { base: "#FFA35E", highlight: "#FFC18D", shadow: "#E27B35" }
+                        ];
+
+                        var seriesNames = ["Requested", "Approved", "Repaid", "Outstanding"];
+                        var dataKeys = ["Requested", "Approved", "Repaid", "Outstanding"];
+
+                        monthlyAdvanceChart.setOption({
+                            animationDuration: 650,
+                            animationEasing: "cubicOut",
+                            tooltip: {
+                                trigger: "axis",
+                                axisPointer: { type: "shadow" },
+                                valueFormatter: formatChartAmount
+                            },
+                            legend: {
+                                top: 4,
+                                data: seriesNames,
+                                itemWidth: 17,
+                                itemHeight: 12,
+                                textStyle: { color: "#46566B", fontSize: 11 }
+                            },
+                            grid: {
+                                left: 65,
+                                right: 105,
+                                top: 55,
+                                bottom: 45,
+                                containLabel: true
+                            },
+                            xAxis: {
+                                type: "category",
+                                data: monthlyAdvanceInformationData.map(function (x) {
+                                    return x.Month;
+                                }),
+                                axisLabel: { color: "#52677B", fontSize: 11 },
+                                axisLine: { lineStyle: { color: "#C8D3E1" } },
+                                axisTick: { show: false }
+                            },
+                            yAxis: {
+                                type: "value",
+                                min: 0,
+                                max: function (value) {
+                                    return value.max > 0 ? value.max * 1.22 : 1;
+                                },
+                                axisLabel: {
+                                    color: "#68778B",
+                                    formatter: function (v) {
+                                        return "₹" + Number(v).toLocaleString("en-IN");
+                                    }
+                                },
+                                splitLine: { lineStyle: { color: "#DCE5F0" } }
+                            },
+                            series: dataKeys.map(function (key, index) {
+                                var palette = palettes[index];
+
+                                return {
+                                    name: seriesNames[index],
+                                    type: "bar",
+                                    barMaxWidth: 24,
+                                    barGap: "24%",
+                                    data: monthlyAdvanceInformationData.map(function (x) {
+                                        return Number(x[key] || 0);
+                                    }),
+                                    itemStyle: createGlossyBarFill(
+                                        palette.base,
+                                        palette.highlight,
+                                        palette.shadow,
+                                        true
+                                    ),
+                                    label: {
+                                        show: true,
+                                        position: "top",
+                                        distance: 5,
+                                        color: "#43536A",
+                                        fontSize: 9,
+                                        fontWeight: 600,
+                                        formatter: function (params) {
+                                            return formatChartAmount(params.value);
+                                        }
+                                    },
+                                    labelLayout: { hideOverlap: true },
+                                    emphasis: {
+                                        focus: "series",
+                                        itemStyle: { shadowBlur: 8, shadowColor: "rgba(35,55,85,0.22)" }
+                                    }
+                                };
+                            })
+                        }, true);
+                    }
+
+                    function getProperty(source, camelName, pascalName) {
+                        if (!source) return undefined;
+                        if (source[camelName] !== undefined) return source[camelName];
+                        return source[pascalName];
+                    }
+
+                    function toNumber(value) {
+                        var number = Number(value);
+                        return Number.isFinite(number) ? number : 0;
+                    }
+
+                    function formatCurrency(value) {
+                        return "₹" + toNumber(value).toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                    }
+
+                    function setDashboardStatus(message, isError) {
+                        var element = document.getElementById("advanceDashboardStatus");
+                        if (!element) return;
+
+                        if (!message) {
+                            element.hidden = true;
+                            element.textContent = "";
+                            element.className = "alert py-2 mb-3";
+                            return;
+                        }
+
+                        element.hidden = false;
+                        element.textContent = message;
+                        element.className = "alert py-2 mb-3 " +
+                            (isError ? "alert-danger" : "alert-info");
+                    }
+
+                    function populateSummaryCards(summary) {
+                        summary = summary || {};
+
+                        document.getElementById("totalRequestedValue").textContent =
+                            formatCurrency(getProperty(summary, "totalRequested", "TotalRequested"));
+
+                        var approved = getProperty(summary, "totalApproved", "TotalApproved");
+                        document.getElementById("totalApprovedValue").textContent =
+                            approved === null || approved === undefined
+                                ? "Not available"
+                                : formatCurrency(approved);
+
+                        document.getElementById("totalRepaidValue").textContent =
+                            formatCurrency(getProperty(summary, "totalRepaid", "TotalRepaid"));
+
+                        document.getElementById("totalOutstandingValue").textContent =
+                            formatCurrency(getProperty(summary, "totalOutstanding", "TotalOutstanding"));
+                    }
+
+
+                    function normalizeRepaymentHistory(rows) {
+                        if (!Array.isArray(rows)) return [];
+
+                        return rows.map(function (item) {
                             return {
-                                AdvanceType: getProperty(item, "advanceType", "AdvanceType") ||
-                                    getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "Other",
-                                Requested: toNumber(getProperty(item, "requested", "Requested")),
-                                Approved: toNumber(getProperty(item, "approved", "Approved")),
-                                Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
-                                Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
-                            };
-                        })
-                        : [];
-
-                    monthlyAdvanceInformationData = Array.isArray(monthlyRows)
-                        ? monthlyRows.map(function (item) {
-                            return {
-                                Month: getProperty(item, "month", "Month") || "",
-                                Requested: toNumber(getProperty(item, "requested", "Requested")),
-                                Approved: toNumber(getProperty(item, "approved", "Approved")),
-                                Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
-                                Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
-                            };
-                        })
-                        : [];
-
-                    repaymentHistoryData = normalizeRepaymentHistory(repaymentRows);
-                    installmentStatusData = Array.isArray(installmentRows)
-                        ? installmentRows.map(function (item) {
-                            return {
+                                RepaymentDate: getProperty(item, "advanceDate", "AdvanceDate") ||
+                                    getProperty(item, "repaymentDate", "RepaymentDate"),
                                 AdvanceType: getProperty(item, "advanceType", "AdvanceType") || "",
                                 AdvanceReference: getProperty(item, "advanceReference", "AdvanceReference") || "",
-                                IssueDate: getProperty(item, "issueDate", "IssueDate"),
-                                IssueAmount: toNumber(getProperty(item, "issueAmount", "IssueAmount")),
-                                InstallmentAmount: toNumber(getProperty(item, "installmentAmount", "InstallmentAmount")),
-                                TotalInstallments: toNumber(getProperty(item, "totalInstallments", "TotalInstallments")),
-                                PaidInstallments: toNumber(getProperty(item, "paidInstallments", "PaidInstallments")),
-                                PartialInstallments: toNumber(getProperty(item, "partialInstallments", "PartialInstallments")),
-                                DueInstallments: toNumber(getProperty(item, "dueInstallments", "DueInstallments")),
-                                UpcomingInstallments: toNumber(getProperty(item, "upcomingInstallments", "UpcomingInstallments")),
-                                TotalRepaid: toNumber(getProperty(item, "totalRepaid", "TotalRepaid")),
-                                OutstandingBalance: toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance")),
-                                RecoveredPercentage: (function () {
-                                    var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
-                                    var totalRepaid = toNumber(getProperty(item, "totalRepaid", "TotalRepaid"));
-                                    return issueAmount > 0 ? (totalRepaid / issueAmount) * 100 : 0;
-                                })(),
-                                ToBeRecoveredPercentage: (function () {
-                                    var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
-                                    var outstanding = toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance"));
-                                    return issueAmount > 0 ? (outstanding / issueAmount) * 100 : 0;
-                                })(),
-                                LastPaidDate: getProperty(item, "lastPaidDate", "LastPaidDate"),
-                                NextDueDate: getProperty(item, "nextDueDate", "NextDueDate"),
-                                Status: getProperty(item, "status", "Status") || "Active"
+                                RepaymentAmount: toNumber(
+                                    getProperty(item, "repaymentAmount", "RepaymentAmount")),
+                                OutstandingBalance: toNumber(
+                                    getProperty(item, "outstandingBalance", "OutstandingBalance"))
                             };
-                        })
-                        : [];
-                    initializeInstallmentStatusGrid();
-                    initializeRepaymentHistoryGrid();
-                    initializeAdvanceTypeChart();
-                    initializeMonthlyAdvanceChart();
-
-                    setDashboardStatus("", false);
-                }
-                catch (error) {
-                    console.error("My Advances loading error:", error);
-                    setDashboardStatus(
-                        "Unable to load your advance information. " +
-                        (error && error.message ? error.message : "Please try again later."),
-                        true);
-
-                    advanceTypeSummaryData = [];
-                    monthlyAdvanceInformationData = [];
-                    repaymentHistoryData = [];
-                    installmentStatusData = [];
-                    initializeInstallmentStatusGrid();
-                    initializeRepaymentHistoryGrid();
-                    initializeAdvanceTypeChart();
-                    initializeMonthlyAdvanceChart();
-                }
-            }
-
-            var advanceTypesLoaded = false;
-            var advanceTypesLoading = false;
-            var selectedAdvanceConfig = null;
-            var isAdvanceRequestSubmitting = false;
-            var advanceTypesUrl = '@Url.Action("AdvanceTypes", "MyAdvances", new { client = ViewBag.ClientSlug })';
-            var advanceEligibilityUrl = '@Url.Action("AdvanceEligibility", "MyAdvances", new { client = ViewBag.ClientSlug })';
-            var submitAdvanceRequestUrl = '@Url.Action("SubmitAdvanceRequest", "MyAdvances", new { client = ViewBag.ClientSlug })';
-
-            function setAdvanceRequestMessage(message, type) {
-                var element = document.getElementById("advanceRequestFormMessage");
-                if (!element) return;
-                element.textContent = message || "";
-                element.className = "advance-form-message " + (type || "info");
-                element.hidden = !message;
-            }
-
-            // Read the response body once and report useful diagnostics instead of
-            // allowing response.json() to throw "Unexpected end of JSON input".
-            async function readAdvanceServiceJson(response, operationName) {
-                var responseText = await response.text();
-                var payload = null;
-
-                if (responseText && responseText.trim()) {
-                    try {
-                        payload = JSON.parse(responseText);
-                    } catch (parseError) {
-                        var preview = responseText.replace(/\\s+/g, " ").trim().substring(0, 180);
-                        throw new Error(
-                            operationName + " returned an invalid JSON response (HTTP " +
-                            response.status + ")." +
-                            (preview ? " Response: " + preview : ""));
-                    }
-                }
-
-                if (!response.ok) {
-                    throw new Error(
-                        (payload && payload.message) ||
-                        (operationName + " failed (HTTP " + response.status + ")."));
-                }
-
-                if (!payload || typeof payload !== "object") {
-                    throw new Error(operationName + " returned an empty response.");
-                }
-
-                if (payload.success !== true) {
-                    throw new Error(
-                        payload.message ||
-                        (operationName + " returned an unsuccessful response."));
-                }
-
-                return payload;
-            }
-
-            function formatAdvanceCurrency(value) {
-                return Number(value || 0).toLocaleString("en-IN", {
-                    style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2
-                });
-            }
-
-            async function loadAdvanceTypes(forceReload) {
-                var select = document.getElementById("requestAdvanceType");
-                if (!select || advanceTypesLoading) return;
-                if (advanceTypesLoaded && !forceReload) return;
-
-                advanceTypesLoading = true;
-                select.disabled = true;
-                select.innerHTML = '<option value="">Loading advance types...</option>';
-                try {
-                    var response = await fetch(advanceTypesUrl, {
-                        method: "GET", credentials: "same-origin",
-                        headers: { "Accept": "application/json" }, cache: "no-store"
-                    });
-                    var payload = await readAdvanceServiceJson(response, "Advance type list");
-
-                    select.innerHTML = '<option value="">Select Advance Type</option>';
-                    (payload.advanceTypes || []).forEach(function (item) {
-                        var option = document.createElement("option");
-                        option.value = item.AdvanceTypeID;
-                        option.textContent = item.AdvanceTypeTitle;
-                        select.appendChild(option);
-                    });
-                    advanceTypesLoaded = true;
-                    if (!payload.advanceTypes || payload.advanceTypes.length === 0) {
-                        setAdvanceRequestMessage("No active advance types are configured for this client.", "info");
-                    }
-                } catch (error) {
-                    select.innerHTML = '<option value="">Unable to load advance types</option>';
-                    setAdvanceRequestMessage(error.message || "Unable to load advance types.", "error");
-                } finally {
-                    select.disabled = false;
-                    advanceTypesLoading = false;
-                }
-            }
-
-            async function loadSelectedAdvanceEligibility() {
-                var select = document.getElementById("requestAdvanceType");
-                var maxInput = document.getElementById("requestMaxAllowedAdvance");
-                var tenureInput = document.getElementById("requestAdvanceTenure");
-                var typeId = select ? select.value : "";
-                selectedAdvanceConfig = null;
-                maxInput.value = "—";
-                tenureInput.removeAttribute("max");
-                document.getElementById("advanceTypeInfoText").textContent =
-                    "Select an advance type to view its eligibility and tenure rules.";
-                if (!typeId) return;
-
-                select.disabled = true;
-                setAdvanceRequestMessage("Loading eligibility based on your current salary structure...", "info");
-                try {
-                    // Build the query string safely whether Url.Action produced a URL
-                    // with an existing query string or a clean path.
-                    var eligibilityRequestUrl = new URL(advanceEligibilityUrl, window.location.origin);
-                    eligibilityRequestUrl.searchParams.set("advanceTypeId", typeId);
-                    var response = await fetch(eligibilityRequestUrl.toString(), {
-                        method: "GET", credentials: "same-origin",
-                        headers: { "Accept": "application/json" }, cache: "no-store"
-                    });
-                    var payload = await readAdvanceServiceJson(response, "Advance eligibility");
-
-                    selectedAdvanceConfig = payload;
-                    maxInput.value = formatAdvanceCurrency(payload.maxAllowedAdvance);
-                    if (Number(payload.maxTenure) > 0) {
-                        tenureInput.max = Number(payload.maxTenure);
-                        document.getElementById("advanceTypeInfoText").textContent =
-                            "Maximum tenure: " + payload.maxTenure + " months. Salary basis: " +
-                            payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
-                    } else {
-                        document.getElementById("advanceTypeInfoText").textContent =
-                            "Salary basis: " + payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
-                    }
-                    setAdvanceRequestMessage("Eligibility loaded successfully.", "success");
-                    validateAdvanceRequestInputs();
-                } catch (error) {
-                    selectedAdvanceConfig = null;
-                    maxInput.value = "—";
-                    tenureInput.removeAttribute("max");
-                    document.getElementById("advanceTypeInfoText").textContent =
-                        "Eligibility details could not be loaded. Please check the message above.";
-                    setAdvanceRequestMessage(error.message || "Unable to load eligibility.", "error");
-                } finally {
-                    select.disabled = false;
-                }
-            }
-
-
-            async function submitAdvanceRequest(typeId, tenure, amount, startDate, reason) {
-                // Guard synchronously before the first await so rapid clicks cannot
-                // start a second POST while the first request is still running.
-                if (isAdvanceRequestSubmitting) return;
-
-                var submitButton = document.getElementById("submitAdvanceRequestButton");
-                var cancelButton = document.getElementById("cancelAdvanceRequestButton");
-                var closeButton = document.getElementById("closeAdvanceRequestButton");
-                var modal = document.getElementById("advanceRequestModal");
-                var antiForgeryInput = document.querySelector(
-                    '#advanceRequestForm input[name="__RequestVerificationToken"]');
-
-                if (!antiForgeryInput || !antiForgeryInput.value) {
-                    setAdvanceRequestMessage(
-                        "Security token is missing. Refresh the page and try again.", "error");
-                    return;
-                }
-
-                isAdvanceRequestSubmitting = true;
-                var originalButtonHtml = submitButton.innerHTML;
-                submitButton.disabled = true;
-                submitButton.setAttribute("aria-disabled", "true");
-                submitButton.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>Submitting...';
-                if (cancelButton) cancelButton.disabled = true;
-                if (closeButton) closeButton.disabled = true;
-                if (modal) modal.setAttribute("aria-busy", "true");
-                setAdvanceRequestMessage("Submitting your advance request. Please wait...", "info");
-
-                try {
-                    var response = await fetch(submitAdvanceRequestUrl, {
-                        method: "POST",
-                        credentials: "same-origin",
-                        cache: "no-store",
-                        headers: {
-                            "Accept": "application/json",
-                            "Content-Type": "application/json",
-                            "RequestVerificationToken": antiForgeryInput.value
-                        },
-                        body: JSON.stringify({
-                            advanceTypeID: Number(typeId),
-                            tenure: tenure,
-                            advanceAmount: amount,
-                            startDate: startDate,
-                            reason: reason
-                        })
-                    });
-
-                    var payload = await readAdvanceServiceJson(response, "Advance request submission");
-                    setAdvanceRequestMessage(
-                        (payload.message || "Advance request submitted successfully.") +
-                        (payload.requestCode ? " Reference: " + payload.requestCode + "." : ""),
-                        payload.approvalTaskCreated === false ? "error" : "success");
-
-                    if (payload.success === true) {
-                        // Clear form only after the server confirms that the request row was saved.
-                        document.getElementById("advanceRequestForm").reset();
-                        selectedAdvanceConfig = null;
-                        document.getElementById("requestMaxAllowedAdvance").value = "—";
-                        document.getElementById("requestInstallmentAmount").value = "0.00";
-                        document.getElementById("requestAdvanceEndDate").value = "";
-                        await loadMyAdvances();
-                        await loadPendingAdvanceRequests();
-                        setTimeout(closeAdvanceRequestModal, 1200);
-                    }
-                } catch (error) {
-                    setAdvanceRequestMessage(
-                        error.message || "Advance request could not be submitted.", "error");
-                } finally {
-                    isAdvanceRequestSubmitting = false;
-                    submitButton.disabled = false;
-                    submitButton.removeAttribute("aria-disabled");
-                    submitButton.innerHTML = originalButtonHtml;
-                    if (cancelButton) cancelButton.disabled = false;
-                    if (closeButton) closeButton.disabled = false;
-                    if (modal) modal.removeAttribute("aria-busy");
-                }
-            }
-
-            function validateAdvanceRequestInputs() {
-                var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
-                var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
-                if (!selectedAdvanceConfig) return true;
-                if (Number(selectedAdvanceConfig.maxTenure) > 0 && tenure > Number(selectedAdvanceConfig.maxTenure)) {
-                    setAdvanceRequestMessage("Tenure cannot be greater than the maximum allowed tenure of " + selectedAdvanceConfig.maxTenure + " months.", "error");
-                    return false;
-                }
-                if (amount > Number(selectedAdvanceConfig.maxAllowedAdvance)) {
-                    setAdvanceRequestMessage("Advance amount cannot be greater than the maximum allowed advance of " + formatAdvanceCurrency(selectedAdvanceConfig.maxAllowedAdvance) + ".", "error");
-                    return false;
-                }
-                return true;
-            }
-
-            function openAdvanceRequestModal() {
-                var modal = document.getElementById("advanceRequestModal");
-                if (!modal) return;
-                modal.classList.add("is-open");
-                modal.setAttribute("aria-hidden", "false");
-                document.body.classList.add("advance-request-modal-open");
-                setAdvanceRequestMessage("", "info");
-                var startDate = document.getElementById("requestAdvanceStartDate");
-                if (startDate && !startDate.value) {
-                    var now = new Date();
-                    startDate.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-                }
-                loadAdvanceTypes(false);
-                var firstField = document.getElementById("requestAdvanceType");
-                if (firstField) firstField.focus();
-            }
-
-            function closeAdvanceRequestModal() {
-                if (isAdvanceRequestSubmitting) return;
-                var modal = document.getElementById("advanceRequestModal");
-                if (!modal) return;
-                modal.classList.remove("is-open");
-                modal.setAttribute("aria-hidden", "true");
-                document.body.classList.remove("advance-request-modal-open");
-            }
-
-            function updateAdvanceRequestEstimate() {
-                var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
-                var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
-                var startValue = document.getElementById("requestAdvanceStartDate").value;
-                var installment = tenure > 0 ? amount / tenure : 0;
-
-                document.getElementById("requestInstallmentAmount").value =
-                    installment.toLocaleString("en-IN", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                    });
-
-                var endInput = document.getElementById("requestAdvanceEndDate");
-                if (startValue && tenure > 0) {
-                    var startDate = new Date(startValue + "T00:00:00");
-                    startDate.setMonth(startDate.getMonth() + tenure);
-                    var yyyy = startDate.getFullYear();
-                    var mm = String(startDate.getMonth() + 1).padStart(2, "0");
-                    var dd = String(startDate.getDate()).padStart(2, "0");
-                    endInput.value = yyyy + "-" + mm + "-" + dd;
-                } else {
-                    endInput.value = "";
-                }
-            }
-
-            function initializeAdvanceRequestForm() {
-                var refreshMyAdvancesButton = document.getElementById("refreshMyAdvancesButton");
-                if (refreshMyAdvancesButton) {
-                    refreshMyAdvancesButton.addEventListener("click", function () {
-                        window.location.reload();
-                    });
-                }
-
-                var actionDropdown = document.getElementById("advanceActionDropdownContainer");
-                var actionToggle = document.getElementById("advanceActionsDropdown");
-                var actionMenu = document.getElementById("advanceActionsMenu");
-                if (actionDropdown && actionToggle && actionMenu) {
-                    function setActionMenuOpen(isOpen) {
-                        actionMenu.hidden = !isOpen;
-                        actionToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-                    }
-                    actionToggle.addEventListener("click", function (event) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        setActionMenuOpen(actionMenu.hidden);
-                    });
-                    actionMenu.addEventListener("click", function (event) {
-                        if (event.target.closest("#openAdvanceRequestButton") ||
-                            event.target.closest("#openAdvanceRepaymentButton")) {
-                            setActionMenuOpen(false);
-                        }
-                    });
-                    document.addEventListener("click", function (event) {
-                        if (!actionDropdown.contains(event.target)) setActionMenuOpen(false);
-                    });
-                    document.addEventListener("keydown", function (event) {
-                        if (event.key === "Escape") setActionMenuOpen(false);
-                    });
-                }
-
-                var openButton = document.getElementById("openAdvanceRequestButton");
-                var closeButton = document.getElementById("closeAdvanceRequestButton");
-                var cancelButton = document.getElementById("cancelAdvanceRequestButton");
-                var modal = document.getElementById("advanceRequestModal");
-                var form = document.getElementById("advanceRequestForm");
-
-                if (openButton) openButton.addEventListener("click", openAdvanceRequestModal);
-
-                var advanceTypeSelect = document.getElementById("requestAdvanceType");
-                if (advanceTypeSelect) advanceTypeSelect.addEventListener("change", loadSelectedAdvanceEligibility);
-                if (closeButton) closeButton.addEventListener("click", closeAdvanceRequestModal);
-                if (cancelButton) cancelButton.addEventListener("click", closeAdvanceRequestModal);
-
-                if (modal) {
-                    modal.querySelectorAll("[data-close-advance-modal='true']").forEach(function (element) {
-                        element.addEventListener("click", closeAdvanceRequestModal);
-                    });
-                }
-
-                document.addEventListener("keydown", function (event) {
-                    if (event.key === "Escape" && modal && modal.classList.contains("is-open") &&
-                        !isAdvanceRequestSubmitting)
-                        closeAdvanceRequestModal();
-                });
-
-                ["requestAdvanceAmount", "requestAdvanceTenure", "requestAdvanceStartDate"]
-                    .forEach(function (id) {
-                        var element = document.getElementById(id);
-                        if (element) element.addEventListener("input", function () {
-                            updateAdvanceRequestEstimate();
-                            if (selectedAdvanceConfig) validateAdvanceRequestInputs();
                         });
-                        if (element && id === "requestAdvanceStartDate")
-                            element.addEventListener("change", updateAdvanceRequestEstimate);
-                    });
+                    }
 
-                var infoButton = document.getElementById("advanceTypeInfoButton");
-                var infoText = document.getElementById("advanceTypeInfoText");
-                if (infoButton && infoText) {
-                    infoButton.addEventListener("click", function () {
-                        infoText.hidden = !infoText.hidden;
-                    });
-                }
+                    async function loadMyAdvances() {
+                        setDashboardStatus("Loading your advance information...", false);
 
-                if (form) {
-                    form.addEventListener("submit", function (event) {
-                        event.preventDefault();
+                        var endpoint = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                                                                                                                                                                                                                                                                                                                                                                                Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })
+                                                                                                                                                                                                                                                                                                ));
+
+    try {
+        var response = await fetch(endpoint, {
+            method: "GET",
+            headers: { "Accept": "application/json" },
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+                            if (!response.ok) {
+                                throw new Error("Advance service returned HTTP " + response.status + ".");
+                            }
+
+                            var result = await response.json();
+
+                            if (!result || result.success !== true) {
+                                throw new Error(
+                                    (result && result.message) ||
+                                    "The advance service returned an unsuccessful response.");
+                            }
+
+                            var summary = getProperty(result, "summary", "Summary") || {};
+                            var typeRows = getProperty(result, "advanceTypeSummary", "AdvanceTypeSummary");
+                            var monthlyRows = getProperty(result, "monthlyAdvanceSummary", "MonthlyAdvanceSummary");
+                            var repaymentRows = getProperty(result, "repaymentHistory", "RepaymentHistory");
+                            var installmentRows = getProperty(result, "installmentSummary", "InstallmentSummary");
+
+                            populateSummaryCards(summary);
+
+                            advanceTypeSummaryData = Array.isArray(typeRows)
+                                ? typeRows.map(function (item) {
+                                    return {
+                                        AdvanceType: getProperty(item, "advanceType", "AdvanceType") ||
+                                            getProperty(item, "advanceTypeTitle", "AdvanceTypeTitle") || "Other",
+                                        Requested: toNumber(getProperty(item, "requested", "Requested")),
+                                        Approved: toNumber(getProperty(item, "approved", "Approved")),
+                                        Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
+                                        Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
+                                    };
+                                })
+                                : [];
+
+                            monthlyAdvanceInformationData = Array.isArray(monthlyRows)
+                                ? monthlyRows.map(function (item) {
+                                    return {
+                                        Month: getProperty(item, "month", "Month") || "",
+                                        Requested: toNumber(getProperty(item, "requested", "Requested")),
+                                        Approved: toNumber(getProperty(item, "approved", "Approved")),
+                                        Repaid: toNumber(getProperty(item, "repaid", "Repaid")),
+                                        Outstanding: toNumber(getProperty(item, "outstanding", "Outstanding"))
+                                    };
+                                })
+                                : [];
+
+                            repaymentHistoryData = normalizeRepaymentHistory(repaymentRows);
+                            installmentStatusData = Array.isArray(installmentRows)
+                                ? installmentRows.map(function (item) {
+                                    return {
+                                        AdvanceType: getProperty(item, "advanceType", "AdvanceType") || "",
+                                        AdvanceReference: getProperty(item, "advanceReference", "AdvanceReference") || "",
+                                        IssueDate: getProperty(item, "issueDate", "IssueDate"),
+                                        IssueAmount: toNumber(getProperty(item, "issueAmount", "IssueAmount")),
+                                        InstallmentAmount: toNumber(getProperty(item, "installmentAmount", "InstallmentAmount")),
+                                        TotalInstallments: toNumber(getProperty(item, "totalInstallments", "TotalInstallments")),
+                                        PaidInstallments: toNumber(getProperty(item, "paidInstallments", "PaidInstallments")),
+                                        PartialInstallments: toNumber(getProperty(item, "partialInstallments", "PartialInstallments")),
+                                        DueInstallments: toNumber(getProperty(item, "dueInstallments", "DueInstallments")),
+                                        UpcomingInstallments: toNumber(getProperty(item, "upcomingInstallments", "UpcomingInstallments")),
+                                        TotalRepaid: toNumber(getProperty(item, "totalRepaid", "TotalRepaid")),
+                                        OutstandingBalance: toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance")),
+                                        RecoveredPercentage: (function () {
+                                            var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
+                                            var totalRepaid = toNumber(getProperty(item, "totalRepaid", "TotalRepaid"));
+                                            return issueAmount > 0 ? (totalRepaid / issueAmount) * 100 : 0;
+                                        })(),
+                                        ToBeRecoveredPercentage: (function () {
+                                            var issueAmount = toNumber(getProperty(item, "issueAmount", "IssueAmount"));
+                                            var outstanding = toNumber(getProperty(item, "outstandingBalance", "OutstandingBalance"));
+                                            return issueAmount > 0 ? (outstanding / issueAmount) * 100 : 0;
+                                        })(),
+                                        LastPaidDate: getProperty(item, "lastPaidDate", "LastPaidDate"),
+                                        NextDueDate: getProperty(item, "nextDueDate", "NextDueDate"),
+                                        Status: getProperty(item, "status", "Status") || "Active"
+                                    };
+                                })
+                                : [];
+                            initializeInstallmentStatusGrid();
+                            initializeRepaymentHistoryGrid();
+                            initializeAdvanceTypeChart();
+                            initializeMonthlyAdvanceChart();
+
+                            setDashboardStatus("", false);
+                        }
+                        catch (error) {
+                            console.error("My Advances loading error:", error);
+                            setDashboardStatus(
+                                "Unable to load your advance information. " +
+                                (error && error.message ? error.message : "Please try again later."),
+                                true);
+
+                            advanceTypeSummaryData = [];
+                            monthlyAdvanceInformationData = [];
+                            repaymentHistoryData = [];
+                            installmentStatusData = [];
+                            initializeInstallmentStatusGrid();
+                            initializeRepaymentHistoryGrid();
+                            initializeAdvanceTypeChart();
+                            initializeMonthlyAdvanceChart();
+                        }
+                    }
+
+                    var advanceTypesLoaded = false;
+                    var advanceTypesLoading = false;
+                    var selectedAdvanceConfig = null;
+                    var isAdvanceRequestSubmitting = false;
+                    var advanceTypesUrl = '@Url.Action("AdvanceTypes", "MyAdvances", new { client = ViewBag.ClientSlug })';
+                    var advanceEligibilityUrl = '@Url.Action("AdvanceEligibility", "MyAdvances", new { client = ViewBag.ClientSlug })';
+                    var submitAdvanceRequestUrl = '@Url.Action("SubmitAdvanceRequest", "MyAdvances", new { client = ViewBag.ClientSlug })';
+
+                    function setAdvanceRequestMessage(message, type) {
+                        var element = document.getElementById("advanceRequestFormMessage");
+                        if (!element) return;
+                        element.textContent = message || "";
+                        element.className = "advance-form-message " + (type || "info");
+                        element.hidden = !message;
+                    }
+
+                    // Read the response body once and report useful diagnostics instead of
+                    // allowing response.json() to throw "Unexpected end of JSON input".
+                    async function readAdvanceServiceJson(response, operationName) {
+                        var responseText = await response.text();
+                        var payload = null;
+
+                        if (responseText && responseText.trim()) {
+                            try {
+                                payload = JSON.parse(responseText);
+                            } catch (parseError) {
+                                var preview = responseText.replace(/\\s+/g, " ").trim().substring(0, 180);
+                                throw new Error(
+                                    operationName + " returned an invalid JSON response (HTTP " +
+                                    response.status + ")." +
+                                    (preview ? " Response: " + preview : ""));
+                            }
+                        }
+
+                        if (!response.ok) {
+                            throw new Error(
+                                (payload && payload.message) ||
+                                (operationName + " failed (HTTP " + response.status + ")."));
+                        }
+
+                        if (!payload || typeof payload !== "object") {
+                            throw new Error(operationName + " returned an empty response.");
+                        }
+
+                        if (payload.success !== true) {
+                            throw new Error(
+                                payload.message ||
+                                (operationName + " returned an unsuccessful response."));
+                        }
+
+                        return payload;
+                    }
+
+                    function formatAdvanceCurrency(value) {
+                        return Number(value || 0).toLocaleString("en-IN", {
+                            style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2
+                        });
+                    }
+
+                    async function loadAdvanceTypes(forceReload) {
+                        var select = document.getElementById("requestAdvanceType");
+                        if (!select || advanceTypesLoading) return;
+                        if (advanceTypesLoaded && !forceReload) return;
+
+                        advanceTypesLoading = true;
+                        select.disabled = true;
+                        select.innerHTML = '<option value="">Loading advance types...</option>';
+                        try {
+                            var response = await fetch(advanceTypesUrl, {
+                                method: "GET", credentials: "same-origin",
+                                headers: { "Accept": "application/json" }, cache: "no-store"
+                            });
+                            var payload = await readAdvanceServiceJson(response, "Advance type list");
+
+                            select.innerHTML = '<option value="">Select Advance Type</option>';
+                            (payload.advanceTypes || []).forEach(function (item) {
+                                var option = document.createElement("option");
+                                option.value = item.AdvanceTypeID;
+                                option.textContent = item.AdvanceTypeTitle;
+                                select.appendChild(option);
+                            });
+                            advanceTypesLoaded = true;
+                            if (!payload.advanceTypes || payload.advanceTypes.length === 0) {
+                                setAdvanceRequestMessage("No active advance types are configured for this client.", "info");
+                            }
+                        } catch (error) {
+                            select.innerHTML = '<option value="">Unable to load advance types</option>';
+                            setAdvanceRequestMessage(error.message || "Unable to load advance types.", "error");
+                        } finally {
+                            select.disabled = false;
+                            advanceTypesLoading = false;
+                        }
+                    }
+
+                    async function loadSelectedAdvanceEligibility() {
+                        var select = document.getElementById("requestAdvanceType");
+                        var maxInput = document.getElementById("requestMaxAllowedAdvance");
+                        var tenureInput = document.getElementById("requestAdvanceTenure");
+                        var typeId = select ? select.value : "";
+                        selectedAdvanceConfig = null;
+                        maxInput.value = "—";
+                        tenureInput.removeAttribute("max");
+                        document.getElementById("advanceTypeInfoText").textContent =
+                            "Select an advance type to view its eligibility and tenure rules.";
+                        if (!typeId) return;
+
+                        select.disabled = true;
+                        setAdvanceRequestMessage("Loading eligibility based on your current salary structure...", "info");
+                        try {
+                            // Build the query string safely whether Url.Action produced a URL
+                            // with an existing query string or a clean path.
+                            var eligibilityRequestUrl = new URL(advanceEligibilityUrl, window.location.origin);
+                            eligibilityRequestUrl.searchParams.set("advanceTypeId", typeId);
+                            var response = await fetch(eligibilityRequestUrl.toString(), {
+                                method: "GET", credentials: "same-origin",
+                                headers: { "Accept": "application/json" }, cache: "no-store"
+                            });
+                            var payload = await readAdvanceServiceJson(response, "Advance eligibility");
+
+                            selectedAdvanceConfig = payload;
+                            maxInput.value = formatAdvanceCurrency(payload.maxAllowedAdvance);
+                            if (Number(payload.maxTenure) > 0) {
+                                tenureInput.max = Number(payload.maxTenure);
+                                document.getElementById("advanceTypeInfoText").textContent =
+                                    "Maximum tenure: " + payload.maxTenure + " months. Salary basis: " +
+                                    payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
+                            } else {
+                                document.getElementById("advanceTypeInfoText").textContent =
+                                    "Salary basis: " + payload.basedOnNetOrGross + " (" + payload.maxPerOfNetOrGross + ").";
+                            }
+                            setAdvanceRequestMessage("Eligibility loaded successfully.", "success");
+                            validateAdvanceRequestInputs();
+                        } catch (error) {
+                            selectedAdvanceConfig = null;
+                            maxInput.value = "—";
+                            tenureInput.removeAttribute("max");
+                            document.getElementById("advanceTypeInfoText").textContent =
+                                "Eligibility details could not be loaded. Please check the message above.";
+                            setAdvanceRequestMessage(error.message || "Unable to load eligibility.", "error");
+                        } finally {
+                            select.disabled = false;
+                        }
+                    }
+
+
+                    async function submitAdvanceRequest(typeId, tenure, amount, startDate, reason) {
+                        // Guard synchronously before the first await so rapid clicks cannot
+                        // start a second POST while the first request is still running.
                         if (isAdvanceRequestSubmitting) return;
 
-                        var type = document.getElementById("requestAdvanceType").value;
-                        var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
-                        var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
-                        var startDate = document.getElementById("requestAdvanceStartDate").value;
-                        var reason = document.getElementById("requestAdvanceReason").value.trim();
+                        var submitButton = document.getElementById("submitAdvanceRequestButton");
+                        var cancelButton = document.getElementById("cancelAdvanceRequestButton");
+                        var closeButton = document.getElementById("closeAdvanceRequestButton");
+                        var modal = document.getElementById("advanceRequestModal");
+                        var antiForgeryInput = document.querySelector(
+                            '#advanceRequestForm input[name="__RequestVerificationToken"]');
 
-                        if (!type || tenure <= 0 || amount <= 0 || !startDate || !reason) {
+                        if (!antiForgeryInput || !antiForgeryInput.value) {
                             setAdvanceRequestMessage(
-                                "Please complete all required fields with valid values.", "error");
+                                "Security token is missing. Refresh the page and try again.", "error");
                             return;
                         }
-                        if (!selectedAdvanceConfig) {
-                            setAdvanceRequestMessage("Please select an advance type and wait for eligibility to load.", "error");
-                            return;
-                        }
-                        if (!validateAdvanceRequestInputs()) return;
 
-                        submitAdvanceRequest(type, tenure, amount, startDate, reason);
+                        isAdvanceRequestSubmitting = true;
+                        var originalButtonHtml = submitButton.innerHTML;
+                        submitButton.disabled = true;
+                        submitButton.setAttribute("aria-disabled", "true");
+                        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>Submitting...';
+                        if (cancelButton) cancelButton.disabled = true;
+                        if (closeButton) closeButton.disabled = true;
+                        if (modal) modal.setAttribute("aria-busy", "true");
+                        setAdvanceRequestMessage("Submitting your advance request. Please wait...", "info");
+
+                        try {
+                            var response = await fetch(submitAdvanceRequestUrl, {
+                                method: "POST",
+                                credentials: "same-origin",
+                                cache: "no-store",
+                                headers: {
+                                    "Accept": "application/json",
+                                    "Content-Type": "application/json",
+                                    "RequestVerificationToken": antiForgeryInput.value
+                                },
+                                body: JSON.stringify({
+                                    advanceTypeID: Number(typeId),
+                                    tenure: tenure,
+                                    advanceAmount: amount,
+                                    startDate: startDate,
+                                    reason: reason
+                                })
+                            });
+
+                            var payload = await readAdvanceServiceJson(response, "Advance request submission");
+                            setAdvanceRequestMessage(
+                                (payload.message || "Advance request submitted successfully.") +
+                                (payload.requestCode ? " Reference: " + payload.requestCode + "." : ""),
+                                payload.approvalTaskCreated === false ? "error" : "success");
+
+                            if (payload.success === true) {
+                                // Clear form only after the server confirms that the request row was saved.
+                                document.getElementById("advanceRequestForm").reset();
+                                selectedAdvanceConfig = null;
+                                document.getElementById("requestMaxAllowedAdvance").value = "—";
+                                document.getElementById("requestInstallmentAmount").value = "0.00";
+                                document.getElementById("requestAdvanceEndDate").value = "";
+                                await loadMyAdvances();
+                                await loadPendingAdvanceRequests();
+                                setTimeout(closeAdvanceRequestModal, 1200);
+                            }
+                        } catch (error) {
+                            setAdvanceRequestMessage(
+                                error.message || "Advance request could not be submitted.", "error");
+                        } finally {
+                            isAdvanceRequestSubmitting = false;
+                            submitButton.disabled = false;
+                            submitButton.removeAttribute("aria-disabled");
+                            submitButton.innerHTML = originalButtonHtml;
+                            if (cancelButton) cancelButton.disabled = false;
+                            if (closeButton) closeButton.disabled = false;
+                            if (modal) modal.removeAttribute("aria-busy");
+                        }
+                    }
+
+                    function validateAdvanceRequestInputs() {
+                        var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                        var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                        if (!selectedAdvanceConfig) return true;
+                        if (Number(selectedAdvanceConfig.maxTenure) > 0 && tenure > Number(selectedAdvanceConfig.maxTenure)) {
+                            setAdvanceRequestMessage("Tenure cannot be greater than the maximum allowed tenure of " + selectedAdvanceConfig.maxTenure + " months.", "error");
+                            return false;
+                        }
+                        if (amount > Number(selectedAdvanceConfig.maxAllowedAdvance)) {
+                            setAdvanceRequestMessage("Advance amount cannot be greater than the maximum allowed advance of " + formatAdvanceCurrency(selectedAdvanceConfig.maxAllowedAdvance) + ".", "error");
+                            return false;
+                        }
+                        return true;
+                    }
+
+                    function openAdvanceRequestModal() {
+                        var modal = document.getElementById("advanceRequestModal");
+                        if (!modal) return;
+                        modal.classList.add("is-open");
+                        modal.setAttribute("aria-hidden", "false");
+                        document.body.classList.add("advance-request-modal-open");
+                        setAdvanceRequestMessage("", "info");
+                        var startDate = document.getElementById("requestAdvanceStartDate");
+                        if (startDate && !startDate.value) {
+                            var now = new Date();
+                            startDate.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+                        }
+                        loadAdvanceTypes(false);
+                        var firstField = document.getElementById("requestAdvanceType");
+                        if (firstField) firstField.focus();
+                    }
+
+                    function closeAdvanceRequestModal() {
+                        if (isAdvanceRequestSubmitting) return;
+                        var modal = document.getElementById("advanceRequestModal");
+                        if (!modal) return;
+                        modal.classList.remove("is-open");
+                        modal.setAttribute("aria-hidden", "true");
+                        document.body.classList.remove("advance-request-modal-open");
+                    }
+
+                    function updateAdvanceRequestEstimate() {
+                        var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                        var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                        var startValue = document.getElementById("requestAdvanceStartDate").value;
+                        var installment = tenure > 0 ? amount / tenure : 0;
+
+                        document.getElementById("requestInstallmentAmount").value =
+                            installment.toLocaleString("en-IN", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+
+                        var endInput = document.getElementById("requestAdvanceEndDate");
+                        if (startValue && tenure > 0) {
+                            var startDate = new Date(startValue + "T00:00:00");
+                            startDate.setMonth(startDate.getMonth() + tenure);
+                            var yyyy = startDate.getFullYear();
+                            var mm = String(startDate.getMonth() + 1).padStart(2, "0");
+                            var dd = String(startDate.getDate()).padStart(2, "0");
+                            endInput.value = yyyy + "-" + mm + "-" + dd;
+                        } else {
+                            endInput.value = "";
+                        }
+                    }
+
+                    function initializeAdvanceRequestForm() {
+                        var refreshMyAdvancesButton = document.getElementById("refreshMyAdvancesButton");
+                        if (refreshMyAdvancesButton) {
+                            refreshMyAdvancesButton.addEventListener("click", function () {
+                                window.location.reload();
+                            });
+                        }
+
+                        var actionDropdown = document.getElementById("advanceActionDropdownContainer");
+                        var actionToggle = document.getElementById("advanceActionsDropdown");
+                        var actionMenu = document.getElementById("advanceActionsMenu");
+                        if (actionDropdown && actionToggle && actionMenu) {
+                            function setActionMenuOpen(isOpen) {
+                                actionMenu.hidden = !isOpen;
+                                actionToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                            }
+                            actionToggle.addEventListener("click", function (event) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                setActionMenuOpen(actionMenu.hidden);
+                            });
+                            actionMenu.addEventListener("click", function (event) {
+                                if (event.target.closest("#openAdvanceRequestButton") ||
+                                    event.target.closest("#openAdvanceRepaymentButton")) {
+                                    setActionMenuOpen(false);
+                                }
+                            });
+                            document.addEventListener("click", function (event) {
+                                if (!actionDropdown.contains(event.target)) setActionMenuOpen(false);
+                            });
+                            document.addEventListener("keydown", function (event) {
+                                if (event.key === "Escape") setActionMenuOpen(false);
+                            });
+                        }
+
+                        var openButton = document.getElementById("openAdvanceRequestButton");
+                        var closeButton = document.getElementById("closeAdvanceRequestButton");
+                        var cancelButton = document.getElementById("cancelAdvanceRequestButton");
+                        var modal = document.getElementById("advanceRequestModal");
+                        var form = document.getElementById("advanceRequestForm");
+
+                        if (openButton) openButton.addEventListener("click", openAdvanceRequestModal);
+
+                        var advanceTypeSelect = document.getElementById("requestAdvanceType");
+                        if (advanceTypeSelect) advanceTypeSelect.addEventListener("change", loadSelectedAdvanceEligibility);
+                        if (closeButton) closeButton.addEventListener("click", closeAdvanceRequestModal);
+                        if (cancelButton) cancelButton.addEventListener("click", closeAdvanceRequestModal);
+
+                        if (modal) {
+                            modal.querySelectorAll("[data-close-advance-modal='true']").forEach(function (element) {
+                                element.addEventListener("click", closeAdvanceRequestModal);
+                            });
+                        }
+
+                        document.addEventListener("keydown", function (event) {
+                            if (event.key === "Escape" && modal && modal.classList.contains("is-open") &&
+                                !isAdvanceRequestSubmitting)
+                                closeAdvanceRequestModal();
+                        });
+
+                        ["requestAdvanceAmount", "requestAdvanceTenure", "requestAdvanceStartDate"]
+                            .forEach(function (id) {
+                                var element = document.getElementById(id);
+                                if (element) element.addEventListener("input", function () {
+                                    updateAdvanceRequestEstimate();
+                                    if (selectedAdvanceConfig) validateAdvanceRequestInputs();
+                                });
+                                if (element && id === "requestAdvanceStartDate")
+                                    element.addEventListener("change", updateAdvanceRequestEstimate);
+                            });
+
+                        var infoButton = document.getElementById("advanceTypeInfoButton");
+                        var infoText = document.getElementById("advanceTypeInfoText");
+                        if (infoButton && infoText) {
+                            infoButton.addEventListener("click", function () {
+                                infoText.hidden = !infoText.hidden;
+                            });
+                        }
+
+                        if (form) {
+                            form.addEventListener("submit", function (event) {
+                                event.preventDefault();
+                                if (isAdvanceRequestSubmitting) return;
+
+                                var type = document.getElementById("requestAdvanceType").value;
+                                var tenure = Number(document.getElementById("requestAdvanceTenure").value || 0);
+                                var amount = Number(document.getElementById("requestAdvanceAmount").value || 0);
+                                var startDate = document.getElementById("requestAdvanceStartDate").value;
+                                var reason = document.getElementById("requestAdvanceReason").value.trim();
+
+                                if (!type || tenure <= 0 || amount <= 0 || !startDate || !reason) {
+                                    setAdvanceRequestMessage(
+                                        "Please complete all required fields with valid values.", "error");
+                                    return;
+                                }
+                                if (!selectedAdvanceConfig) {
+                                    setAdvanceRequestMessage("Please select an advance type and wait for eligibility to load.", "error");
+                                    return;
+                                }
+                                if (!validateAdvanceRequestInputs()) return;
+
+                                submitAdvanceRequest(type, tenure, amount, startDate, reason);
+                            });
+                        }
+
+                        updateAdvanceRequestEstimate();
+                    }
+
+                    function initializePage() {
+                        initializeAdvanceRequestForm();
+                        initializeCollapsibleAdvanceSections();
+                        loadMyAdvances();
+                        loadPendingAdvanceRequests();
+                    }
+
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initializePage);
+                    } else {
+                        initializePage();
+                    }
+
+                    window.addEventListener("resize", function () {
+                        if (advanceTypeChart) advanceTypeChart.resize();
+                        if (monthlyAdvanceChart) monthlyAdvanceChart.resize();
                     });
-                }
-
-                updateAdvanceRequestEstimate();
-            }
-
-            function initializePage() {
-                initializeAdvanceRequestForm();
-                initializeCollapsibleAdvanceSections();
-                loadMyAdvances();
-                loadPendingAdvanceRequests();
-            }
-
-            if (document.readyState === "loading") {
-                document.addEventListener("DOMContentLoaded", initializePage);
-            } else {
-                initializePage();
-            }
-
-            window.addEventListener("resize", function () {
-                if (advanceTypeChart) advanceTypeChart.resize();
-                if (monthlyAdvanceChart) monthlyAdvanceChart.resize();
-            });
-        })();
+                })();
     </script>
 
     <script>
-        (function () {
-            "use strict";
-            const modal = document.getElementById("advanceRepaymentModal");
-            if (!modal) return;
-            const dashboardUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                        Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })));
-        const saveUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                        Url.Action("Save", "MyAdvanceRepayment", new { client = ViewBag.ClientSlug })));
-        const gridElement = $("#advanceRepaymentRequestsGrid");
-        const gridMessage = document.getElementById("advanceRepaymentRequestsGridMessage");
-        const details = document.getElementById("advanceRepaymentDetails");
-        const saveButton = document.getElementById("saveAdvanceRepaymentButton");
-        const search = document.getElementById("advanceRepaymentSearch");
-        let requests = [], selected = null, repaymentGrid = null;
+            (function () {
+                "use strict";
+                const modal = document.getElementById("advanceRepaymentModal");
+                if (!modal) return;
+                const dashboardUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                                Url.Action("DashboardData", "MyAdvances", new { client = ViewBag.ClientSlug })));
+    const saveUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                                Url.Action("Save", "MyAdvanceRepayment", new { client = ViewBag.ClientSlug })));
+    const gridElement = $("#advanceRepaymentRequestsGrid");
+    const gridMessage = document.getElementById("advanceRepaymentRequestsGridMessage");
+    const details = document.getElementById("advanceRepaymentDetails");
+    const saveButton = document.getElementById("saveAdvanceRepaymentButton");
+    const search = document.getElementById("advanceRepaymentSearch");
+    let requests = [], selected = null, repaymentGrid = null;
 
-            function prop(o, ...names) {
-                for (const n of names) if (o && o[n] !== undefined && o[n] !== null) return o[n];
-                return null;
-            }
-            function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
-            function money(v) { return num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
-            function dateText(v) {
-                if (!v) return "";
-                const d = new Date(v);
-                if (Number.isNaN(d.getTime())) return String(v);
-                const day = String(d.getDate()).padStart(2, "0");
-                const month = d.toLocaleDateString("en-GB", { month: "short" });
-                return day + "-" + month + "-" + d.getFullYear();
-            }
-            function localDateToIso(d) {
-                if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
-                return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-            }
-            function initializeRepaymentDatePicker() {
-                // Calendar widget intentionally replaced with a text date input because the
-                // current Kendo theme hides calendar day numbers in this view.
-                const input = document.getElementById("repayPaymentDate");
-                if (!input) return;
-                input.setAttribute("placeholder", "dd-MMM-yyyy");
-                input.setAttribute("maxlength", "11");
-                input.setAttribute("autocomplete", "off");
-            }
-            function parseRepaymentDate(value) {
-                const text = String(value || "").trim();
-                const match = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(text);
-                if (!match) return "";
-                const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-                const month = months.findIndex(m => m.toLowerCase() === match[2].toLowerCase());
-                if (month < 0) return "";
-                const day = Number(match[1]), year = Number(match[3]);
-                const d = new Date(year, month, day);
-                if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) return "";
-                return year + "-" + String(month + 1).padStart(2,"0") + "-" + String(day).padStart(2,"0");
-            }
-            function dateInput(v) {
-                if (!v) return "";
-                const d = new Date(v);
-                if (Number.isNaN(d.getTime())) return "";
-                return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-            }
-            function msg(text, error) {
-                const el=document.getElementById("advanceRepaymentMessage");
-                el.textContent=text; el.className="alert mt-3 "+(error?"alert-danger":"alert-success"); el.hidden=false;
-            }
-            function open() {
-                modal.classList.add("is-open"); modal.setAttribute("aria-hidden","false");
-                document.body.style.overflow="hidden"; details.hidden=true; saveButton.disabled=true;
-                initializeRepaymentDatePicker();
-                loadRequests();
-            }
-            function close() {
-                modal.classList.remove("is-open"); modal.setAttribute("aria-hidden","true");
-                document.body.style.overflow=""; selected=null; details.hidden=true; saveButton.disabled=true;
-            }
-            function initializeRepaymentGrid() {
-                if (repaymentGrid) return;
-                repaymentGrid = gridElement.kendoGrid({
-                    dataSource: {
-                        data: [],
-                        pageSize: 8,
-                        schema: { model: { id: "requestId", fields: {
-                            requestId: { type: "number" }, requestCode: { type: "string" },
-                            advanceType: { type: "string" }, advanceAmount: { type: "number" },
-                            installment: { type: "number" }, startDate: { type: "date" },
-                            endDate: { type: "date" }, outstanding: { type: "number" }
-                        } } }
-                    },
-                    selectable: "row",
-                    sortable: true,
-                    filterable: false,
-                    pageable: { refresh: false, pageSizes: [8, 15, 25], buttonCount: 5 },
-                    scrollable: true,
-                    height: 230,
-                    noRecords: { template: "No eligible advance requests found." },
-                    columns: [
-                        { field: "requestCode", title: "Advance Request Code", width: 150 },
-                        { field: "advanceType", title: "Advance Type", width: 145 },
-                        { field: "advanceAmount", title: "Advance Amount", width: 125, format: "{0:n2}", attributes: { "class": "text-right" } },
-                        { field: "installment", title: "Installment", width: 110, format: "{0:n2}", attributes: { "class": "text-right" } },
-                        { field: "startDate", title: "Start Date", width: 115, format: "{0:dd-MMM-yyyy}" },
-                        { field: "endDate", title: "End Date", width: 115, format: "{0:dd-MMM-yyyy}" },
-                        { field: "outstanding", title: "Outstanding", width: 120, format: "{0:n2}", attributes: { "class": "text-right" } }
-                    ],
-                    change: function () {
-                        const item = this.dataItem(this.select());
-                        if (item && item.source) selectRequest(item.source);
-                    }
-                }).data("kendoGrid");
-            }
-            function toGridDate(v) {
-                if (!v) return null;
-                const d = new Date(v);
-                return Number.isNaN(d.getTime()) ? null : d;
-            }
-            function applyGridFilter() {
-                if (!repaymentGrid) return;
-                const q = (search.value || "").trim().toLowerCase();
-                const filtered = requests.filter(x =>
-                    String(prop(x,"empAdvReqCode","EmpAdvReqCode")||"").toLowerCase().includes(q) ||
-                    String(prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"").toLowerCase().includes(q));
-                repaymentGrid.dataSource.data(filtered.map(x => ({
-                    requestId: num(prop(x,"empAdvanceRequestID","EmpAdvanceRequestID")),
-                    requestCode: prop(x,"empAdvReqCode","EmpAdvReqCode") || "",
-                    advanceType: prop(x,"advanceTypeTitle","AdvanceTypeTitle") || "",
-                    advanceAmount: num(prop(x,"advanceAmount","AdvanceAmount")),
-                    installment: num(prop(x,"advanceInstallment","AdvanceInstallment")),
-                    startDate: toGridDate(prop(x,"advanceStartDate","AdvanceStartDate")),
-                    endDate: toGridDate(prop(x,"advanceEndDate","AdvanceEndDate")),
-                    outstanding: num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance")),
-                    source: x
-                })));
-                if (gridMessage) gridMessage.hidden = true;
-            }
-            async function loadRequests() {
-                initializeRepaymentGrid();
-                if (gridMessage) { gridMessage.textContent = "Loading advance requests..."; gridMessage.hidden = false; }
-                try {
-                    const response=await fetch(dashboardUrl,{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});
-                    const data=await response.json();
-                    if(!response.ok || data.success!==true) throw new Error(data.message||"Unable to load advance requests.");
-                    requests=(Array.isArray(data.advanceRequests)?data.advanceRequests:[]).filter(x=>
-                        num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"))>0 &&
-                        prop(x,"requestedToStatus","RequestedToStatus")===true &&
-                        prop(x,"requestMovedToStatus","RequestMovedToStatus")===true &&
-                        String(prop(x,"requestedToComments","RequestedToComments")||"").toLowerCase()==="approved" &&
-                        String(prop(x,"requestMovedToComments","RequestMovedToComments")||"").toLowerCase()==="approved");
-                    applyGridFilter();
-                } catch(e) {
-                    if (repaymentGrid) repaymentGrid.dataSource.data([]);
-                    if (gridMessage) { gridMessage.textContent = e.message; gridMessage.hidden = false; gridMessage.classList.add("text-danger"); }
+                function prop(o, ...names) {
+                    for (const n of names) if (o && o[n] !== undefined && o[n] !== null) return o[n];
+                    return null;
                 }
-            }
-            function selectRequest(x) {
-                selected=x;
-                const balance=num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"));
-                const lastDate=prop(x,"lastRepayDate","LastRepayDate");
-                document.getElementById("repayRequestCode").value=prop(x,"empAdvReqCode","EmpAdvReqCode")||"";
-                document.getElementById("repayAdvanceType").value=prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"";
-                document.getElementById("repayAdvanceAmount").value=money(prop(x,"advanceAmount","AdvanceAmount"));
-                document.getElementById("repayInstallment").value=money(prop(x,"advanceInstallment","AdvanceInstallment"));
-                document.getElementById("repayStartDate").value=dateText(prop(x,"advanceStartDate","AdvanceStartDate"));
-                document.getElementById("repayEndDate").value=dateText(prop(x,"advanceEndDate","AdvanceEndDate"));
-                document.getElementById("repayOutstanding").value=money(balance);
-                document.getElementById("repayClosingBalance").value=money(balance);
-                initializeRepaymentDatePicker();
-                document.getElementById("repayPaymentDate").value=dateText(new Date());
-                document.getElementById("repayAmount").value=money(Math.min(num(prop(x,"advanceInstallment","AdvanceInstallment")),balance)).replace(/,/g,"");
-                updateRepaymentClosingAmount();
-                document.getElementById("repayComments").value="To "+(prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"Advance")+" Repayment";
-                document.getElementById("advanceRepaymentMessage").hidden=true;
-                details.hidden=false;saveButton.disabled=false;
-            }
-            function updateRepaymentClosingAmount() {
-                const outstanding = num(document.getElementById("repayOutstanding").value.replace(/,/g, ""));
-                const enteredAmount = num(document.getElementById("repayAmount").value.replace(/,/g, ""));
-                document.getElementById("repayClosingAfterPayment").value = money(Math.max(0, outstanding - enteredAmount));
-            }
-            document.getElementById("repayAmount").addEventListener("input", updateRepaymentClosingAmount);
-            document.getElementById("repayPaymentDate").addEventListener("blur", function () {
-                const date = parseRepaymentDate(this.value);
-                const today = dateInput(new Date());
-                const last = selected ? dateInput(prop(selected,"lastRepayDate","LastRepayDate")) : "";
-                if (this.value.trim() && !date) this.setCustomValidity("Enter date in dd-MMM-yyyy format.");
-                else if (date && date > today) this.setCustomValidity("Payment Date cannot be in the future.");
-                else if (date && last && date < last) this.setCustomValidity("Payment Date cannot be earlier than the previous transaction date.");
-                else this.setCustomValidity("");
-            });
+                function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+                function money(v) { return num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+                function dateText(v) {
+                    if (!v) return "";
+                    const d = new Date(v);
+                    if (Number.isNaN(d.getTime())) return String(v);
+                    const day = String(d.getDate()).padStart(2, "0");
+                    const month = d.toLocaleDateString("en-GB", { month: "short" });
+                    return day + "-" + month + "-" + d.getFullYear();
+                }
+                function localDateToIso(d) {
+                    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+                    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+                }
+                function initializeRepaymentDatePicker() {
+                    // Calendar widget intentionally replaced with a text date input because the
+                    // current Kendo theme hides calendar day numbers in this view.
+                    const input = document.getElementById("repayPaymentDate");
+                    if (!input) return;
+                    input.setAttribute("placeholder", "dd-MMM-yyyy");
+                    input.setAttribute("maxlength", "11");
+                    input.setAttribute("autocomplete", "off");
+                }
+                function parseRepaymentDate(value) {
+                    const text = String(value || "").trim();
+                    const match = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(text);
+                    if (!match) return "";
+                    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+                    const month = months.findIndex(m => m.toLowerCase() === match[2].toLowerCase());
+                    if (month < 0) return "";
+                    const day = Number(match[1]), year = Number(match[3]);
+                    const d = new Date(year, month, day);
+                    if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) return "";
+                    return year + "-" + String(month + 1).padStart(2,"0") + "-" + String(day).padStart(2,"0");
+                }
+                function dateInput(v) {
+                    if (!v) return "";
+                    const d = new Date(v);
+                    if (Number.isNaN(d.getTime())) return "";
+                    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+                }
+                function msg(text, error) {
+                    const el=document.getElementById("advanceRepaymentMessage");
+                    el.textContent=text; el.className="alert mt-3 "+(error?"alert-danger":"alert-success"); el.hidden=false;
+                }
+                function open() {
+                    modal.classList.add("is-open"); modal.setAttribute("aria-hidden","false");
+                    document.body.style.overflow="hidden"; details.hidden=true; saveButton.disabled=true;
+                    initializeRepaymentDatePicker();
+                    loadRequests();
+                }
+                function close() {
+                    modal.classList.remove("is-open"); modal.setAttribute("aria-hidden","true");
+                    document.body.style.overflow=""; selected=null; details.hidden=true; saveButton.disabled=true;
+                }
+                function initializeRepaymentGrid() {
+                    if (repaymentGrid) return;
+                    repaymentGrid = gridElement.kendoGrid({
+                        dataSource: {
+                            data: [],
+                            pageSize: 8,
+                            schema: { model: { id: "requestId", fields: {
+                                requestId: { type: "number" }, requestCode: { type: "string" },
+                                advanceType: { type: "string" }, advanceAmount: { type: "number" },
+                                installment: { type: "number" }, startDate: { type: "date" },
+                                endDate: { type: "date" }, outstanding: { type: "number" }
+                            } } }
+                        },
+                        selectable: "row",
+                        sortable: true,
+                        filterable: false,
+                        pageable: { refresh: false, pageSizes: [8, 15, 25], buttonCount: 5 },
+                        scrollable: true,
+                        height: 230,
+                        noRecords: { template: "No eligible advance requests found." },
+                        columns: [
+                            { field: "requestCode", title: "Advance Request Code", width: 150 },
+                            { field: "advanceType", title: "Advance Type", width: 145 },
+                            { field: "advanceAmount", title: "Advance Amount", width: 125, format: "{0:n2}", attributes: { "class": "text-right" } },
+                            { field: "installment", title: "Installment", width: 110, format: "{0:n2}", attributes: { "class": "text-right" } },
+                            { field: "startDate", title: "Start Date", width: 115, format: "{0:dd-MMM-yyyy}" },
+                            { field: "endDate", title: "End Date", width: 115, format: "{0:dd-MMM-yyyy}" },
+                            { field: "outstanding", title: "Outstanding", width: 120, format: "{0:n2}", attributes: { "class": "text-right" } }
+                        ],
+                        change: function () {
+                            const item = this.dataItem(this.select());
+                            if (item && item.source) selectRequest(item.source);
+                        }
+                    }).data("kendoGrid");
+                }
+                function toGridDate(v) {
+                    if (!v) return null;
+                    const d = new Date(v);
+                    return Number.isNaN(d.getTime()) ? null : d;
+                }
+                function applyGridFilter() {
+                    if (!repaymentGrid) return;
+                    const q = (search.value || "").trim().toLowerCase();
+                    const filtered = requests.filter(x =>
+                        String(prop(x,"empAdvReqCode","EmpAdvReqCode")||"").toLowerCase().includes(q) ||
+                        String(prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"").toLowerCase().includes(q));
+                    repaymentGrid.dataSource.data(filtered.map(x => ({
+                        requestId: num(prop(x,"empAdvanceRequestID","EmpAdvanceRequestID")),
+                        requestCode: prop(x,"empAdvReqCode","EmpAdvReqCode") || "",
+                        advanceType: prop(x,"advanceTypeTitle","AdvanceTypeTitle") || "",
+                        advanceAmount: num(prop(x,"advanceAmount","AdvanceAmount")),
+                        installment: num(prop(x,"advanceInstallment","AdvanceInstallment")),
+                        startDate: toGridDate(prop(x,"advanceStartDate","AdvanceStartDate")),
+                        endDate: toGridDate(prop(x,"advanceEndDate","AdvanceEndDate")),
+                        outstanding: num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance")),
+                        source: x
+                    })));
+                    if (gridMessage) gridMessage.hidden = true;
+                }
+                async function loadRequests() {
+                    initializeRepaymentGrid();
+                    if (gridMessage) { gridMessage.textContent = "Loading advance requests..."; gridMessage.hidden = false; }
+                    try {
+                        const response=await fetch(dashboardUrl,{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});
+                        const data=await response.json();
+                        if(!response.ok || data.success!==true) throw new Error(data.message||"Unable to load advance requests.");
+                        requests=(Array.isArray(data.advanceRequests)?data.advanceRequests:[]).filter(x=>
+                            num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"))>0 &&
+                            prop(x,"requestedToStatus","RequestedToStatus")===true &&
+                            prop(x,"requestMovedToStatus","RequestMovedToStatus")===true &&
+                            String(prop(x,"requestedToComments","RequestedToComments")||"").toLowerCase()==="approved" &&
+                            String(prop(x,"requestMovedToComments","RequestMovedToComments")||"").toLowerCase()==="approved");
+                        applyGridFilter();
+                    } catch(e) {
+                        if (repaymentGrid) repaymentGrid.dataSource.data([]);
+                        if (gridMessage) { gridMessage.textContent = e.message; gridMessage.hidden = false; gridMessage.classList.add("text-danger"); }
+                    }
+                }
+                function selectRequest(x) {
+                    selected=x;
+                    const balance=num(prop(x,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"));
+                    const lastDate=prop(x,"lastRepayDate","LastRepayDate");
+                    document.getElementById("repayRequestCode").value=prop(x,"empAdvReqCode","EmpAdvReqCode")||"";
+                    document.getElementById("repayAdvanceType").value=prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"";
+                    document.getElementById("repayAdvanceAmount").value=money(prop(x,"advanceAmount","AdvanceAmount"));
+                    document.getElementById("repayInstallment").value=money(prop(x,"advanceInstallment","AdvanceInstallment"));
+                    document.getElementById("repayStartDate").value=dateText(prop(x,"advanceStartDate","AdvanceStartDate"));
+                    document.getElementById("repayEndDate").value=dateText(prop(x,"advanceEndDate","AdvanceEndDate"));
+                    document.getElementById("repayOutstanding").value=money(balance);
+                    document.getElementById("repayClosingBalance").value=money(balance);
+                    initializeRepaymentDatePicker();
+                    document.getElementById("repayPaymentDate").value=dateText(new Date());
+                    document.getElementById("repayAmount").value=money(Math.min(num(prop(x,"advanceInstallment","AdvanceInstallment")),balance)).replace(/,/g,"");
+                    updateRepaymentClosingAmount();
+                    document.getElementById("repayComments").value="To "+(prop(x,"advanceTypeTitle","AdvanceTypeTitle")||"Advance")+" Repayment";
+                    document.getElementById("advanceRepaymentMessage").hidden=true;
+                    details.hidden=false;saveButton.disabled=false;
+                }
+                function updateRepaymentClosingAmount() {
+                    const outstanding = num(document.getElementById("repayOutstanding").value.replace(/,/g, ""));
+                    const enteredAmount = num(document.getElementById("repayAmount").value.replace(/,/g, ""));
+                    document.getElementById("repayClosingAfterPayment").value = money(Math.max(0, outstanding - enteredAmount));
+                }
+                document.getElementById("repayAmount").addEventListener("input", updateRepaymentClosingAmount);
+                document.getElementById("repayPaymentDate").addEventListener("blur", function () {
+                    const date = parseRepaymentDate(this.value);
+                    const today = dateInput(new Date());
+                    const last = selected ? dateInput(prop(selected,"lastRepayDate","LastRepayDate")) : "";
+                    if (this.value.trim() && !date) this.setCustomValidity("Enter date in dd-MMM-yyyy format.");
+                    else if (date && date > today) this.setCustomValidity("Payment Date cannot be in the future.");
+                    else if (date && last && date < last) this.setCustomValidity("Payment Date cannot be earlier than the previous transaction date.");
+                    else this.setCustomValidity("");
+                });
 
-            async function save() {
-                if(!selected)return;
-                const amount=num(document.getElementById("repayAmount").value);
-                const balance=num(prop(selected,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"));
-                const installment=num(prop(selected,"advanceInstallment","AdvanceInstallment"));
-                const date = parseRepaymentDate(document.getElementById("repayPaymentDate").value);
-                const today=dateInput(new Date());
-                const last=dateInput(prop(selected,"lastRepayDate","LastRepayDate"));
-                if(!date){msg("Repayment Date is required.",true);return;}
-                if(last && date<last){msg("Repayment Date cannot be earlier than the previous transaction date.",true);return;}
-                if(date>today){msg("Repayment Date cannot be in the future.",true);return;}
-                if(amount<=0){msg("Repayment amount must be greater than zero.",true);return;}
-                if(amount>balance){msg("Repayment amount cannot exceed the closing balance.",true);return;}
-                if(installment>0 && amount>installment){msg("Repayment amount cannot exceed the installment amount.",true);return;}
-                const token=document.querySelector('input[name="__RequestVerificationToken"]')?.value ||
-                            document.querySelector('meta[name="csrf-token"]')?.content || "";
-                const payload={
-                    requestId:num(prop(selected,"empAdvanceRequestID","EmpAdvanceRequestID")),
-                    requestCode:prop(selected,"empAdvReqCode","EmpAdvReqCode"),
-                    repaymentDate:date, amount:amount,
-                    paymentType:document.getElementById("repayPaymentType").value,
-                    comments:document.getElementById("repayComments").value||""
-                };
-                saveButton.disabled=true;
-                try{
-                    const response=await fetch(saveUrl,{method:"POST",credentials:"same-origin",
-                        headers:{"Content-Type":"application/json","Accept":"application/json","RequestVerificationToken":token},
-                        body:JSON.stringify(payload)});
-                    const result=await response.json();
-                    if(!response.ok || result.success!==true)throw new Error(result.message||"Repayment could not be saved.");
-                    msg(result.message||"Advance repayment saved successfully.",false);
-                    await loadRequests();
-                    details.hidden=true;selected=null;
-                    setTimeout(()=>{close();window.location.reload();},1000);
-                }catch(e){msg(e.message,true);saveButton.disabled=false;}
-            }
-            document.getElementById("openAdvanceRepaymentButton")?.addEventListener("click",open);
-            ["closeAdvanceRepaymentTop","closeAdvanceRepaymentBottom"].forEach(id=>document.getElementById(id)?.addEventListener("click",close));
-            modal.querySelectorAll("[data-close-advance-repayment='true']").forEach(x=>x.addEventListener("click",close));
-            saveButton.addEventListener("click",save);search.addEventListener("input",applyGridFilter);
-            document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});
-        })();
+                async function save() {
+                    if(!selected)return;
+                    const amount=num(document.getElementById("repayAmount").value);
+                    const balance=num(prop(selected,"cBalance","CBalance","rePaymentBalance","RePaymentBalance"));
+                    const installment=num(prop(selected,"advanceInstallment","AdvanceInstallment"));
+                    const date = parseRepaymentDate(document.getElementById("repayPaymentDate").value);
+                    const today=dateInput(new Date());
+                    const last=dateInput(prop(selected,"lastRepayDate","LastRepayDate"));
+                    if(!date){msg("Repayment Date is required.",true);return;}
+                    if(last && date<last){msg("Repayment Date cannot be earlier than the previous transaction date.",true);return;}
+                    if(date>today){msg("Repayment Date cannot be in the future.",true);return;}
+                    if(amount<=0){msg("Repayment amount must be greater than zero.",true);return;}
+                    if(amount>balance){msg("Repayment amount cannot exceed the closing balance.",true);return;}
+                    if(installment>0 && amount>installment){msg("Repayment amount cannot exceed the installment amount.",true);return;}
+                    const token=document.querySelector('input[name="__RequestVerificationToken"]')?.value ||
+                                document.querySelector('meta[name="csrf-token"]')?.content || "";
+                    const payload={
+                        requestId:num(prop(selected,"empAdvanceRequestID","EmpAdvanceRequestID")),
+                        requestCode:prop(selected,"empAdvReqCode","EmpAdvReqCode"),
+                        repaymentDate:date, amount:amount,
+                        paymentType:document.getElementById("repayPaymentType").value,
+                        comments:document.getElementById("repayComments").value||""
+                    };
+                    saveButton.disabled=true;
+                    try{
+                        const response=await fetch(saveUrl,{method:"POST",credentials:"same-origin",
+                            headers:{"Content-Type":"application/json","Accept":"application/json","RequestVerificationToken":token},
+                            body:JSON.stringify(payload)});
+                        const result=await response.json();
+                        if(!response.ok || result.success!==true)throw new Error(result.message||"Repayment could not be saved.");
+                        msg(result.message||"Advance repayment saved successfully.",false);
+                        await loadRequests();
+                        details.hidden=true;selected=null;
+                        setTimeout(()=>{close();window.location.reload();},1000);
+                    }catch(e){msg(e.message,true);saveButton.disabled=false;}
+                }
+                document.getElementById("openAdvanceRepaymentButton")?.addEventListener("click",open);
+                ["closeAdvanceRepaymentTop","closeAdvanceRepaymentBottom"].forEach(id=>document.getElementById(id)?.addEventListener("click",close));
+                modal.querySelectorAll("[data-close-advance-repayment='true']").forEach(x=>x.addEventListener("click",close));
+                saveButton.addEventListener("click",save);search.addEventListener("input",applyGridFilter);
+                document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});
+            })();
     </script>
 
 }

@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,65 +50,65 @@ namespace ModelStaffSync
 
         [DisplayName("Requester Employee ID")]
         public int RequesterEmpID { get; set; }
-        
-        [DisplayName("Employee Code")] 
+
+        [DisplayName("Employee Code")]
         public string RequesterEmpCode { get; set; }
-        
-        [DisplayName("Employee Name")] 
+
+        [DisplayName("Employee Name")]
         public string RequesterEmpName { get; set; }
-        
-        [DisplayName("Designation")] 
+
+        [DisplayName("Designation")]
         public string RequesterDesignationTitle { get; set; }
 
         [DisplayName("Department")]
         public string RequesterDepartmentTitle { get; set; }
-        
-        [DisplayName("Advance Request ID")] 
+
+        [DisplayName("Advance Request ID")]
         public int EmpAdvanceRequestID { get; set; }
-        
-        [DisplayName("Advance Type")] 
+
+        [DisplayName("Advance Type")]
         public string AdvanceTypeTitle { get; set; }
-        
-        [DisplayName("Request Code")] 
+
+        [DisplayName("Request Code")]
         public string EmpAdvReqCode { get; set; }
-        
-        [DisplayName("Request Date")] 
+
+        [DisplayName("Request Date")]
         public DateTime EmpAdvanceRequestDate { get; set; }
 
-        [DisplayName("Advance Amount")] 
+        [DisplayName("Advance Amount")]
         public decimal AdvanceAmount { get; set; }
 
-        [DisplayName("Approver ID")] 
+        [DisplayName("Approver ID")]
         public string ApproverEmpID1 { get; set; }
-        
-        [DisplayName("Approver Code")] 
+
+        [DisplayName("Approver Code")]
         public string ApproverEmpCode1 { get; set; }
-        
-        [DisplayName("Approver Name")] 
+
+        [DisplayName("Approver Name")]
         public string ApproverEmpName1 { get; set; }
-        
-        [DisplayName("Approver Mail ID")] 
+
+        [DisplayName("Approver Mail ID")]
         public string ApproverEmpMailID1 { get; set; }
-        
-        [DisplayName("Status")] 
+
+        [DisplayName("Status")]
         public string ApproverRequestedToComments1 { get; set; }
 
-        [DisplayName("Approver ID")] 
+        [DisplayName("Approver ID")]
         public string ApproverEmpID2 { get; set; }
-        
-        [DisplayName("Approver Code")] 
+
+        [DisplayName("Approver Code")]
         public string ApproverEmpCode2 { get; set; }
-        
-        [DisplayName("Approver2 Name")] 
+
+        [DisplayName("Approver2 Name")]
         public string ApproverEmpName2 { get; set; }
-        
-        [DisplayName("Approver Mail ID")] 
+
+        [DisplayName("Approver Mail ID")]
         public string ApproverEmpMailID2 { get; set; }
-        
-        [DisplayName("Status")] 
+
+        [DisplayName("Status")]
         public string RequestMovedToComments { get; set; }
 
-        [DisplayName("Request Status")] 
+        [DisplayName("Request Status")]
         public bool AdvanceRequestStatus { get; set; }
     }
 
@@ -133,34 +134,35 @@ namespace ModelStaffSync
         [DisplayName("Personal ID")]
         public int PersonalInfoID { get; set; }
 
-        [DisplayName("Mail ID")] 
+        [DisplayName("Mail ID")]
         public string ContactNumber2 { get; set; }
 
         [DisplayName("EmpAdvanceRequestID")]
         public int EmpAdvanceRequestID { get; set; }
 
-        [DisplayName("Advance Request Code")] 
+        [DisplayName("Advance Request Code")]
         public string EmpAdvReqCode { get; set; }
 
         public int AdvanceTypeID { get; set; }
 
-        [DisplayName("Advance Type")] 
+        [DisplayName("Advance Type")]
         public string AdvanceTypeTitle { get; set; }
-        
-        [DisplayName("Advance Amount")] 
+
+        [DisplayName("Advance Amount")]
         public decimal AdvanceAmount { get; set; }
 
         [DisplayName("Advance Installment")]
         public decimal AdvanceInstallment { get; set; }
 
-        [DisplayName("Start Date")] 
+        [DisplayName("Start Date")]
         public DateTime AdvanceStartDate { get; set; }
 
-        [DisplayName("End Date")] 
+        [DisplayName("End Date")]
         public DateTime AdvanceEndDate { get; set; }
 
         [DisplayName("Request Status")]
         public bool RequestedToStatus { get; set; }
+
         public string RequestedToComments { get; set; }
         public bool RequestMovedToStatus { get; set; }
         public string RequestMovedToComments { get; set; }
@@ -168,13 +170,13 @@ namespace ModelStaffSync
 
         public bool AdvanceRequestStatus { get; set; }
 
-        [DisplayName("Last Repay Date")] 
+        [DisplayName("Last Repay Date")]
         public DateTime LastRepayDate { get; set; }
 
-        [DisplayName("Last Repay ID")] 
+        [DisplayName("Last Repay ID")]
         public int EmpAdvanceRecoveryID { get; set; }
-        
-        [DisplayName("Outstanding Balance")] 
+
+        [DisplayName("Outstanding Balance")]
         public decimal CBalance { get; set; }
 
         [DisplayName("RePay Amount")]
@@ -189,10 +191,10 @@ namespace ModelStaffSync
         [DisplayName("Repayment Date")]
         public DateTime AdvanceDate { get; set; }
 
-        [DisplayName("Opening Amount")] 
+        [DisplayName("Opening Amount")]
         public decimal OBalance { get; set; }
 
-        [DisplayName("Credit Amount")] 
+        [DisplayName("Credit Amount")]
         public decimal CrBalance { get; set; }
 
         [DisplayName("Debit Amount")]
@@ -207,8 +209,9 @@ namespace ModelStaffSync
         [DisplayName("Comments")]
         public string Comments { get; set; }
 
-        [DisplayName("OrderID")] 
+        [DisplayName("OrderID")]
         public int OrderID { get; set; }
+
         public int EmpSalID { get; set; }
     }
 
@@ -255,9 +258,8 @@ namespace ModelStaffSync
         public decimal RemainingBalance { get; set; }
 
         [DisplayName("Age Days")]
-        public decimal AdvanceAgeDays {  get; set; }
+        public decimal AdvanceAgeDays { get; set; }
     }
-
 
     /// <summary>
     /// Employee-owned advance request that is still waiting for one or more approval stages.
@@ -273,11 +275,26 @@ namespace ModelStaffSync
         public decimal AdvanceInstallment { get; set; }
         public DateTime AdvanceStartDate { get; set; }
         public DateTime AdvanceEndDate { get; set; }
+
+        // First Approver Information
+        public int? FirstApproverID { get; set; }
+        public string FirstApproverEmployeeCode { get; set; }
+        public string FirstApproverEmployeeName { get; set; }
+        public string FirstApproverDesignationTitle { get; set; }
+
+        // Second Approver Information
+        public int? SecondApproverID { get; set; }
+        public string SecondApproverEmployeeCode { get; set; }
+        public string SecondApproverEmployeeName { get; set; }
+        public string SecondApproverDesignationTitle { get; set; }
+
+        // Approval Status Information
         public bool RequestedToStatus { get; set; }
         public string RequestedToComments { get; set; }
         public bool RequestMovedToStatus { get; set; }
         public string RequestMovedToComments { get; set; }
+
+        // Current Approval Stage
         public string CurrentApprovalStage { get; set; }
     }
-
 }
