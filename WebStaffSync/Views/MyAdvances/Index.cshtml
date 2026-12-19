@@ -33,10 +33,13 @@
                             aria-controls="advanceRequestModal">
                         <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Advance
                     </button>
-                    <button type="button" class="advance-action-menu-item" role="menuitem"
-                            id="openAdvanceRepaymentButton">
-                        <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Advance Repayment
-                    </button>
+                    @if (User.IsInRole("Global Administrator"))
+                    {
+                        <button type="button" class="advance-action-menu-item" role="menuitem"
+                                id="openAdvanceRepaymentButton">
+                            <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Advance Repayment
+                        </button>
+                    }
                 </div>
             </div>
             <button type="button" class="advance-page-refresh" id="refreshMyAdvancesButton"
