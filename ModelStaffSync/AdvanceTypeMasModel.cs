@@ -171,16 +171,16 @@ namespace ModelStaffSync
         public bool AdvanceRequestStatus { get; set; }
 
         [DisplayName("Last Repay Date")]
-        public DateTime LastRepayDate { get; set; }
+        public DateTime? LastRepayDate { get; set; }
 
         [DisplayName("Last Repay ID")]
         public int EmpAdvanceRecoveryID { get; set; }
 
         [DisplayName("Outstanding Balance")]
-        public decimal CBalance { get; set; }
+        public decimal? CBalance { get; set; } = 0;
 
         [DisplayName("RePay Amount")]
-        public decimal RePaymentBalance { get; set; }
+        public decimal? RePaymentBalance { get; set; } = 0;
     }
 
     public class EmployeeSpecificAdvanceStatemetns

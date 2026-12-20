@@ -72,9 +72,9 @@ namespace IntegrationService.Controllers
                         message = "Only fully approved advance requests can receive repayments."
                     });
 
-                decimal closingBalance = advance.CBalance;
+                decimal closingBalance = advance.CBalance ?? 0m;
                 decimal installmentAmount = advance.AdvanceInstallment;
-                DateTime lastTransactionDate = advance.LastRepayDate;
+                DateTime? lastTransactionDate = advance.LastRepayDate;
 
                 if (closingBalance <= 0m)
                     return Content(HttpStatusCode.Conflict, new
@@ -90,8 +90,8 @@ namespace IntegrationService.Controllers
                         message = "Repayment Date cannot be in the future."
                     });
 
-                if (lastTransactionDate != DateTime.MinValue &&
-                    repaymentDate.Date < lastTransactionDate.Date)
+                if (lastTransactionDate.HasValue &&
+                    repaymentDate.Date < lastTransactionDate.Value)
                     return Content(HttpStatusCode.BadRequest, new
                     {
                         success = false,

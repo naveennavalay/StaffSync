@@ -1077,6 +1077,113 @@ namespace dbStaffSync
                 return new List<EmployeeSpecificAdvanceInformation>();
         }
 
+        /// <summary>
+        /// Returns all active, non-deleted advance requests for one employee.
+        /// Includes closed requests and requests whose outstanding balance is zero.
+        /// This is intended for dashboard history; keep
+        /// EmployeeSpecificAdvanceInformation(...) for open-advance selection.
+        /// </summary>
+        public List<EmployeeSpecificAdvanceInformation> GetEmployeeAllAdvanceInformation(int employeeID)
+        {
+            List<EmployeeSpecificAdvanceInformation> result =
+                new List<EmployeeSpecificAdvanceInformation>();
+
+            if (employeeID <= 0)
+                return result;
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                DataTable dt = new DataTable();
+
+                string strQuery =
+                    "SELECT " +
+                        "EmpMas.EmpID, " +
+                        "EmpMas.EmpCode, " +
+                        "EmpMas.EmpName, " +
+                        "DesigMas.DesignationTitle, " +
+                        "DepMas.DepartmentTitle, " +
+                        "PersonalInfoMas.PersonalInfoID, " +
+                        "PersonalInfoMas.ContactNumber2, " +
+                        "EmpAdvanceRequestMas.EmpAdvanceRequestID, " +
+                        "EmpAdvanceRequestMas.EmpAdvReqCode, " +
+                        "AdvanceTypeMas.AdvanceTypeID, " +
+                        "AdvanceTypeMas.AdvanceTypeTitle, " +
+                        "EmpAdvanceRequestMas.AdvanceAmount, " +
+                        "EmpAdvanceRequestMas.AdvanceInstallment, " +
+                        "EmpAdvanceRequestMas.AdvanceStartDate, " +
+                        "EmpAdvanceRequestMas.AdvanceEndDate, " +
+                        "EmpAdvanceRequestMas.RequestedToStatus, " +
+                        "EmpAdvanceRequestMas.RequestedToComments, " +
+                        "EmpAdvanceRequestMas.RequestMovedToStatus, " +
+                        "EmpAdvanceRequestMas.RequestMovedToComments, " +
+                        "EmpAdvanceRequestMas.RequestApprovalDate, " +
+                        "EmpAdvanceRequestMas.AdvanceRequestStatus, " +
+                        // Latest repayment date
+                        "(SELECT TOP 1 AdvanceDate " +
+                            "FROM EmpAdvanceDetails AS d " +
+                            "WHERE d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                            "ORDER BY d.EmpAdvanceRecoveryID DESC) AS LastRepayDate, " +
+                        // Latest outstanding balance
+                        "(SELECT TOP 1 CBalance " +
+                            "FROM EmpAdvanceDetails AS d " +
+                            "WHERE d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                            "ORDER BY d.EmpAdvanceRecoveryID DESC) AS CBalance, " +
+                        // Latest repayment balance
+                        "(SELECT TOP 1 CBalance " +
+                            "FROM EmpAdvanceDetails AS d " +
+                            "WHERE d.EmpAdvanceRequestID = EmpAdvanceRequestMas.EmpAdvanceRequestID " +
+                            "ORDER BY d.EmpAdvanceRecoveryID DESC) AS RePaymentBalance " +
+                    "FROM " +
+                        "((DesigMas INNER JOIN " +
+                            "(DepMas INNER JOIN EmpMas " +
+                                "ON DepMas.DepartmentID = EmpMas.DepartmentID) " +
+                            "ON DesigMas.DesignationID = EmpMas.EmpDesignationID) " +
+                            "INNER JOIN PersonalInfoMas " +
+                                "ON EmpMas.EmpID = PersonalInfoMas.EmpID) " +
+                        "INNER JOIN " +
+                            "(AdvanceTypeMas INNER JOIN EmpAdvanceRequestMas " +
+                                "ON AdvanceTypeMas.AdvanceTypeID = EmpAdvanceRequestMas.AdvanceTypeID) " +
+                            "ON PersonalInfoMas.PersonalInfoID = EmpAdvanceRequestMas.PersonalInfoID " +
+                    "WHERE " +
+                        "EmpMas.EmpID = ? " +
+                        "AND EmpAdvanceRequestMas.IsActive = True " +
+                        "AND EmpAdvanceRequestMas.IsDeleted = False " +
+                    "ORDER BY EmpAdvanceRequestMas.EmpAdvanceRequestID DESC;";
+
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strQuery;
+                    cmd.Parameters.Add("?", OleDbType.Integer).Value = employeeID;
+
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+
+                string dataTableToJson = JsonConvert.SerializeObject(dt);
+                result = JsonConvert.DeserializeObject<List<EmployeeSpecificAdvanceInformation>>(dataTableToJson)
+                    ?? new List<EmployeeSpecificAdvanceInformation>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "GetEmployeeAllAdvanceInformation failed for employee {0}: {1}",
+                    employeeID, ex);
+                result = new List<EmployeeSpecificAdvanceInformation>();
+            }
+            finally
+            {
+                if (conn != null)
+                    conn = dbStaffSync.closeDBConnection();
+            }
+
+            return result;
+        }
+
+
         public List<EmployeeSpecificAdvanceStatemetns> EmployeeSpecificAdvanceStatemetns(int txtEmpAdvanceRequestID)
         {
             List<EmployeeSpecificAdvanceStatemetns> objEmployeeSpecificAdvanceStatemetns = new List<EmployeeSpecificAdvanceStatemetns>();

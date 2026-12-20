@@ -100,5 +100,10 @@ namespace DALStaffSync
         {
             return objAdvanceTransaction.EmployeeSpecificAdvanceStatemetns(txtEmpAdvanceRequestID);
         }
+
+        public List<EmployeeSpecificAdvanceInformation> GetEmployeeAllAdvanceInformation(int employeeID)
+        {
+            return objAdvanceTransaction.GetEmployeeAllAdvanceInformation(employeeID);
+        }
     }
 }
