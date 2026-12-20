@@ -1615,7 +1615,12 @@
 
                     var from = parseDate(item.LeaveFrom);
                     var to = parseDate(item.LeaveTo) || from;
-                    if (!from || !to || to < from || from < today) return;
+                    if (!from || !to || to < from) return;
+
+                    // Pending approvals must include every pending request,
+                    // even when its requested leave date is today or has passed.
+                    // Approved leaves remain limited to upcoming dates.
+                    if (statusToShow === "Approved" && from < today) return;
 
                     items.push({
                         title: item.LeaveType || "Leave",
@@ -1675,6 +1680,7 @@
 
                 chartElement.style.height = Math.max(210, Math.min(420, 105 + items.length * 68)) + "px";
                 var categories = items.map(function (item) { return formatLeaveDate(item.from); });
+                var minDays = Math.min(0, Math.floor(Math.min.apply(null, items.map(function (x) { return x.daysToGo; }))));
                 var maxDays = Math.max(7, Math.ceil(Math.max.apply(null, items.map(function (x) { return x.daysToGo; })) + 1));
 
                 chart.setOption({
@@ -1692,12 +1698,14 @@
                                 "Duration: " + item.duration.toFixed(2) + " day(s)<br/>" +
                                 "Status: " + status + "<br/>" +
                                 (item.daysToGo === 0 ? "Leave starts today" :
-                                    item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go"));
+                                    item.daysToGo < 0
+                                        ? Math.abs(item.daysToGo) + (Math.abs(item.daysToGo) === 1 ? " day overdue" : " days overdue")
+                                        : item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go"));
                         }
                     },
                     xAxis: {
-                        type: "value", min: 0, max: maxDays,
-                        interval: maxDays <= 10 ? 1 : Math.ceil(maxDays / 7),
+                        type: "value", min: minDays, max: maxDays,
+                        interval: Math.max(1, Math.ceil((maxDays - minDays) / 7)),
                         name: "Days from Today", nameLocation: "end",
                         nameTextStyle: { color: "#52677b", fontSize: 10, padding: [8, 0, 0, 0] },
                         axisLabel: { color: "#52677b", fontSize: 10 },
@@ -1731,7 +1739,9 @@
                             formatter: function (params) {
                                 var item = items[params.dataIndex];
                                 var countdown = item.daysToGo === 0 ? "Today" :
-                                    item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go");
+                                    item.daysToGo < 0
+                                        ? Math.abs(item.daysToGo) + (Math.abs(item.daysToGo) === 1 ? " day overdue" : " days overdue")
+                                        : item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go");
                                 return "{title|" + item.title + "}  {days|" + countdown + "}";
                             },
                             rich: {
