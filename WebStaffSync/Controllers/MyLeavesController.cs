@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Net.Http;
 using System.Security.Claims;
@@ -170,10 +170,23 @@ namespace WebStaffSync.Controllers
                 var responseText = await response.Content.ReadAsStringAsync();
                 if (!response.IsSuccessStatusCode)
                 {
-                    using var errorDocument = JsonDocument.Parse(responseText);
-                    var errorRoot = errorDocument.RootElement;
-                    var errorMessage = errorRoot.TryGetProperty("message", out var message)
-                        ? message.ToString() : "The leave request could not be submitted.";
+                    var errorMessage = "The leave request could not be submitted. IntegrationService returned HTTP " +
+                        (int)response.StatusCode + ".";
+                    try
+                    {
+                        using var errorDocument = JsonDocument.Parse(responseText);
+                        var errorRoot = errorDocument.RootElement;
+                        if (errorRoot.TryGetProperty("message", out var message))
+                            errorMessage = message.ToString();
+                        else if (errorRoot.TryGetProperty("Message", out var legacyMessage))
+                            errorMessage = legacyMessage.ToString();
+                    }
+                    catch (JsonException)
+                    {
+                        _logger.LogWarning(
+                            "IntegrationService returned a non-JSON leave error. HTTP {StatusCode}. Response: {Response}",
+                            (int)response.StatusCode, responseText);
+                    }
                     return StatusCode((int)response.StatusCode, new { success = false, message = errorMessage });
                 }
 

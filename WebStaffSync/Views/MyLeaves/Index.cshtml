@@ -17,9 +17,29 @@
                 <div class="text-muted">Your leave balance, entitlement and application history</div>
             </div>
         </div>
-        <button type="button" class="btn btn-primary request-leave-trigger" id="openLeaveRequest">
-            <i class="fas fa-plus-circle mr-2"></i>Request Leave
-        </button>
+        <div class="leave-action-dropdown" id="leaveActionDropdownContainer">
+            <button type="button"
+                    class="leave-action-toggle"
+                    id="leaveActionsDropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    aria-controls="leaveActionsMenu">
+                <span>Action</span><span class="leave-action-caret" aria-hidden="true"></span>
+            </button>
+            <div class="leave-action-menu"
+                 id="leaveActionsMenu"
+                 role="menu"
+                 aria-labelledby="leaveActionsDropdown"
+                 hidden>
+                <button type="button"
+                        class="leave-action-menu-item"
+                        role="menuitem"
+                        id="openLeaveRequest"
+                        aria-haspopup="dialog">
+                    <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Leave
+                </button>
+            </div>
+        </div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
@@ -46,85 +66,97 @@
         </div>
     </div>
 
-    <section class="leave-panel leave-request-panel mb-4" id="leaveRequestPanel" hidden>
-        <div class="panel-heading">
-            <div>
-                <h5><i class="fas fa-edit mr-2"></i>Leave Request</h5>
-                <div class="panel-subtitle">Enter the leave details below and review your existing leave history</div>
-            </div>
-        </div>
-
-        <div class="leave-request-body">
-            @Html.AntiForgeryToken()
-            <div id="leaveRequestMessage" class="alert" role="alert" style="display:none;"></div>
-            <div class="leave-request-fields">
-                <div class="leave-request-field">
-                    <label for="requestLeaveType">Leave Type</label>
-                    <select id="requestLeaveType" class="form-control" required>
-                        <option value="">Select Leave Type</option>
-                        @foreach (var entitlement in Model.Entitlements)
-                        {
-                            <option value="@entitlement.LeaveTypeID"
-                                    data-balance="@entitlement.BalanceLeaves.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
-                                    data-paid="@entitlement.IsPaid.ToString().ToLowerInvariant()">@entitlement.LeaveType</option>
-                        }
-                    </select>
+    <!-- Leave Request modal, following the My Advances request popup pattern. -->
+    <div class="leave-request-modal" id="leaveRequestModal"
+         role="dialog" aria-modal="true" aria-labelledby="leaveRequestModalTitle"
+         aria-hidden="true">
+        <div class="leave-request-backdrop" data-close-leave-modal="true"></div>
+        <div class="leave-request-dialog" role="document">
+            <div class="leave-request-modal-header">
+                <div>
+                    <h4 id="leaveRequestModalTitle">Leave Request</h4>
+                    <p>Enter the leave details below and review your existing leave history</p>
                 </div>
-                <div class="leave-request-field">
-                    <label for="requestBalanceLeave">Balance Leaves</label>
-                    <input id="requestBalanceLeave" class="form-control" type="text"
-                           value="0.00" readonly />
-                </div>
-                <div class="leave-request-field">
-                    <label for="requestAvailableLeave">Available Leave</label>
-                    <input id="requestAvailableLeave" class="form-control" type="text"
-                           value="@Model.AvailableLeave.ToString("0.00")" readonly />
-                </div>
-                <div class="leave-request-field">
-                    <label for="requestLeaveFrom">From</label>
-                    <input id="requestLeaveFrom" class="form-control" type="date"
-                           value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-                </div>
-                <div class="leave-request-field">
-                    <label for="requestLeaveTo">To</label>
-                    <input id="requestLeaveTo" class="form-control" type="date"
-                           value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-                </div>
-                <div class="leave-request-field">
-                    <label for="requestLeaveMode">Duration</label>
-                    <select id="requestLeaveMode" class="form-control">
-                        <option value="Full Day">Full Day</option>
-                        <option value="First Half">First Half</option>
-                        <option value="Second Half">Second Half</option>
-                    </select>
-                    <input id="requestLeaveDuration" class="form-control mt-2" type="text" value="1.00" readonly aria-label="Calculated leave duration" />
-                </div>
-                <div class="leave-request-field leave-request-note">
-                    <label for="requestLeaveNote">Leave Note</label>
-                    <textarea id="requestLeaveNote" class="form-control" rows="3"
-                              placeholder="Enter the reason / note for your leave">Leave Request</textarea>
-                </div>
-                <div class="leave-request-field leave-request-backdated">
-                    <label class="leave-backdated-label" for="allowBackDatedLeave">
-                        <input id="allowBackDatedLeave" type="checkbox" />
-                        Allow Back Dated
-                    </label>
-                </div>
-            </div>
-            <div class="leave-request-actions">
-                <button type="button" class="btn btn-outline-secondary" id="cancelLeaveRequest">Cancel</button>
-                <button type="button" class="btn btn-primary" id="saveLeaveRequest">
-                    <i class="fas fa-paper-plane mr-1"></i>Submit Leave Request
+                <button type="button" class="leave-modal-close" id="closeLeaveRequestButton"
+                        aria-label="Close leave request form">
+                    &times;
                 </button>
             </div>
+
+            <section class="leave-panel leave-request-panel" id="leaveRequestPanel">
+                <div class="leave-request-body">
+                    @Html.AntiForgeryToken()
+                    <div id="leaveRequestMessage" class="alert" role="alert" style="display:none;"></div>
+                    <div class="leave-request-fields">
+                        <div class="leave-request-field">
+                            <label for="requestLeaveType">Leave Type</label>
+                            <select id="requestLeaveType" class="form-control" required>
+                                <option value="">Select Leave Type</option>
+                                @foreach (var entitlement in Model.Entitlements)
+                                {
+                                    <option value="@entitlement.LeaveTypeID"
+                                            data-balance="@entitlement.BalanceLeaves.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                            data-paid="@entitlement.IsPaid.ToString().ToLowerInvariant()">@entitlement.LeaveType</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="leave-request-field">
+                            <label for="requestBalanceLeave">Balance Leaves</label>
+                            <input id="requestBalanceLeave" class="form-control" type="text"
+                                   value="0.00" readonly />
+                        </div>
+                        <div class="leave-request-field">
+                            <label for="requestAvailableLeave">Available Leave</label>
+                            <input id="requestAvailableLeave" class="form-control" type="text"
+                                   value="@Model.AvailableLeave.ToString("0.00")" readonly />
+                        </div>
+                        <div class="leave-request-field">
+                            <label for="requestLeaveFrom">From</label>
+                            <input id="requestLeaveFrom" class="form-control" type="date"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="leave-request-field">
+                            <label for="requestLeaveTo">To</label>
+                            <input id="requestLeaveTo" class="form-control" type="date"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="leave-request-field">
+                            <label for="requestLeaveMode">Duration</label>
+                            <select id="requestLeaveMode" class="form-control">
+                                <option value="Full Day">Full Day</option>
+                                <option value="First Half">First Half</option>
+                                <option value="Second Half">Second Half</option>
+                            </select>
+                            <input id="requestLeaveDuration" class="form-control mt-2" type="text" value="1.00" readonly aria-label="Calculated leave duration" />
+                        </div>
+                        <div class="leave-request-field leave-request-note">
+                            <label for="requestLeaveNote">Leave Note</label>
+                            <textarea id="requestLeaveNote" class="form-control" rows="3"
+                                      placeholder="Enter the reason / note for your leave">Leave Request</textarea>
+                        </div>
+                        <div class="leave-request-field leave-request-backdated">
+                            <label class="leave-backdated-label" for="allowBackDatedLeave">
+                                <input id="allowBackDatedLeave" type="checkbox" />
+                                Allow Back Dated
+                            </label>
+                        </div>
+                    </div>
+                    <div class="leave-request-actions">
+                        <button type="button" class="btn btn-outline-secondary" id="cancelLeaveRequest">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveLeaveRequest">
+                            <i class="fas fa-paper-plane mr-1"></i>Submit Leave Request
+                        </button>
+                    </div>
+                </div>
+            </section>
         </div>
-    </section>
+    </div>
 
     @{
         var yearlyHolidays = ViewBag.YearlyHolidays as System.Collections.Generic.IEnumerable<WebStaffSync.Models.PublicHolidayRowViewModel>
-            ?? System.Linq.Enumerable.Empty<WebStaffSync.Models.PublicHolidayRowViewModel>();
+        ?? System.Linq.Enumerable.Empty<WebStaffSync.Models.PublicHolidayRowViewModel>();
         var holidayYear = ViewBag.HolidayYear is int selectedHolidayYear
-            ? selectedHolidayYear : DateTime.Today.Year;
+        ? selectedHolidayYear : DateTime.Today.Year;
         var holidayGridRows = (int)Math.Ceiling(yearlyHolidays.Count() / 2.0);
 
         string GetHolidayIcon(string holidayTitle, bool isFestival)
@@ -205,7 +237,8 @@
     <section class="leave-panel upcoming-timeline-panel mb-4">
         <div class="panel-heading">
             <div>
-                <h5><i class="fas fa-hourglass-half mr-2"></i>Pending Leave Approvals
+                <h5>
+                    <i class="fas fa-hourglass-half mr-2"></i>Pending Leave Approvals
                     <span class="timeline-count-badge" id="pendingLeaveCount">0</span>
                 </h5>
                 <div class="panel-subtitle">Leave applications awaiting approval, with days remaining until the leave date</div>
@@ -231,7 +264,8 @@
     <section class="leave-panel upcoming-timeline-panel mb-4">
         <div class="panel-heading">
             <div>
-                <h5><i class="fas fa-calendar-check mr-2"></i>Upcoming Leaves
+                <h5>
+                    <i class="fas fa-calendar-check mr-2"></i>Upcoming Leaves
                     <span class="timeline-count-badge approved" id="upcomingApprovedCount">0</span>
                 </h5>
                 <div class="panel-subtitle">Your approved upcoming leaves and the days remaining until each leave date</div>
@@ -317,222 +351,845 @@
 </div>
 
 <style>
-.my-leaves-page { padding: 1.25rem; }
-.my-leaves-page .leave-heading-icon {
-    width: 48px; height: 48px; border-radius: 12px; display:flex;
-    align-items:center; justify-content:center; margin-right:14px;
-    background:#e8f2ff; color:#3478bd; font-size:21px;
-}
-.my-leaves-page h2 { color:#315d87; font-size:1.45rem; font-weight:650; }
-.my-leaves-page .leave-summary-grid {
-    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
-}
-.my-leaves-page .leave-summary-card {
-    min-width:0; min-height:88px; padding:13px 17px;
-    border:1px solid rgba(55,85,120,.10); border-radius:12px;
-    box-shadow:0 2px 8px rgba(30,55,80,.045);
-}
-.my-leaves-page .leave-card-allotted { background:#eaf3ff; border-left:4px solid #4387d8; }
-.my-leaves-page .leave-card-available { background:#e9f7ef; border-left:4px solid #36a269; }
-.my-leaves-page .leave-card-used { background:#fff4e5; border-left:4px solid #e4a13b; }
-.my-leaves-page .leave-card-entitlement { background:#f1edff; border-left:4px solid #8870ce; }
-.my-leaves-page .summary-label { color:#61758a; font-size:.88rem; }
-.my-leaves-page .summary-value { color:#284f75; font-size:1.7rem; font-weight:650; margin-top:7px; }
-.my-leaves-page .leave-panel {
-    overflow:hidden; background:#F5F7FB; border:1px solid #e8edf3;
-    border-radius:12px; box-shadow:0 2px 8px rgba(30,55,80,.04);
-}
-.my-leaves-page .panel-heading {
-    display:flex; align-items:center; justify-content:space-between;
-    gap:16px; padding:16px 20px; border-bottom:1px solid #edf0f4;
-}
-.my-leaves-page .panel-heading h5 { margin:0; color:#315d87; font-size:1rem; font-weight:650; }
-.my-leaves-page .panel-subtitle { color:#8795a4; font-size:.8rem; margin-top:4px; }
-.my-leaves-page .panel-heading { min-width:0; }
-.my-leaves-page .panel-heading-main { min-width:0; flex:1 1 auto; }
-.my-leaves-page .panel-heading-actions {
-    display:flex; align-items:center; justify-content:flex-end;
-    gap:8px; flex:0 0 auto;
-}
-.my-leaves-page .panel-collapse-toggle {
-    width:30px; height:30px; display:inline-flex; align-items:center;
-    justify-content:center; border:1px solid #d8e3ee; border-radius:6px;
-    background:#F5F7FB; color:#3979ad; cursor:pointer;
-}
-.my-leaves-page .panel-collapse-toggle:hover { background:#edf5fc; }
-.my-leaves-page .panel-collapse-toggle:focus {
-    outline:2px solid rgba(57,121,173,.35); outline-offset:2px;
-}
-.my-leaves-page .panel-collapse-body[hidden] { display:none !important; }
+    .my-leaves-page {
+        padding: 1.25rem;
+    }
 
-.my-leaves-page .grid-host { padding:12px 16px 16px; }
-.my-leaves-page .k-grid { border:0; font-size:.9rem; }
-.my-leaves-page .k-grid .k-grid-header { background:#f4f8fc; }
-.my-leaves-page .k-grid .k-header { color:#52677b; font-weight:650; }
-.my-leaves-page .k-grid td { padding-top:11px; padding-bottom:11px; }
-.my-leaves-page .k-grid .k-pager-wrap { border-top:1px solid #edf0f4; }
-.my-leaves-page .leave-month-filter { display:flex; align-items:center; gap:8px; min-width:190px; }
-.my-leaves-page .leave-chart-year-filter { display:flex; align-items:center; gap:8px; min-width:145px; }
-.my-leaves-page .leave-chart-year-filter label { color:#61758a; font-size:.82rem; white-space:nowrap; }
-.my-leaves-page .leave-chart-year-filter input { width:90px; }
-.my-leaves-page .leave-month-filter label { color:#61758a; font-size:.82rem; white-space:nowrap; }
-.my-leaves-page .leave-chart-host { padding:10px 16px 16px; }
-.my-leaves-page #myLeaveStatisticsChart,
-.my-leaves-page #myYearlyLeaveSummaryChart { width:100%; height:340px; min-height:300px; }
-.my-leaves-page .leave-chart-message {
-    padding:18px; text-align:center; color:#7b8794; font-size:.9rem;
-}
+        .my-leaves-page .leave-heading-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            background: #e8f2ff;
+            color: #3478bd;
+            font-size: 21px;
+        }
 
-.my-leaves-page .request-leave-trigger {
-    border-radius:8px; padding:9px 16px; font-weight:600;
-    box-shadow:0 2px 5px rgba(40,105,165,.14);
-}
-.my-leaves-page .leave-request-body { padding:16px 18px 18px; background:#eaf3fb; }
-.my-leaves-page .leave-request-fields {
-    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:12px 18px; align-items:end;
-}
-.my-leaves-page .leave-request-field { min-width:0; display:flex; flex-direction:column; gap:5px; }
-.my-leaves-page .leave-request-field label {
-    color:#304e6b; font-size:.82rem; font-weight:650; margin:0;
-}
-.my-leaves-page .leave-request-field .form-control {
-    min-height:36px; border:1px solid #cbd9e7; border-radius:4px;
-    background:#F5F7FB; color:#344e68; font-size:.86rem;
-}
-.my-leaves-page .leave-request-field .form-control[readonly] { background:#f7f9fb; }
-.my-leaves-page .leave-request-field:nth-child(1) { grid-column:1 / -1; }
-.my-leaves-page .leave-request-field:nth-child(2) { grid-column:1; }
-.my-leaves-page .leave-request-field:nth-child(3) { grid-column:2; }
-.my-leaves-page .leave-request-field:nth-child(4) { grid-column:1; }
-.my-leaves-page .leave-request-field:nth-child(5) { grid-column:2; }
-.my-leaves-page .leave-request-field:nth-child(6) { grid-column:3; }
-.my-leaves-page .leave-request-note { grid-column:1 / -1; }
-.my-leaves-page .leave-request-note textarea { min-height:76px; resize:vertical; }
-.my-leaves-page .leave-request-backdated { grid-column:1 / -1; }
-.my-leaves-page .leave-request-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
-.my-leaves-page .leave-request-actions .btn { min-width:112px; }
-.my-leaves-page .leave-backdated-label {
-    display:flex !important; align-items:center; gap:8px; min-height:36px;
-    color:#58718b !important; font-weight:400 !important;
-}
-.my-leaves-page .leave-backdated-label input { width:15px; height:15px; }
-.my-leaves-page .leave-history-heading {
-    display:flex; align-items:baseline; gap:12px; margin:16px 0 9px;
-    color:#304e6b; font-size:.9rem;
-}
-.my-leaves-page .leave-history-heading .text-muted { font-size:.76rem; }
-.my-leaves-page .leave-request-history {
-    max-height:260px; overflow:auto; background:#F5F7FB;
-    border:1px solid #cbd9e7;
-}
-.my-leaves-page .leave-request-history table { min-width:950px; font-size:.78rem; }
-.my-leaves-page .leave-request-history thead th {
-    position:sticky; top:0; z-index:1; background:#f4f8fc;
-    color:#405b76; white-space:nowrap;
-}
-.my-leaves-page .leave-request-history td { color:#40556b; vertical-align:middle; }
-.my-leaves-page .yearly-holiday-panel .panel-heading { padding:14px 18px; }
-.my-leaves-page .holiday-count-badge {
-    display:inline-flex; align-items:center; justify-content:center;
-    min-width:25px; height:25px; margin-left:5px; padding:0 7px;
-    border-radius:50px; background:#286b99; color:#F5F7FB;
-    font-size:.78rem; font-weight:700; vertical-align:middle;
-}
-.my-leaves-page .yearly-holiday-list {
-    display:grid; grid-auto-flow:column;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:8px 12px; padding:12px 16px 16px;
-    max-height:440px; overflow-y:auto;
-}
-.my-leaves-page .yearly-holiday-card {
-    display:flex; align-items:center; gap:10px; min-width:0;
-    min-height:58px; padding:9px 12px; background:#F5F7FB;
-    border:1px solid #dce7f1; border-left:4px solid #4b9ac0;
-    border-radius:9px; box-shadow:0 2px 5px rgba(30,55,80,.035);
-}
-.my-leaves-page .yearly-holiday-card:nth-child(4n+2) { border-left-color:#55a6bb; }
-.my-leaves-page .yearly-holiday-card:nth-child(4n+3) { border-left-color:#71a77a; }
-.my-leaves-page .yearly-holiday-card:nth-child(4n+4) { border-left-color:#d3a64c; }
-.my-leaves-page .yearly-holiday-icon {
-    width:36px; height:36px; flex:0 0 36px; display:flex;
-    align-items:center; justify-content:center; border-radius:50%;
-    color:#d28b2f; background:#fff2d9;
-}
-.my-leaves-page .yearly-holiday-emoji {
-    display:block; font-size:20px; line-height:1;
-    font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif;
-}
-.my-leaves-page .yearly-holiday-icon.festival { color:#c96d3e; background:#fff0e8; }
-.my-leaves-page .yearly-holiday-icon.regular { color:#4387b9; background:#edf5fc; }
-.my-leaves-page .yearly-holiday-details { min-width:0; }
-.my-leaves-page .yearly-holiday-title {
-    color:#315d87; font-size:.86rem; font-weight:650;
-    overflow-wrap:anywhere;
-}
-.my-leaves-page .yearly-holiday-meta {
-    color:#718195; font-size:.72rem; margin-top:3px;
-}
-.my-leaves-page .holiday-passed { color:#a0a8b1; }
-.my-leaves-page .holiday-upcoming { color:#2e9b70; font-weight:650; }
-.my-leaves-page .yearly-holiday-empty {
-    padding:24px; text-align:center; color:#8795a4; font-size:.88rem;
-}
-.my-leaves-page .timeline-count-badge {
-    display:inline-flex; align-items:center; justify-content:center;
-    min-width:25px; height:25px; margin-left:5px; padding:0 7px;
-    border-radius:50px; background:#286b99; color:#F5F7FB;
-    font-size:.78rem; font-weight:700; vertical-align:middle;
-}
-.my-leaves-page .timeline-count-badge.approved { background:#2e9b70; }
-.my-leaves-page .timeline-toolbar {
-    display:flex; align-items:center; gap:7px; flex:0 0 auto;
-}
-.my-leaves-page .timeline-toolbar label {
-    margin:0; color:#61758a; font-size:.72rem; white-space:nowrap;
-}
-.my-leaves-page .timeline-refresh {
-    width:30px; height:30px; display:inline-flex; align-items:center;
-    justify-content:center; border:1px solid #d8e3ee; border-radius:6px;
-    background:#F5F7FB; color:#3979ad; cursor:pointer;
-}
-.my-leaves-page .timeline-refresh:hover { background:#f0f6fc; }
-.my-leaves-page .timeline-export { width:82px; min-width:82px; }
-.my-leaves-page .leave-timeline-host { padding:8px 14px 12px; }
-.my-leaves-page #pendingLeaveTimeline,
-.my-leaves-page #approvedLeaveTimeline {
-    width:100%; height:235px; min-height:190px;
-}
-.my-leaves-page .timeline-empty {
-    height:190px; display:flex; align-items:center; justify-content:center;
-    color:#8795a4; font-size:.88rem; text-align:center;
-}
-@@media (max-width: 991.98px) {
-    .my-leaves-page .leave-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@@media (max-width: 575.98px) {
-    .my-leaves-page { padding:.75rem; }
-    .my-leaves-page .leave-summary-grid { grid-template-columns:1fr; }
-    .my-leaves-page .panel-heading { align-items:flex-start; flex-direction:column; }
-    .my-leaves-page .leave-month-filter { width:100%; }
-    .my-leaves-page .timeline-toolbar { width:100%; justify-content:flex-end; }
-    .my-leaves-page .leave-request-fields { grid-template-columns:1fr; }
-    .my-leaves-page .leave-request-field,
-    .my-leaves-page .leave-request-note,
-    .my-leaves-page .leave-request-backdated { grid-column:1; }
-    .my-leaves-page .my-leaves-title-row { align-items:center !important; gap:12px; }
-    .my-leaves-page .request-leave-trigger { margin-left:auto; }
-    .my-leaves-page .panel-heading-actions { align-self:flex-end; }
+        .my-leaves-page h2 {
+            color: #315d87;
+            font-size: 1.45rem;
+            font-weight: 650;
+        }
+
+        .my-leaves-page .leave-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+        }
+
+        .my-leaves-page .leave-summary-card {
+            min-width: 0;
+            min-height: 88px;
+            padding: 13px 17px;
+            border: 1px solid rgba(55,85,120,.10);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(30,55,80,.045);
+        }
+
+        .my-leaves-page .leave-card-allotted {
+            background: #eaf3ff;
+            border-left: 4px solid #4387d8;
+        }
+
+        .my-leaves-page .leave-card-available {
+            background: #e9f7ef;
+            border-left: 4px solid #36a269;
+        }
+
+        .my-leaves-page .leave-card-used {
+            background: #fff4e5;
+            border-left: 4px solid #e4a13b;
+        }
+
+        .my-leaves-page .leave-card-entitlement {
+            background: #f1edff;
+            border-left: 4px solid #8870ce;
+        }
+
+        .my-leaves-page .summary-label {
+            color: #61758a;
+            font-size: .88rem;
+        }
+
+        .my-leaves-page .summary-value {
+            color: #284f75;
+            font-size: 1.7rem;
+            font-weight: 650;
+            margin-top: 7px;
+        }
+
+        .my-leaves-page .leave-panel {
+            overflow: hidden;
+            background: #F5F7FB;
+            border: 1px solid #e8edf3;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(30,55,80,.04);
+        }
+
+        .my-leaves-page .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 20px;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+            .my-leaves-page .panel-heading h5 {
+                margin: 0;
+                color: #315d87;
+                font-size: 1rem;
+                font-weight: 650;
+            }
+
+        .my-leaves-page .panel-subtitle {
+            color: #8795a4;
+            font-size: .8rem;
+            margin-top: 4px;
+        }
+
+        .my-leaves-page .panel-heading {
+            min-width: 0;
+        }
+
+        .my-leaves-page .panel-heading-main {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .my-leaves-page .panel-heading-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex: 0 0 auto;
+        }
+
+        .my-leaves-page .panel-collapse-toggle {
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d8e3ee;
+            border-radius: 6px;
+            background: #F5F7FB;
+            color: #3979ad;
+            cursor: pointer;
+        }
+
+            .my-leaves-page .panel-collapse-toggle:hover {
+                background: #edf5fc;
+            }
+
+            .my-leaves-page .panel-collapse-toggle:focus {
+                outline: 2px solid rgba(57,121,173,.35);
+                outline-offset: 2px;
+            }
+
+        .my-leaves-page .panel-collapse-body[hidden] {
+            display: none !important;
+        }
+
+        .my-leaves-page .grid-host {
+            padding: 12px 16px 16px;
+        }
+
+        .my-leaves-page .k-grid {
+            border: 0;
+            font-size: .9rem;
+        }
+
+            .my-leaves-page .k-grid .k-grid-header {
+                background: #f4f8fc;
+            }
+
+            .my-leaves-page .k-grid .k-header {
+                color: #52677b;
+                font-weight: 650;
+            }
+
+            .my-leaves-page .k-grid td {
+                padding-top: 11px;
+                padding-bottom: 11px;
+            }
+
+            .my-leaves-page .k-grid .k-pager-wrap {
+                border-top: 1px solid #edf0f4;
+            }
+
+        .my-leaves-page .leave-month-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 190px;
+        }
+
+        .my-leaves-page .leave-chart-year-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 145px;
+        }
+
+            .my-leaves-page .leave-chart-year-filter label {
+                color: #61758a;
+                font-size: .82rem;
+                white-space: nowrap;
+            }
+
+            .my-leaves-page .leave-chart-year-filter input {
+                width: 90px;
+            }
+
+        .my-leaves-page .leave-month-filter label {
+            color: #61758a;
+            font-size: .82rem;
+            white-space: nowrap;
+        }
+
+        .my-leaves-page .leave-chart-host {
+            padding: 10px 16px 16px;
+        }
+
+        .my-leaves-page #myLeaveStatisticsChart,
+        .my-leaves-page #myYearlyLeaveSummaryChart {
+            width: 100%;
+            height: 340px;
+            min-height: 300px;
+        }
+
+        .my-leaves-page .leave-chart-message {
+            padding: 18px;
+            text-align: center;
+            color: #7b8794;
+            font-size: .9rem;
+        }
+
+        .my-leaves-page .my-leaves-title-row {
+            display: flex !important;
+            flex-flow: row nowrap !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            width: 100%;
+            gap: 16px;
+        }
+
+            .my-leaves-page .my-leaves-title-row > .d-flex:first-child {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+        .my-leaves-page .leave-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            margin-left: auto;
+            z-index: 1050;
+        }
+
+        .my-leaves-page .leave-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .my-leaves-page .leave-action-toggle:hover,
+            .my-leaves-page .leave-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .my-leaves-page .leave-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .my-leaves-page .leave-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .my-leaves-page .leave-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .my-leaves-page .leave-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .my-leaves-page .leave-action-menu-item:hover,
+            .my-leaves-page .leave-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+        /* Leave Request popup uses the same centered modal interaction as My Advances. */
+        .my-leaves-page .leave-request-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1085;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+        }
+
+            .my-leaves-page .leave-request-modal.is-open {
+                display: flex;
+            }
+
+        .my-leaves-page .leave-request-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(17, 32, 55, .48);
+            backdrop-filter: blur(2px);
+        }
+
+        .my-leaves-page .leave-request-dialog {
+            position: relative;
+            z-index: 1;
+            width: min(900px, 100%);
+            max-height: calc(100vh - 44px);
+            overflow: auto;
+            background: #DCEBF7;
+            border: 1px solid #C6D8E8;
+            border-radius: 14px;
+            box-shadow: 0 18px 55px rgba(16, 39, 68, .25);
+            color: #43566B;
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+            font-size: 13px;
+        }
+
+        .my-leaves-page .leave-request-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid rgba(91, 125, 157, .18);
+        }
+
+            .my-leaves-page .leave-request-modal-header h4 {
+                margin: 0 0 4px;
+                color: #244D75;
+                font-size: 19px;
+                font-weight: 700;
+            }
+
+            .my-leaves-page .leave-request-modal-header p {
+                margin: 0;
+                color: #647D94;
+                font-size: 12px;
+            }
+
+        .my-leaves-page .leave-modal-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 32px;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #536b82;
+            font-size: 25px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            .my-leaves-page .leave-modal-close:hover,
+            .my-leaves-page .leave-modal-close:focus {
+                background: rgba(74, 111, 145, .10);
+                outline: none;
+            }
+
+        .my-leaves-page .leave-request-dialog .leave-request-panel {
+            margin: 0 !important;
+            border: 0;
+            border-radius: 0 0 14px 14px;
+            box-shadow: none;
+        }
+
+        .my-leaves-page .leave-request-dialog .leave-request-body {
+            padding: 20px 24px 22px;
+            background: #DCEBF7;
+        }
+
+    body.leave-request-modal-open {
+        overflow: hidden;
+    }
+    @@media (max-width: 640px) {
+        .my-leaves-page .leave-request-modal
+
+    {
+        padding: 10px;
+    }
+
+    .my-leaves-page .leave-request-dialog {
+        max-height: calc(100vh - 20px);
+    }
+
+    .my-leaves-page .leave-request-modal-header {
+        padding: 16px 18px 12px;
+    }
+
+    .my-leaves-page .leave-request-dialog .leave-request-body {
+        padding: 16px 18px;
+    }
+
+    }
+
+    .my-leaves-page .leave-request-body {
+        padding: 16px 18px 18px;
+        background: #eaf3fb;
+    }
+
+    .my-leaves-page .leave-request-fields {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 12px 18px;
+        align-items: end;
+    }
+
+    .my-leaves-page .leave-request-field {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .my-leaves-page .leave-request-field label {
+            color: #304e6b;
+            font-size: .82rem;
+            font-weight: 650;
+            margin: 0;
+        }
+
+        .my-leaves-page .leave-request-field .form-control {
+            min-height: 36px;
+            border: 1px solid #cbd9e7;
+            border-radius: 4px;
+            background: #F5F7FB;
+            color: #344e68;
+            font-size: .86rem;
+        }
+
+            .my-leaves-page .leave-request-field .form-control[readonly] {
+                background: #f7f9fb;
+            }
+
+        .my-leaves-page .leave-request-field:nth-child(1) {
+            grid-column: 1 / -1;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(2) {
+            grid-column: 1;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(3) {
+            grid-column: 2;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(4) {
+            grid-column: 1;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(5) {
+            grid-column: 2;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(6) {
+            grid-column: 3;
+        }
+
+    .my-leaves-page .leave-request-note {
+        grid-column: 1 / -1;
+    }
+
+        .my-leaves-page .leave-request-note textarea {
+            min-height: 76px;
+            resize: vertical;
+        }
+
+    .my-leaves-page .leave-request-backdated {
+        grid-column: 1 / -1;
+    }
+
+    .my-leaves-page .leave-request-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+        .my-leaves-page .leave-request-actions .btn {
+            min-width: 112px;
+        }
+
+    .my-leaves-page .leave-backdated-label {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        color: #58718b !important;
+        font-weight: 400 !important;
+    }
+
+        .my-leaves-page .leave-backdated-label input {
+            width: 15px;
+            height: 15px;
+        }
+
+    .my-leaves-page .leave-history-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin: 16px 0 9px;
+        color: #304e6b;
+        font-size: .9rem;
+    }
+
+        .my-leaves-page .leave-history-heading .text-muted {
+            font-size: .76rem;
+        }
+
+    .my-leaves-page .leave-request-history {
+        max-height: 260px;
+        overflow: auto;
+        background: #F5F7FB;
+        border: 1px solid #cbd9e7;
+    }
+
+        .my-leaves-page .leave-request-history table {
+            min-width: 950px;
+            font-size: .78rem;
+        }
+
+        .my-leaves-page .leave-request-history thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #f4f8fc;
+            color: #405b76;
+            white-space: nowrap;
+        }
+
+        .my-leaves-page .leave-request-history td {
+            color: #40556b;
+            vertical-align: middle;
+        }
+
+    .my-leaves-page .yearly-holiday-panel .panel-heading {
+        padding: 14px 18px;
+    }
+
+    .my-leaves-page .holiday-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 25px;
+        height: 25px;
+        margin-left: 5px;
+        padding: 0 7px;
+        border-radius: 50px;
+        background: #286b99;
+        color: #F5F7FB;
+        font-size: .78rem;
+        font-weight: 700;
+        vertical-align: middle;
+    }
 
     .my-leaves-page .yearly-holiday-list {
-        grid-auto-flow:row; grid-template-columns:1fr;
-        grid-template-rows:none !important; padding:10px;
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 8px 12px;
+        padding: 12px 16px 16px;
+        max-height: 440px;
+        overflow-y: auto;
     }
-    .my-leaves-page .yearly-holiday-panel .panel-heading { align-items:center; }
+
+    .my-leaves-page .yearly-holiday-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        min-height: 58px;
+        padding: 9px 12px;
+        background: #F5F7FB;
+        border: 1px solid #dce7f1;
+        border-left: 4px solid #4b9ac0;
+        border-radius: 9px;
+        box-shadow: 0 2px 5px rgba(30,55,80,.035);
+    }
+
+        .my-leaves-page .yearly-holiday-card:nth-child(4n+2) {
+            border-left-color: #55a6bb;
+        }
+
+        .my-leaves-page .yearly-holiday-card:nth-child(4n+3) {
+            border-left-color: #71a77a;
+        }
+
+        .my-leaves-page .yearly-holiday-card:nth-child(4n+4) {
+            border-left-color: #d3a64c;
+        }
+
+    .my-leaves-page .yearly-holiday-icon {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        color: #d28b2f;
+        background: #fff2d9;
+    }
+
+    .my-leaves-page .yearly-holiday-emoji {
+        display: block;
+        font-size: 20px;
+        line-height: 1;
+        font-family: "Segoe UI Emoji","Apple Color Emoji",sans-serif;
+    }
+
+    .my-leaves-page .yearly-holiday-icon.festival {
+        color: #c96d3e;
+        background: #fff0e8;
+    }
+
+    .my-leaves-page .yearly-holiday-icon.regular {
+        color: #4387b9;
+        background: #edf5fc;
+    }
+
+    .my-leaves-page .yearly-holiday-details {
+        min-width: 0;
+    }
+
+    .my-leaves-page .yearly-holiday-title {
+        color: #315d87;
+        font-size: .86rem;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+
+    .my-leaves-page .yearly-holiday-meta {
+        color: #718195;
+        font-size: .72rem;
+        margin-top: 3px;
+    }
+
+    .my-leaves-page .holiday-passed {
+        color: #a0a8b1;
+    }
+
+    .my-leaves-page .holiday-upcoming {
+        color: #2e9b70;
+        font-weight: 650;
+    }
+
+    .my-leaves-page .yearly-holiday-empty {
+        padding: 24px;
+        text-align: center;
+        color: #8795a4;
+        font-size: .88rem;
+    }
+
+    .my-leaves-page .timeline-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 25px;
+        height: 25px;
+        margin-left: 5px;
+        padding: 0 7px;
+        border-radius: 50px;
+        background: #286b99;
+        color: #F5F7FB;
+        font-size: .78rem;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+
+        .my-leaves-page .timeline-count-badge.approved {
+            background: #2e9b70;
+        }
+
+    .my-leaves-page .timeline-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex: 0 0 auto;
+    }
+
+        .my-leaves-page .timeline-toolbar label {
+            margin: 0;
+            color: #61758a;
+            font-size: .72rem;
+            white-space: nowrap;
+        }
+
+    .my-leaves-page .timeline-refresh {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #d8e3ee;
+        border-radius: 6px;
+        background: #F5F7FB;
+        color: #3979ad;
+        cursor: pointer;
+    }
+
+        .my-leaves-page .timeline-refresh:hover {
+            background: #f0f6fc;
+        }
+
+    .my-leaves-page .timeline-export {
+        width: 82px;
+        min-width: 82px;
+    }
+
+    .my-leaves-page .leave-timeline-host {
+        padding: 8px 14px 12px;
+    }
+
     .my-leaves-page #pendingLeaveTimeline,
-    .my-leaves-page #approvedLeaveTimeline { height:220px; }
-    .my-leaves-page #myLeaveStatisticsChart { height:300px; }
-}
+    .my-leaves-page #approvedLeaveTimeline {
+        width: 100%;
+        height: 235px;
+        min-height: 190px;
+    }
+
+    .my-leaves-page .timeline-empty {
+        height: 190px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #8795a4;
+        font-size: .88rem;
+        text-align: center;
+    }
+
+    @@media (max-width: 991.98px) {
+        .my-leaves-page .leave-summary-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .my-leaves-page {
+            padding: .75rem;
+        }
+
+            .my-leaves-page .leave-summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .my-leaves-page .panel-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .my-leaves-page .leave-month-filter {
+                width: 100%;
+            }
+
+            .my-leaves-page .timeline-toolbar {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .my-leaves-page .leave-request-fields {
+                grid-template-columns: 1fr;
+            }
+
+            .my-leaves-page .leave-request-field,
+            .my-leaves-page .leave-request-note,
+            .my-leaves-page .leave-request-backdated {
+                grid-column: 1;
+            }
+
+            .my-leaves-page .my-leaves-title-row {
+                align-items: flex-start !important;
+                gap: 12px;
+            }
+
+            .my-leaves-page .leave-action-dropdown {
+                margin-left: auto;
+            }
+
+            .my-leaves-page .panel-heading-actions {
+                align-self: flex-end;
+            }
+
+            .my-leaves-page .yearly-holiday-list {
+                grid-auto-flow: row;
+                grid-template-columns: 1fr;
+                grid-template-rows: none !important;
+                padding: 10px;
+            }
+
+            .my-leaves-page .yearly-holiday-panel .panel-heading {
+                align-items: center;
+            }
+
+            .my-leaves-page #pendingLeaveTimeline,
+            .my-leaves-page #approvedLeaveTimeline {
+                height: 220px;
+            }
+
+            .my-leaves-page #myLeaveStatisticsChart {
+                height: 300px;
+            }
+    }
 </style>
 
 @section Scripts {
@@ -549,784 +1206,849 @@
     <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 
-<script>
-(function () {
-    "use strict";
+    <script>
+        (function () {
+            "use strict";
 
-    var entitlementData = @Html.Raw(entitlementGridData);
-    var leaveTransactions = @Html.Raw(leaveRegisterSource);
-    var summaryGrid = null;
-    var registerGrid = null;
-    var leaveStatisticsChart = null;
-    var yearlyLeaveSummaryChart = null;
-    var pendingLeaveTimelineChart = null;
-    var approvedLeaveTimelineChart = null;
-    var yearlyLeaveSummaryValues = @Html.Raw(yearlyLeaveSummary);
+            var entitlementData = @Html.Raw(entitlementGridData);
+            var leaveTransactions = @Html.Raw(leaveRegisterSource);
+            var summaryGrid = null;
+            var registerGrid = null;
+            var leaveStatisticsChart = null;
+            var yearlyLeaveSummaryChart = null;
+            var pendingLeaveTimelineChart = null;
+            var approvedLeaveTimelineChart = null;
+            var yearlyLeaveSummaryValues = @Html.Raw(yearlyLeaveSummary);
 
-    function getMonthlyLeaveTotals(year) {
-        var utilised = Array(12).fill(0);
-        var pending = Array(12).fill(0);
+            function getMonthlyLeaveTotals(year) {
+                var utilised = Array(12).fill(0);
+                var pending = Array(12).fill(0);
 
-        (leaveTransactions || []).forEach(function (item) {
-            if (item.Canceled) return;
+                (leaveTransactions || []).forEach(function (item) {
+                    if (item.Canceled) return;
 
-            var status = String(item.Status || "").trim().toLowerCase();
-            var target = status === "pending" ? pending :
-                (status.indexOf("approved") === 0 ? utilised : null);
-            if (!target) return;
+                    var status = String(item.Status || "").trim().toLowerCase();
+                    var target = status === "pending" ? pending :
+                        (status.indexOf("approved") === 0 ? utilised : null);
+                    if (!target) return;
 
-            var from = parseDate(item.LeaveFrom);
-            var to = parseDate(item.LeaveTo) || from;
-            if (!from || !to || to < from) return;
+                    var from = parseDate(item.LeaveFrom);
+                    var to = parseDate(item.LeaveTo) || from;
+                    if (!from || !to || to < from) return;
 
-            var dayCount = Math.floor((to - from) / 86400000) + 1;
-            var totalDuration = Number(item.LeaveDuration || 0);
-            if (!Number.isFinite(totalDuration) || dayCount <= 0) return;
-            var durationPerDate = totalDuration / dayCount;
+                    var dayCount = Math.floor((to - from) / 86400000) + 1;
+                    var totalDuration = Number(item.LeaveDuration || 0);
+                    if (!Number.isFinite(totalDuration) || dayCount <= 0) return;
+                    var durationPerDate = totalDuration / dayCount;
 
-            // Allocate each transaction across its actual calendar months.
-            // This also handles a leave request that spans two different months.
-            for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
-                if (day.getFullYear() === year) {
-                    target[day.getMonth()] += durationPerDate;
-                }
-            }
-        });
-
-        return {
-            utilised: utilised.map(function (value) { return Number(value.toFixed(2)); }),
-            pending: pending.map(function (value) { return Number(value.toFixed(2)); })
-        };
-    }
-
-    function renderLeaveStatisticsChart() {
-        var chartElement = document.getElementById("myLeaveStatisticsChart");
-        var messageElement = document.getElementById("myLeaveStatisticsChartMessage");
-        if (!chartElement) {
-            console.error("My Leave Statistics chart container was not found.");
-            return;
-        }
-        if (!window.echarts) {
-            if (messageElement) {
-                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
-                messageElement.style.display = "block";
-            }
-            console.error("ECharts is unavailable. Check the ECharts script reference.");
-            return;
-        }
-        if (messageElement) {
-            messageElement.style.display = "none";
-            messageElement.textContent = "";
-        }
-        leaveStatisticsChart = window.echarts.getInstanceByDom(chartElement);
-        if (!leaveStatisticsChart) leaveStatisticsChart = window.echarts.init(chartElement);
-
-        var yearInput = document.getElementById("leaveStatisticsYear");
-        var selectedYear = Number(yearInput && yearInput.value);
-        if (!Number.isInteger(selectedYear) || selectedYear < 2000 || selectedYear > 2100) {
-            selectedYear = new Date().getFullYear();
-            if (yearInput) yearInput.value = selectedYear;
-        }
-        var monthlyTotals = getMonthlyLeaveTotals(selectedYear);
-        var categories = ["January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"];
-
-        leaveStatisticsChart.setOption({
-            animation: true,
-            animationDuration: 800,
-            legend: { top: 4, data: ["Leaves Utilised", "Approval Pending"], textStyle: { color: "#52677b" } },
-            tooltip: {
-                trigger: "axis",
-                axisPointer: { type: "shadow" },
-                valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
-            },
-            grid: { left: 55, right: 25, top: 48, bottom: 42, containLabel: true },
-            xAxis: {
-                type: "category", data: categories,
-                axisLabel: { interval: 0, rotate: 0, fontSize: 10, color: "#52677b" },
-                axisTick: { alignWithLabel: true }
-            },
-            yAxis: {
-                type: "value", name: "Leave Days", min: 0, minInterval: 1,
-                axisLabel: { fontSize: 10 },
-                splitLine: { lineStyle: { color: "#e8edf3" } }
-            },
-            series: [
-                {
-                    name: "Leaves Utilised", type: "bar", data: monthlyTotals.utilised,
-                    barMaxWidth: 30, itemStyle: { color: "#4387d8", borderRadius: [5, 5, 0, 0] },
-                    emphasis: { focus: "series" }
-                },
-                {
-                    name: "Approval Pending", type: "bar", data: monthlyTotals.pending,
-                    barMaxWidth: 30, itemStyle: { color: "#e4a13b", borderRadius: [5, 5, 0, 0] },
-                    emphasis: { focus: "series" }
-                }
-            ]
-        }, true);
-        leaveStatisticsChart.resize();
-    }
-
-    function renderYearlyLeaveSummaryChart() {
-        var chartElement = document.getElementById("myYearlyLeaveSummaryChart");
-        var messageElement = document.getElementById("myYearlyLeaveSummaryChartMessage");
-        if (!chartElement) return;
-
-        if (!window.echarts) {
-            if (messageElement) {
-                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
-                messageElement.style.display = "block";
-            }
-            return;
-        }
-        if (messageElement) {
-            messageElement.style.display = "none";
-            messageElement.textContent = "";
-        }
-
-        yearlyLeaveSummaryChart = window.echarts.getInstanceByDom(chartElement);
-        if (!yearlyLeaveSummaryChart) yearlyLeaveSummaryChart = window.echarts.init(chartElement);
-
-        var values = (yearlyLeaveSummaryValues || []).map(function (value) {
-            var number = Number(value);
-            return Number.isFinite(number) ? Number(number.toFixed(2)) : 0;
-        });
-
-        yearlyLeaveSummaryChart.setOption({
-            animation: true,
-            animationDuration: 800,
-            tooltip: {
-                trigger: "axis",
-                axisPointer: { type: "shadow" },
-                valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
-            },
-            grid: { left: 55, right: 25, top: 30, bottom: 42, containLabel: true },
-            xAxis: {
-                type: "category",
-                data: ["Allotted", "Utilised", "Balance"],
-                axisLabel: { color: "#52677b", fontSize: 11 },
-                axisTick: { alignWithLabel: true }
-            },
-            yAxis: {
-                type: "value", name: "Leave Days", min: 0, minInterval: 1,
-                axisLabel: { fontSize: 10 },
-                splitLine: { lineStyle: { color: "#e8edf3" } }
-            },
-            series: [{
-                name: "Leave Days",
-                type: "bar",
-                data: values.map(function (value, index) {
-                    return {
-                        value: value,
-                        itemStyle: {
-                            color: ["#4387d8", "#e4a13b", "#36a269"][index],
-                            borderRadius: [5, 5, 0, 0]
+                    // Allocate each transaction across its actual calendar months.
+                    // This also handles a leave request that spans two different months.
+                    for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+                        if (day.getFullYear() === year) {
+                            target[day.getMonth()] += durationPerDate;
                         }
-                    };
-                }),
-                barMaxWidth: 65,
-                label: { show: true, position: "top", formatter: function (params) { return Number(params.value).toFixed(2); }, color: "#52677b", fontWeight: 600 },
-                emphasis: { focus: "series" }
-            }]
-        }, true);
-        yearlyLeaveSummaryChart.resize();
-    }
-
-    function parseDate(value) {
-        if (!value) return null;
-        if (value instanceof Date) {
-            return isNaN(value.getTime())
-                ? null
-                : new Date(value.getFullYear(), value.getMonth(), value.getDate());
-        }
-
-        // Parse ISO date/date-time values as local calendar dates. This avoids
-        // UTC timezone conversion moving a date-only value to the previous day.
-        var text = String(value).trim();
-        var match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (match) {
-            var year = Number(match[1]);
-            var month = Number(match[2]) - 1;
-            var day = Number(match[3]);
-            var localDate = new Date(year, month, day);
-            return localDate.getFullYear() === year &&
-                   localDate.getMonth() === month &&
-                   localDate.getDate() === day ? localDate : null;
-        }
-
-        var date = new Date(value);
-        return isNaN(date.getTime())
-            ? null
-            : new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    }
-
-    function getShortStatus(item) {
-        if (item.Canceled) return "Cancelled";
-        var status = String(item.Status || "").trim().toLowerCase();
-        if (status.indexOf("approved") === 0) return "Approved";
-        if (status.indexOf("pending") === 0) return "Pending";
-        if (status.indexOf("rejected") === 0) return "Rejected";
-
-        var approval = String(item.LeaveApprovalComments || "").trim().toLowerCase();
-        var rejection = String(item.LeaveRejectionComments || "").trim().toLowerCase();
-        if (approval.indexOf("approved") === 0) return "Approved";
-        if (rejection.indexOf("rejected") === 0) return "Rejected";
-        return "Pending";
-    }
-
-    function escapeHtml(value) {
-        return String(value == null ? "" : value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
-
-    function formatLeaveDate(date) {
-        return date.toLocaleDateString("en-GB", {
-            day: "2-digit", month: "short", year: "numeric"
-        });
-    }
-
-    function getUpcomingTimelineItems(statusToShow) {
-        var today = new Date();
-        today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        var items = [];
-
-        (leaveTransactions || []).forEach(function (item) {
-            if (!item || item.Canceled) return;
-            if (getShortStatus(item) !== statusToShow) return;
-
-            var from = parseDate(item.LeaveFrom);
-            var to = parseDate(item.LeaveTo) || from;
-            if (!from || !to || to < from || from < today) return;
-
-            items.push({
-                title: item.LeaveType || "Leave",
-                from: from,
-                to: to,
-                mode: item.LeaveMode || "",
-                duration: Number(item.LeaveDuration || 0),
-                status: statusToShow,
-                daysToGo: Math.round((from - today) / 86400000)
-            });
-        });
-
-        items.sort(function (a, b) {
-            return a.daysToGo - b.daysToGo || a.from - b.from;
-        });
-        return items;
-    }
-
-    function renderLeaveTimeline(chartId, messageId, countId, status, chartRefName) {
-        var chartElement = document.getElementById(chartId);
-        var messageElement = document.getElementById(messageId);
-        var countElement = document.getElementById(countId);
-        if (!chartElement) return;
-
-        var items = getUpcomingTimelineItems(status);
-        if (countElement) countElement.textContent = items.length;
-
-        if (!window.echarts) {
-            if (messageElement) {
-                messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
-                messageElement.style.display = "block";
-            }
-            return;
-        }
-
-        if (messageElement) {
-            messageElement.style.display = "none";
-            messageElement.textContent = "";
-        }
-
-        var chart = window.echarts.getInstanceByDom(chartElement);
-        if (!chart) chart = window.echarts.init(chartElement);
-        if (chartRefName === "pending") pendingLeaveTimelineChart = chart;
-        else approvedLeaveTimelineChart = chart;
-
-        if (!items.length) {
-            chart.clear();
-            chartElement.style.height = "190px";
-            if (messageElement) {
-                messageElement.textContent = status === "Pending"
-                    ? "No pending leave approvals found."
-                    : "No approved upcoming leaves found.";
-                messageElement.style.display = "block";
-            }
-            return;
-        }
-
-        chartElement.style.height = Math.max(210, Math.min(420, 105 + items.length * 68)) + "px";
-        var categories = items.map(function (item) { return formatLeaveDate(item.from); });
-        var maxDays = Math.max(7, Math.ceil(Math.max.apply(null, items.map(function (x) { return x.daysToGo; })) + 1));
-
-        chart.setOption({
-            animation: true,
-            animationDuration: 650,
-            grid: { left: 150, right: 210, top: 18, bottom: 32, containLabel: false },
-            tooltip: {
-                trigger: "item",
-                formatter: function (params) {
-                    var item = items[params.dataIndex];
-                    var range = formatLeaveDate(item.from) +
-                        (item.to.getTime() !== item.from.getTime() ? " – " + formatLeaveDate(item.to) : "");
-                    return "<strong>" + escapeHtml(item.title) + "</strong><br/>" +
-                        "Leave date: " + escapeHtml(range) + "<br/>" +
-                        "Duration: " + item.duration.toFixed(2) + " day(s)<br/>" +
-                        "Status: " + status + "<br/>" +
-                        (item.daysToGo === 0 ? "Leave starts today" :
-                            item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go"));
-                }
-            },
-            xAxis: {
-                type: "value", min: 0, max: maxDays,
-                interval: maxDays <= 10 ? 1 : Math.ceil(maxDays / 7),
-                name: "Days from Today", nameLocation: "end",
-                nameTextStyle: { color: "#52677b", fontSize: 10, padding: [8, 0, 0, 0] },
-                axisLabel: { color: "#52677b", fontSize: 10 },
-                axisLine: { lineStyle: { color: "#cbd6e1" } },
-                splitLine: { show: true, lineStyle: { color: "#dce6f0", type: "dashed" } }
-            },
-            yAxis: {
-                type: "category", inverse: true, data: categories,
-                axisLabel: { color: "#394b5c", fontSize: 11, fontWeight: 600 },
-                axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false }
-            },
-            series: [{
-                name: status, type: "bar",
-                data: items.map(function (item) {
-                    return {
-                        value: item.daysToGo,
-                        itemStyle: {
-                            color: new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                                { offset: 0, color: status === "Pending" ? "#4f79a7" : "#3186a5" },
-                                { offset: 1, color: status === "Pending" ? "#70b8d0" : "#62c0d4" }
-                            ]),
-                            borderRadius: [0, 14, 14, 0]
-                        }
-                    };
-                }),
-                barWidth: 24,
-                showBackground: true,
-                backgroundStyle: { color: "#edf2f7", borderRadius: [0, 14, 14, 0] },
-                label: {
-                    show: true, position: "right", distance: 8,
-                    formatter: function (params) {
-                        var item = items[params.dataIndex];
-                        var countdown = item.daysToGo === 0 ? "Today" :
-                            item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go");
-                        return "{title|" + item.title + "}  {days|" + countdown + "}";
-                    },
-                    rich: {
-                        title: { color: "#394b5c", fontSize: 10, fontWeight: 700 },
-                        days: { color: status === "Pending" ? "#5b7894" : "#2d8a9d", fontSize: 10, fontWeight: 600 }
                     }
-                },
-                emphasis: { focus: "series" }
-            }]
-        }, true);
-        chart.resize();
-    }
+                });
 
-    function renderUpcomingLeaveTimelines() {
-        renderLeaveTimeline("pendingLeaveTimeline", "pendingLeaveTimelineMessage",
-            "pendingLeaveCount", "Pending", "pending");
-        renderLeaveTimeline("approvedLeaveTimeline", "approvedLeaveTimelineMessage",
-            "upcomingApprovedCount", "Approved", "approved");
-    }
+                return {
+                    utilised: utilised.map(function (value) { return Number(value.toFixed(2)); }),
+                    pending: pending.map(function (value) { return Number(value.toFixed(2)); })
+                };
+            }
 
-    function exportTimeline(chartType, chartRefName, status) {
-        var chart = chartRefName === "pending" ? pendingLeaveTimelineChart : approvedLeaveTimelineChart;
-        var items = getUpcomingTimelineItems(status);
-        if (!chartType || !items.length) return;
+            function renderLeaveStatisticsChart() {
+                var chartElement = document.getElementById("myLeaveStatisticsChart");
+                var messageElement = document.getElementById("myLeaveStatisticsChartMessage");
+                if (!chartElement) {
+                    console.error("My Leave Statistics chart container was not found.");
+                    return;
+                }
+                if (!window.echarts) {
+                    if (messageElement) {
+                        messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                        messageElement.style.display = "block";
+                    }
+                    console.error("ECharts is unavailable. Check the ECharts script reference.");
+                    return;
+                }
+                if (messageElement) {
+                    messageElement.style.display = "none";
+                    messageElement.textContent = "";
+                }
+                leaveStatisticsChart = window.echarts.getInstanceByDom(chartElement);
+                if (!leaveStatisticsChart) leaveStatisticsChart = window.echarts.init(chartElement);
 
-        var fileBase = status === "Pending" ? "Pending_Leave_Approvals" : "Upcoming_Approved_Leaves";
-        if (chartType === "png" && chart) {
-            var link = document.createElement("a");
-            link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#F5F7FB" });
-            link.download = fileBase + ".png";
-            link.click();
-        } else if (chartType === "csv") {
-            var rows = [["Leave Date", "Leave Title", "Leave Mode", "Duration", "Status", "Days To Go"]];
-            items.forEach(function (item) {
-                rows.push([formatLeaveDate(item.from), item.title, item.mode,
-                    item.duration.toFixed(2), item.status, item.daysToGo]);
-            });
-            var csv = rows.map(function (row) {
-                return row.map(function (value) {
-                    return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
-                }).join(",");
-            }).join("\\r\\n");
-            var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            var url = URL.createObjectURL(blob);
-            var download = document.createElement("a");
-            download.href = url;
-            download.download = fileBase + ".csv";
-            download.click();
-            URL.revokeObjectURL(url);
-        }
-    }
+                var yearInput = document.getElementById("leaveStatisticsYear");
+                var selectedYear = Number(yearInput && yearInput.value);
+                if (!Number.isInteger(selectedYear) || selectedYear < 2000 || selectedYear > 2100) {
+                    selectedYear = new Date().getFullYear();
+                    if (yearInput) yearInput.value = selectedYear;
+                }
+                var monthlyTotals = getMonthlyLeaveTotals(selectedYear);
+                var categories = ["January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December"];
 
+                leaveStatisticsChart.setOption({
+                    animation: true,
+                    animationDuration: 800,
+                    legend: { top: 4, data: ["Leaves Utilised", "Approval Pending"], textStyle: { color: "#52677b" } },
+                    tooltip: {
+                        trigger: "axis",
+                        axisPointer: { type: "shadow" },
+                        valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
+                    },
+                    grid: { left: 55, right: 25, top: 48, bottom: 42, containLabel: true },
+                    xAxis: {
+                        type: "category", data: categories,
+                        axisLabel: { interval: 0, rotate: 0, fontSize: 10, color: "#52677b" },
+                        axisTick: { alignWithLabel: true }
+                    },
+                    yAxis: {
+                        type: "value", name: "Leave Days", min: 0, minInterval: 1,
+                        axisLabel: { fontSize: 10 },
+                        splitLine: { lineStyle: { color: "#e8edf3" } }
+                    },
+                    series: [
+                        {
+                            name: "Leaves Utilised", type: "bar", data: monthlyTotals.utilised,
+                            barMaxWidth: 30, itemStyle: { color: "#4387d8", borderRadius: [5, 5, 0, 0] },
+                            emphasis: { focus: "series" }
+                        },
+                        {
+                            name: "Approval Pending", type: "bar", data: monthlyTotals.pending,
+                            barMaxWidth: 30, itemStyle: { color: "#e4a13b", borderRadius: [5, 5, 0, 0] },
+                            emphasis: { focus: "series" }
+                        }
+                    ]
+                }, true);
+                leaveStatisticsChart.resize();
+            }
 
-    // A leave transaction may cover a date range. The register is date-wise,
-    // so expand that existing transaction into one row per calendar date.
-    // The desktop form calculates duration as total days or total days / 2.
-    function buildDailyRegisterRows() {
-        var rows = [];
-        (leaveTransactions || []).forEach(function (item) {
-            var from = parseDate(item.LeaveFrom);
-            var to = parseDate(item.LeaveTo) || from;
-            if (!from || !to || to < from) return;
+            function renderYearlyLeaveSummaryChart() {
+                var chartElement = document.getElementById("myYearlyLeaveSummaryChart");
+                var messageElement = document.getElementById("myYearlyLeaveSummaryChartMessage");
+                if (!chartElement) return;
 
-            var dayCount = Math.floor((to - from) / 86400000) + 1;
-            var totalDuration = Number(item.LeaveDuration || 0);
-            var durationPerDate = dayCount > 0 ? totalDuration / dayCount : totalDuration;
+                if (!window.echarts) {
+                    if (messageElement) {
+                        messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                        messageElement.style.display = "block";
+                    }
+                    return;
+                }
+                if (messageElement) {
+                    messageElement.style.display = "none";
+                    messageElement.textContent = "";
+                }
 
-            for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
-                rows.push({
-                    Date: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
-                    LeaveTitle: item.LeaveType || "",
-                    LeaveMode: item.LeaveMode || "",
-                    Duration: durationPerDate,
-                    Status: item.Status || (item.Canceled ? "Cancelled" : "Pending")
+                yearlyLeaveSummaryChart = window.echarts.getInstanceByDom(chartElement);
+                if (!yearlyLeaveSummaryChart) yearlyLeaveSummaryChart = window.echarts.init(chartElement);
+
+                var values = (yearlyLeaveSummaryValues || []).map(function (value) {
+                    var number = Number(value);
+                    return Number.isFinite(number) ? Number(number.toFixed(2)) : 0;
+                });
+
+                yearlyLeaveSummaryChart.setOption({
+                    animation: true,
+                    animationDuration: 800,
+                    tooltip: {
+                        trigger: "axis",
+                        axisPointer: { type: "shadow" },
+                        valueFormatter: function (value) { return Number(value).toFixed(2) + " days"; }
+                    },
+                    grid: { left: 55, right: 25, top: 30, bottom: 42, containLabel: true },
+                    xAxis: {
+                        type: "category",
+                        data: ["Allotted", "Utilised", "Balance"],
+                        axisLabel: { color: "#52677b", fontSize: 11 },
+                        axisTick: { alignWithLabel: true }
+                    },
+                    yAxis: {
+                        type: "value", name: "Leave Days", min: 0, minInterval: 1,
+                        axisLabel: { fontSize: 10 },
+                        splitLine: { lineStyle: { color: "#e8edf3" } }
+                    },
+                    series: [{
+                        name: "Leave Days",
+                        type: "bar",
+                        data: values.map(function (value, index) {
+                            return {
+                                value: value,
+                                itemStyle: {
+                                    color: ["#4387d8", "#e4a13b", "#36a269"][index],
+                                    borderRadius: [5, 5, 0, 0]
+                                }
+                            };
+                        }),
+                        barMaxWidth: 65,
+                        label: { show: true, position: "top", formatter: function (params) { return Number(params.value).toFixed(2); }, color: "#52677b", fontWeight: 600 },
+                        emphasis: { focus: "series" }
+                    }]
+                }, true);
+                yearlyLeaveSummaryChart.resize();
+            }
+
+            function parseDate(value) {
+                if (!value) return null;
+                if (value instanceof Date) {
+                    return isNaN(value.getTime())
+                        ? null
+                        : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+                }
+
+                // Parse ISO date/date-time values as local calendar dates. This avoids
+                // UTC timezone conversion moving a date-only value to the previous day.
+                var text = String(value).trim();
+                var match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (match) {
+                    var year = Number(match[1]);
+                    var month = Number(match[2]) - 1;
+                    var day = Number(match[3]);
+                    var localDate = new Date(year, month, day);
+                    return localDate.getFullYear() === year &&
+                           localDate.getMonth() === month &&
+                           localDate.getDate() === day ? localDate : null;
+                }
+
+                var date = new Date(value);
+                return isNaN(date.getTime())
+                    ? null
+                    : new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            }
+
+            function getShortStatus(item) {
+                if (item.Canceled) return "Cancelled";
+                var status = String(item.Status || "").trim().toLowerCase();
+                if (status.indexOf("approved") === 0) return "Approved";
+                if (status.indexOf("pending") === 0) return "Pending";
+                if (status.indexOf("rejected") === 0) return "Rejected";
+
+                var approval = String(item.LeaveApprovalComments || "").trim().toLowerCase();
+                var rejection = String(item.LeaveRejectionComments || "").trim().toLowerCase();
+                if (approval.indexOf("approved") === 0) return "Approved";
+                if (rejection.indexOf("rejected") === 0) return "Rejected";
+                return "Pending";
+            }
+
+            function escapeHtml(value) {
+                return String(value == null ? "" : value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function formatLeaveDate(date) {
+                return date.toLocaleDateString("en-GB", {
+                    day: "2-digit", month: "short", year: "numeric"
                 });
             }
-        });
 
-        rows.sort(function (a, b) { return a.Date - b.Date || a.LeaveTitle.localeCompare(b.LeaveTitle); });
-        return rows;
-    }
+            function getUpcomingTimelineItems(statusToShow) {
+                var today = new Date();
+                today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                var items = [];
 
-    var allRegisterRows = buildDailyRegisterRows();
+                (leaveTransactions || []).forEach(function (item) {
+                    if (!item || item.Canceled) return;
+                    if (getShortStatus(item) !== statusToShow) return;
 
-    function selectedMonthFilter() {
-        var input = document.getElementById("leaveRegisterMonth");
-        var value = input.value;
-        if (!value) return allRegisterRows;
+                    var from = parseDate(item.LeaveFrom);
+                    var to = parseDate(item.LeaveTo) || from;
+                    if (!from || !to || to < from || from < today) return;
 
-        var parts = value.split("-");
-        var year = Number(parts[0]);
-        var month = Number(parts[1]) - 1;
-        if (!Number.isFinite(year) || !Number.isFinite(month)) return allRegisterRows;
-
-        return allRegisterRows.filter(function (row) {
-            return row.Date.getFullYear() === year && row.Date.getMonth() === month;
-        });
-    }
-
-    function initializeGrids() {
-        if (!window.StaffSyncKendoGrid ||
-            typeof window.StaffSyncKendoGrid.initialize !== "function") {
-            console.error("StaffSync Kendo Grid framework is not loaded.");
-            return;
-        }
-
-        summaryGrid = window.StaffSyncKendoGrid.initialize(
-            document.getElementById("leaveSummaryGrid"),
-            {
-                payload: {
-                    data: entitlementData,
-                    columns: ["LeaveType", "TotalLeaves", "UsedLeaves", "BalanceLeaves"],
-                    columnMetadata: [
-                        { field:"LeaveType", sourceName:"LeaveType", title:"Leave Title", width:300, dataType:"string", alignment:"left", order:0 },
-                        { field:"TotalLeaves", sourceName:"TotalLeaves", title:"Allotted Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:1 },
-                        { field:"UsedLeaves", sourceName:"UsedLeaves", title:"Usage Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:2 },
-                        { field:"BalanceLeaves", sourceName:"BalanceLeaves", title:"Balance Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:3 }
-                    ]
-                },
-                gridOptions: {
-                    dataSource: { pageSize:50 },
-                    pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
-                    sortable:true, filterable:true, groupable:false,
-                    noRecords:{ template:"No leave summary information found." },
-                    height:450
-                }
-            }
-        );
-
-        registerGrid = window.StaffSyncKendoGrid.initialize(
-            document.getElementById("leaveRegisterGrid"),
-            {
-                payload: {
-                    data: selectedMonthFilter(),
-                    columns: ["Date", "LeaveTitle", "LeaveMode", "Duration", "Status"],
-                    columnMetadata: [
-                        { field:"Date", sourceName:"Date", title:"Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
-                        { field:"LeaveTitle", sourceName:"LeaveTitle", title:"Leave Title", width:220, dataType:"string", alignment:"left", order:1 },
-                        { field:"LeaveMode", sourceName:"LeaveMode", title:"Leave Mode", width:160, dataType:"string", alignment:"left", order:2 },
-                        { field:"Duration", sourceName:"Duration", title:"Duration", width:110, dataType:"number", format:"0.00", alignment:"right", order:3 },
-                        { field:"Status", sourceName:"Status", title:"Status", width:140, dataType:"string", alignment:"left", order:4 }
-                    ]
-                },
-                gridOptions: {
-                    dataSource: { pageSize:50 },
-                    pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
-                    sortable:true, filterable:true, groupable:false,
-                    noRecords:{ template:"No leave records found for the selected month." },
-                    height:450
-                }
-            }
-        );
-
-        var monthInput = document.getElementById("leaveRegisterMonth");
-        var now = new Date();
-        monthInput.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
-        monthInput.addEventListener("change", function () {
-            if (registerGrid) {
-                registerGrid.dataSource.data(selectedMonthFilter());
-                registerGrid.dataSource.page(1);
-            }
-        });
-    }
-
-    function initializeLeaveRequestForm() {
-        var panel = document.getElementById("leaveRequestPanel");
-        var openButton = document.getElementById("openLeaveRequest");
-        var fromInput = document.getElementById("requestLeaveFrom");
-        var toInput = document.getElementById("requestLeaveTo");
-        var modeInput = document.getElementById("requestLeaveMode");
-        var durationInput = document.getElementById("requestLeaveDuration");
-        var availableInput = document.getElementById("requestAvailableLeave");
-        var balanceInput = document.getElementById("requestBalanceLeave");
-        var backdatedInput = document.getElementById("allowBackDatedLeave");
-        var leaveTypeInput = document.getElementById("requestLeaveType");
-        var noteInput = document.getElementById("requestLeaveNote");
-        var saveButton = document.getElementById("saveLeaveRequest");
-        var cancelButton = document.getElementById("cancelLeaveRequest");
-        var messageBox = document.getElementById("leaveRequestMessage");
-
-        if (!panel || !openButton) return;
-
-        function updateRequestPreview() {
-            if (!fromInput || !toInput || !durationInput || !availableInput || !balanceInput) return;
-
-            var from = fromInput.value ? new Date(fromInput.value + "T00:00:00") : null;
-            var to = toInput.value ? new Date(toInput.value + "T00:00:00") : null;
-            var duration = 0;
-
-            if (from && to && !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime()) && to >= from) {
-                var calendarDays = Math.floor((to - from) / 86400000) + 1;
-                duration = modeInput && modeInput.value !== "Full Day" ? calendarDays * 0.5 : calendarDays;
-            }
-
-            var selectedOption = leaveTypeInput && leaveTypeInput.selectedOptions.length
-                ? leaveTypeInput.selectedOptions[0] : null;
-            var available = selectedOption
-                ? (Number(selectedOption.dataset.balance) || 0)
-                : (Number(String(availableInput.value).replace(/,/g, "")) || 0);
-            availableInput.value = available.toFixed(2);
-            durationInput.value = duration.toFixed(2);
-            balanceInput.value = (available - duration).toFixed(2);
-            balanceInput.classList.toggle("text-danger", duration > available);
-        }
-
-        function updateBackDateRule() {
-            if (!fromInput || !toInput || !backdatedInput) return;
-            var today = new Date();
-            var todayText = today.getFullYear() + "-" +
-                String(today.getMonth() + 1).padStart(2, "0") + "-" +
-                String(today.getDate()).padStart(2, "0");
-            fromInput.min = backdatedInput.checked ? "" : todayText;
-            toInput.min = backdatedInput.checked ? (fromInput.value || "") : todayText;
-            if (!backdatedInput.checked) {
-                if (fromInput.value && fromInput.value < todayText) fromInput.value = todayText;
-                if (toInput.value && toInput.value < (fromInput.value || todayText)) toInput.value = fromInput.value || todayText;
-            }
-            updateRequestPreview();
-        }
-
-        openButton.addEventListener("click", function () {
-            panel.hidden = false;
-            panel.scrollIntoView({ behavior: "smooth", block: "start" });
-            updateBackDateRule();
-        });
-
-        if (fromInput) fromInput.addEventListener("change", function () {
-            if (toInput && (!toInput.value || toInput.value < fromInput.value)) toInput.value = fromInput.value;
-            updateBackDateRule();
-        });
-        if (toInput) toInput.addEventListener("change", updateRequestPreview);
-        if (modeInput) modeInput.addEventListener("change", updateRequestPreview);
-        if (leaveTypeInput) leaveTypeInput.addEventListener("change", updateRequestPreview);
-        if (backdatedInput) backdatedInput.addEventListener("change", updateBackDateRule);
-        if (cancelButton) cancelButton.addEventListener("click", function () {
-            panel.hidden = true;
-            openButton.focus();
-        });
-        if (saveButton) saveButton.addEventListener("click", async function () {
-            if (messageBox) { messageBox.style.display = "none"; messageBox.textContent = ""; }
-            if (!leaveTypeInput.value || !fromInput.value || !toInput.value) {
-                showRequestMessage("Please select a leave type and valid From/To dates.", false); return;
-            }
-            if (toInput.value < fromInput.value) {
-                showRequestMessage("The To date cannot be earlier than the From date.", false); return;
-            }
-            var selected = leaveTypeInput.selectedOptions[0];
-            var requestedDuration = Number(durationInput.value) || 0;
-            var availableBalance = Number(selected.dataset.balance) || 0;
-            if (selected.dataset.paid === "true" && requestedDuration > availableBalance) {
-                showRequestMessage("The selected leave type does not have sufficient balance.", false); return;
-            }
-            var token = panel.querySelector('input[name="__RequestVerificationToken"]');
-            saveButton.disabled = true;
-            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Submitting...';
-            try {
-                var response = await fetch('@Url.Content("~/" + ViewBag.ClientSlug + "/MyLeaves/RequestLeave")', {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
-                    body: JSON.stringify({
-                        leaveTypeId: Number(leaveTypeInput.value),
-                        leaveFrom: fromInput.value,
-                        leaveTo: toInput.value,
-                        leaveMode: modeInput.value,
-                        leaveNote: noteInput.value,
-                        allowBackDated: !!backdatedInput.checked
-                    })
+                    items.push({
+                        title: item.LeaveType || "Leave",
+                        from: from,
+                        to: to,
+                        mode: item.LeaveMode || "",
+                        duration: Number(item.LeaveDuration || 0),
+                        status: statusToShow,
+                        daysToGo: Math.round((from - today) / 86400000)
+                    });
                 });
-                var result = await response.json();
-                if (!response.ok || !result.success) {
-                    showRequestMessage(result.message || "The leave request could not be submitted.", false);
-                } else {
-                    showRequestMessage(result.message || "Leave request submitted successfully.", true);
-                    window.setTimeout(function () { window.location.reload(); }, 900);
+
+                items.sort(function (a, b) {
+                    return a.daysToGo - b.daysToGo || a.from - b.from;
+                });
+                return items;
+            }
+
+            function renderLeaveTimeline(chartId, messageId, countId, status, chartRefName) {
+                var chartElement = document.getElementById(chartId);
+                var messageElement = document.getElementById(messageId);
+                var countElement = document.getElementById(countId);
+                if (!chartElement) return;
+
+                var items = getUpcomingTimelineItems(status);
+                if (countElement) countElement.textContent = items.length;
+
+                if (!window.echarts) {
+                    if (messageElement) {
+                        messageElement.textContent = "The chart library could not be loaded. Please verify the ECharts CDN connection.";
+                        messageElement.style.display = "block";
+                    }
+                    return;
                 }
-            } catch (error) {
-                showRequestMessage("Unable to submit the leave request. Please try again.", false);
-            } finally {
-                saveButton.disabled = false;
-                saveButton.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Submit Leave Request';
+
+                if (messageElement) {
+                    messageElement.style.display = "none";
+                    messageElement.textContent = "";
+                }
+
+                var chart = window.echarts.getInstanceByDom(chartElement);
+                if (!chart) chart = window.echarts.init(chartElement);
+                if (chartRefName === "pending") pendingLeaveTimelineChart = chart;
+                else approvedLeaveTimelineChart = chart;
+
+                if (!items.length) {
+                    chart.clear();
+                    chartElement.style.height = "190px";
+                    if (messageElement) {
+                        messageElement.textContent = status === "Pending"
+                            ? "No pending leave approvals found."
+                            : "No approved upcoming leaves found.";
+                        messageElement.style.display = "block";
+                    }
+                    return;
+                }
+
+                chartElement.style.height = Math.max(210, Math.min(420, 105 + items.length * 68)) + "px";
+                var categories = items.map(function (item) { return formatLeaveDate(item.from); });
+                var maxDays = Math.max(7, Math.ceil(Math.max.apply(null, items.map(function (x) { return x.daysToGo; })) + 1));
+
+                chart.setOption({
+                    animation: true,
+                    animationDuration: 650,
+                    grid: { left: 150, right: 210, top: 18, bottom: 32, containLabel: false },
+                    tooltip: {
+                        trigger: "item",
+                        formatter: function (params) {
+                            var item = items[params.dataIndex];
+                            var range = formatLeaveDate(item.from) +
+                                (item.to.getTime() !== item.from.getTime() ? " – " + formatLeaveDate(item.to) : "");
+                            return "<strong>" + escapeHtml(item.title) + "</strong><br/>" +
+                                "Leave date: " + escapeHtml(range) + "<br/>" +
+                                "Duration: " + item.duration.toFixed(2) + " day(s)<br/>" +
+                                "Status: " + status + "<br/>" +
+                                (item.daysToGo === 0 ? "Leave starts today" :
+                                    item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go"));
+                        }
+                    },
+                    xAxis: {
+                        type: "value", min: 0, max: maxDays,
+                        interval: maxDays <= 10 ? 1 : Math.ceil(maxDays / 7),
+                        name: "Days from Today", nameLocation: "end",
+                        nameTextStyle: { color: "#52677b", fontSize: 10, padding: [8, 0, 0, 0] },
+                        axisLabel: { color: "#52677b", fontSize: 10 },
+                        axisLine: { lineStyle: { color: "#cbd6e1" } },
+                        splitLine: { show: true, lineStyle: { color: "#dce6f0", type: "dashed" } }
+                    },
+                    yAxis: {
+                        type: "category", inverse: true, data: categories,
+                        axisLabel: { color: "#394b5c", fontSize: 11, fontWeight: 600 },
+                        axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false }
+                    },
+                    series: [{
+                        name: status, type: "bar",
+                        data: items.map(function (item) {
+                            return {
+                                value: item.daysToGo,
+                                itemStyle: {
+                                    color: new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                        { offset: 0, color: status === "Pending" ? "#4f79a7" : "#3186a5" },
+                                        { offset: 1, color: status === "Pending" ? "#70b8d0" : "#62c0d4" }
+                                    ]),
+                                    borderRadius: [0, 14, 14, 0]
+                                }
+                            };
+                        }),
+                        barWidth: 24,
+                        showBackground: true,
+                        backgroundStyle: { color: "#edf2f7", borderRadius: [0, 14, 14, 0] },
+                        label: {
+                            show: true, position: "right", distance: 8,
+                            formatter: function (params) {
+                                var item = items[params.dataIndex];
+                                var countdown = item.daysToGo === 0 ? "Today" :
+                                    item.daysToGo + (item.daysToGo === 1 ? " day to go" : " days to go");
+                                return "{title|" + item.title + "}  {days|" + countdown + "}";
+                            },
+                            rich: {
+                                title: { color: "#394b5c", fontSize: 10, fontWeight: 700 },
+                                days: { color: status === "Pending" ? "#5b7894" : "#2d8a9d", fontSize: 10, fontWeight: 600 }
+                            }
+                        },
+                        emphasis: { focus: "series" }
+                    }]
+                }, true);
+                chart.resize();
             }
-        });
-        function showRequestMessage(message, success) {
-            if (!messageBox) return;
-            messageBox.className = "alert " + (success ? "alert-success" : "alert-danger");
-            messageBox.textContent = message;
-            messageBox.style.display = "block";
-        }
-        updateRequestPreview();
-    }
 
-
-    function initializeCollapsibleLeaveSections() {
-        var panels = document.querySelectorAll(".my-leaves-page section.leave-panel");
-
-        panels.forEach(function (panel, index) {
-            var heading = panel.querySelector(":scope > .panel-heading");
-            if (!heading || heading.dataset.collapseReady === "true") return;
-
-            heading.dataset.collapseReady = "true";
-
-            var titleBlock = heading.firstElementChild;
-            if (titleBlock) titleBlock.classList.add("panel-heading-main");
-
-            var actions = document.createElement("div");
-            actions.className = "panel-heading-actions";
-
-            // Preserve existing filters, refresh and export controls in the heading.
-            while (heading.children.length > 1) {
-                actions.appendChild(heading.children[1]);
+            function renderUpcomingLeaveTimelines() {
+                renderLeaveTimeline("pendingLeaveTimeline", "pendingLeaveTimelineMessage",
+                    "pendingLeaveCount", "Pending", "pending");
+                renderLeaveTimeline("approvedLeaveTimeline", "approvedLeaveTimelineMessage",
+                    "upcomingApprovedCount", "Approved", "approved");
             }
 
-            var body = document.createElement("div");
-            body.className = "panel-collapse-body";
-            body.id = panel.id
-                ? panel.id + "Content"
-                : "myLeavesSectionContent" + (index + 1);
+            function exportTimeline(chartType, chartRefName, status) {
+                var chart = chartRefName === "pending" ? pendingLeaveTimelineChart : approvedLeaveTimelineChart;
+                var items = getUpcomingTimelineItems(status);
+                if (!chartType || !items.length) return;
 
-            // Move every section content node into one collapsible body.
-            while (heading.nextSibling) {
-                body.appendChild(heading.nextSibling);
+                var fileBase = status === "Pending" ? "Pending_Leave_Approvals" : "Upcoming_Approved_Leaves";
+                if (chartType === "png" && chart) {
+                    var link = document.createElement("a");
+                    link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#F5F7FB" });
+                    link.download = fileBase + ".png";
+                    link.click();
+                } else if (chartType === "csv") {
+                    var rows = [["Leave Date", "Leave Title", "Leave Mode", "Duration", "Status", "Days To Go"]];
+                    items.forEach(function (item) {
+                        rows.push([formatLeaveDate(item.from), item.title, item.mode,
+                            item.duration.toFixed(2), item.status, item.daysToGo]);
+                    });
+                    var csv = rows.map(function (row) {
+                        return row.map(function (value) {
+                            return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+                        }).join(",");
+                    }).join("\\r\\n");
+                    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                    var url = URL.createObjectURL(blob);
+                    var download = document.createElement("a");
+                    download.href = url;
+                    download.download = fileBase + ".csv";
+                    download.click();
+                    URL.revokeObjectURL(url);
+                }
             }
 
-            var toggle = document.createElement("button");
-            toggle.type = "button";
-            toggle.className = "panel-collapse-toggle";
-            toggle.setAttribute("aria-controls", body.id);
-            toggle.setAttribute("aria-expanded", "true");
-            toggle.setAttribute("aria-label", "Collapse section");
-            toggle.title = "Collapse section";
-            toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
 
-            actions.appendChild(toggle);
-            heading.appendChild(actions);
-            panel.appendChild(body);
+            // A leave transaction may cover a date range. The register is date-wise,
+            // so expand that existing transaction into one row per calendar date.
+            // The desktop form calculates duration as total days or total days / 2.
+            function buildDailyRegisterRows() {
+                var rows = [];
+                (leaveTransactions || []).forEach(function (item) {
+                    var from = parseDate(item.LeaveFrom);
+                    var to = parseDate(item.LeaveTo) || from;
+                    if (!from || !to || to < from) return;
 
-            toggle.addEventListener("click", function () {
-                var expanded = toggle.getAttribute("aria-expanded") === "true";
-                var nextExpanded = !expanded;
+                    var dayCount = Math.floor((to - from) / 86400000) + 1;
+                    var totalDuration = Number(item.LeaveDuration || 0);
+                    var durationPerDate = dayCount > 0 ? totalDuration / dayCount : totalDuration;
 
-                body.hidden = !nextExpanded;
-                toggle.setAttribute("aria-expanded", String(nextExpanded));
-                toggle.setAttribute(
-                    "aria-label",
-                    nextExpanded ? "Collapse section" : "Expand section");
-                toggle.title = nextExpanded ? "Collapse section" : "Expand section";
-                toggle.innerHTML = nextExpanded
-                    ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
-                    : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+                    for (var day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+                        rows.push({
+                            Date: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
+                            LeaveTitle: item.LeaveType || "",
+                            LeaveMode: item.LeaveMode || "",
+                            Duration: durationPerDate,
+                            Status: item.Status || (item.Canceled ? "Cancelled" : "Pending")
+                        });
+                    }
+                });
 
-                if (nextExpanded) {
-                    // Recalculate chart/grid dimensions after a previously hidden panel opens.
+                rows.sort(function (a, b) { return a.Date - b.Date || a.LeaveTitle.localeCompare(b.LeaveTitle); });
+                return rows;
+            }
+
+            var allRegisterRows = buildDailyRegisterRows();
+
+            function selectedMonthFilter() {
+                var input = document.getElementById("leaveRegisterMonth");
+                var value = input.value;
+                if (!value) return allRegisterRows;
+
+                var parts = value.split("-");
+                var year = Number(parts[0]);
+                var month = Number(parts[1]) - 1;
+                if (!Number.isFinite(year) || !Number.isFinite(month)) return allRegisterRows;
+
+                return allRegisterRows.filter(function (row) {
+                    return row.Date.getFullYear() === year && row.Date.getMonth() === month;
+                });
+            }
+
+            function initializeGrids() {
+                if (!window.StaffSyncKendoGrid ||
+                    typeof window.StaffSyncKendoGrid.initialize !== "function") {
+                    console.error("StaffSync Kendo Grid framework is not loaded.");
+                    return;
+                }
+
+                summaryGrid = window.StaffSyncKendoGrid.initialize(
+                    document.getElementById("leaveSummaryGrid"),
+                    {
+                        payload: {
+                            data: entitlementData,
+                            columns: ["LeaveType", "TotalLeaves", "UsedLeaves", "BalanceLeaves"],
+                            columnMetadata: [
+                                { field:"LeaveType", sourceName:"LeaveType", title:"Leave Title", width:300, dataType:"string", alignment:"left", order:0 },
+                                { field:"TotalLeaves", sourceName:"TotalLeaves", title:"Allotted Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:1 },
+                                { field:"UsedLeaves", sourceName:"UsedLeaves", title:"Usage Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:2 },
+                                { field:"BalanceLeaves", sourceName:"BalanceLeaves", title:"Balance Leave Count", width:180, dataType:"number", format:"0.00", alignment:"right", order:3 }
+                            ]
+                        },
+                        gridOptions: {
+                            dataSource: { pageSize:50 },
+                            pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
+                            sortable:true, filterable:true, groupable:false,
+                            noRecords:{ template:"No leave summary information found." },
+                            height:450
+                        }
+                    }
+                );
+
+                registerGrid = window.StaffSyncKendoGrid.initialize(
+                    document.getElementById("leaveRegisterGrid"),
+                    {
+                        payload: {
+                            data: selectedMonthFilter(),
+                            columns: ["Date", "LeaveTitle", "LeaveMode", "Duration", "Status"],
+                            columnMetadata: [
+                                { field:"Date", sourceName:"Date", title:"Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0 },
+                                { field:"LeaveTitle", sourceName:"LeaveTitle", title:"Leave Title", width:220, dataType:"string", alignment:"left", order:1 },
+                                { field:"LeaveMode", sourceName:"LeaveMode", title:"Leave Mode", width:160, dataType:"string", alignment:"left", order:2 },
+                                { field:"Duration", sourceName:"Duration", title:"Duration", width:110, dataType:"number", format:"0.00", alignment:"right", order:3 },
+                                { field:"Status", sourceName:"Status", title:"Status", width:140, dataType:"string", alignment:"left", order:4 }
+                            ]
+                        },
+                        gridOptions: {
+                            dataSource: { pageSize:50 },
+                            pageable: { refresh:true, pageSizes:[10,20,50,100], buttonCount:5 },
+                            sortable:true, filterable:true, groupable:false,
+                            noRecords:{ template:"No leave records found for the selected month." },
+                            height:450
+                        }
+                    }
+                );
+
+                var monthInput = document.getElementById("leaveRegisterMonth");
+                var now = new Date();
+                monthInput.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+                monthInput.addEventListener("change", function () {
+                    if (registerGrid) {
+                        registerGrid.dataSource.data(selectedMonthFilter());
+                        registerGrid.dataSource.page(1);
+                    }
+                });
+            }
+
+            function initializeLeaveRequestForm() {
+                var panel = document.getElementById("leaveRequestPanel");
+                var modal = document.getElementById("leaveRequestModal");
+                var openButton = document.getElementById("openLeaveRequest");
+                var closeButton = document.getElementById("closeLeaveRequestButton");
+                var fromInput = document.getElementById("requestLeaveFrom");
+                var toInput = document.getElementById("requestLeaveTo");
+                var modeInput = document.getElementById("requestLeaveMode");
+                var durationInput = document.getElementById("requestLeaveDuration");
+                var availableInput = document.getElementById("requestAvailableLeave");
+                var balanceInput = document.getElementById("requestBalanceLeave");
+                var backdatedInput = document.getElementById("allowBackDatedLeave");
+                var leaveTypeInput = document.getElementById("requestLeaveType");
+                var noteInput = document.getElementById("requestLeaveNote");
+                var saveButton = document.getElementById("saveLeaveRequest");
+                var cancelButton = document.getElementById("cancelLeaveRequest");
+                var messageBox = document.getElementById("leaveRequestMessage");
+
+                if (!panel || !openButton) return;
+
+                function updateRequestPreview() {
+                    if (!fromInput || !toInput || !durationInput || !availableInput || !balanceInput) return;
+
+                    var from = fromInput.value ? new Date(fromInput.value + "T00:00:00") : null;
+                    var to = toInput.value ? new Date(toInput.value + "T00:00:00") : null;
+                    var duration = 0;
+
+                    if (from && to && !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime()) && to >= from) {
+                        var calendarDays = Math.floor((to - from) / 86400000) + 1;
+                        duration = modeInput && modeInput.value !== "Full Day" ? calendarDays * 0.5 : calendarDays;
+                    }
+
+                    var selectedOption = leaveTypeInput && leaveTypeInput.selectedOptions.length
+                        ? leaveTypeInput.selectedOptions[0] : null;
+                    var available = selectedOption
+                        ? (Number(selectedOption.dataset.balance) || 0)
+                        : (Number(String(availableInput.value).replace(/,/g, "")) || 0);
+                    availableInput.value = available.toFixed(2);
+                    durationInput.value = duration.toFixed(2);
+                    balanceInput.value = (available - duration).toFixed(2);
+                    balanceInput.classList.toggle("text-danger", duration > available);
+                }
+
+                function updateBackDateRule() {
+                    if (!fromInput || !toInput || !backdatedInput) return;
+                    var today = new Date();
+                    var todayText = today.getFullYear() + "-" +
+                        String(today.getMonth() + 1).padStart(2, "0") + "-" +
+                        String(today.getDate()).padStart(2, "0");
+                    fromInput.min = backdatedInput.checked ? "" : todayText;
+                    toInput.min = backdatedInput.checked ? (fromInput.value || "") : todayText;
+                    if (!backdatedInput.checked) {
+                        if (fromInput.value && fromInput.value < todayText) fromInput.value = todayText;
+                        if (toInput.value && toInput.value < (fromInput.value || todayText)) toInput.value = fromInput.value || todayText;
+                    }
+                    updateRequestPreview();
+                }
+
+                function openLeaveRequestModal() {
+                    if (!modal) return;
+                    modal.classList.add("is-open");
+                    modal.setAttribute("aria-hidden", "false");
+                    document.body.classList.add("leave-request-modal-open");
+                    updateBackDateRule();
                     window.setTimeout(function () {
-                        if (window.echarts) {
-                            body.querySelectorAll("[id]").forEach(function (element) {
-                                var chart = window.echarts.getInstanceByDom(element);
-                                if (chart) chart.resize();
-                            });
-                        }
-                        if (window.kendo && window.kendo.resize) {
-                            window.kendo.resize(body);
-                        }
-                    }, 80);
+                        if (leaveTypeInput) leaveTypeInput.focus();
+                    }, 50);
                 }
+
+                function closeLeaveRequestModal() {
+                    if (!modal) return;
+                    modal.classList.remove("is-open");
+                    modal.setAttribute("aria-hidden", "true");
+                    document.body.classList.remove("leave-request-modal-open");
+                    openButton.focus();
+                }
+
+                openButton.addEventListener("click", openLeaveRequestModal);
+                if (closeButton) closeButton.addEventListener("click", closeLeaveRequestModal);
+
+                if (modal) {
+                    modal.querySelectorAll("[data-close-leave-modal='true']").forEach(function (element) {
+                        element.addEventListener("click", closeLeaveRequestModal);
+                    });
+                }
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape" && modal && modal.classList.contains("is-open")) {
+                        closeLeaveRequestModal();
+                    }
+                });
+
+                if (fromInput) fromInput.addEventListener("change", function () {
+                    if (toInput && (!toInput.value || toInput.value < fromInput.value)) toInput.value = fromInput.value;
+                    updateBackDateRule();
+                });
+                if (toInput) toInput.addEventListener("change", updateRequestPreview);
+                if (modeInput) modeInput.addEventListener("change", updateRequestPreview);
+                if (leaveTypeInput) leaveTypeInput.addEventListener("change", updateRequestPreview);
+                if (backdatedInput) backdatedInput.addEventListener("change", updateBackDateRule);
+                if (cancelButton) cancelButton.addEventListener("click", closeLeaveRequestModal);
+                if (saveButton) saveButton.addEventListener("click", async function () {
+                    if (messageBox) { messageBox.style.display = "none"; messageBox.textContent = ""; }
+                    if (!leaveTypeInput.value || !fromInput.value || !toInput.value) {
+                        showRequestMessage("Please select a leave type and valid From/To dates.", false); return;
+                    }
+                    if (toInput.value < fromInput.value) {
+                        showRequestMessage("The To date cannot be earlier than the From date.", false); return;
+                    }
+                    var selected = leaveTypeInput.selectedOptions[0];
+                    var requestedDuration = Number(durationInput.value) || 0;
+                    var availableBalance = Number(selected.dataset.balance) || 0;
+                    if (selected.dataset.paid === "true" && requestedDuration > availableBalance) {
+                        showRequestMessage("The selected leave type does not have sufficient balance.", false); return;
+                    }
+                    var token = panel.querySelector('input[name="__RequestVerificationToken"]');
+                    saveButton.disabled = true;
+                    saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Submitting...';
+                    try {
+                        var response = await fetch('@Url.Content("~/" + ViewBag.ClientSlug + "/MyLeaves/RequestLeave")', {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
+                            body: JSON.stringify({
+                                leaveTypeId: Number(leaveTypeInput.value),
+                                leaveFrom: fromInput.value,
+                                leaveTo: toInput.value,
+                                leaveMode: modeInput.value,
+                                leaveNote: noteInput.value,
+                                allowBackDated: !!backdatedInput.checked
+                            })
+                        });
+                        var result = await response.json();
+                        if (!response.ok || !result.success) {
+                            showRequestMessage(result.message || "The leave request could not be submitted.", false);
+                        } else {
+                            showRequestMessage(result.message || "Leave request submitted successfully.", true);
+                            window.setTimeout(function () { window.location.reload(); }, 900);
+                        }
+                    } catch (error) {
+                        showRequestMessage("Unable to submit the leave request. Please try again.", false);
+                    } finally {
+                        saveButton.disabled = false;
+                        saveButton.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Submit Leave Request';
+                    }
+                });
+                function showRequestMessage(message, success) {
+                    if (!messageBox) return;
+                    messageBox.className = "alert " + (success ? "alert-success" : "alert-danger");
+                    messageBox.textContent = message;
+                    messageBox.style.display = "block";
+                }
+                updateRequestPreview();
+            }
+
+
+            function initializeCollapsibleLeaveSections() {
+                var panels = document.querySelectorAll(".my-leaves-page section.leave-panel");
+
+                panels.forEach(function (panel, index) {
+                    var heading = panel.querySelector(":scope > .panel-heading");
+                    if (!heading || heading.dataset.collapseReady === "true") return;
+
+                    heading.dataset.collapseReady = "true";
+
+                    var titleBlock = heading.firstElementChild;
+                    if (titleBlock) titleBlock.classList.add("panel-heading-main");
+
+                    var actions = document.createElement("div");
+                    actions.className = "panel-heading-actions";
+
+                    // Preserve existing filters, refresh and export controls in the heading.
+                    while (heading.children.length > 1) {
+                        actions.appendChild(heading.children[1]);
+                    }
+
+                    var body = document.createElement("div");
+                    body.className = "panel-collapse-body";
+                    body.id = panel.id
+                        ? panel.id + "Content"
+                        : "myLeavesSectionContent" + (index + 1);
+
+                    // Move every section content node into one collapsible body.
+                    while (heading.nextSibling) {
+                        body.appendChild(heading.nextSibling);
+                    }
+
+                    var toggle = document.createElement("button");
+                    toggle.type = "button";
+                    toggle.className = "panel-collapse-toggle";
+                    toggle.setAttribute("aria-controls", body.id);
+                    toggle.setAttribute("aria-expanded", "true");
+                    toggle.setAttribute("aria-label", "Collapse section");
+                    toggle.title = "Collapse section";
+                    toggle.innerHTML = '<i class="bi bi-chevron-up" aria-hidden="true"></i>';
+
+                    actions.appendChild(toggle);
+                    heading.appendChild(actions);
+                    panel.appendChild(body);
+
+                    toggle.addEventListener("click", function () {
+                        var expanded = toggle.getAttribute("aria-expanded") === "true";
+                        var nextExpanded = !expanded;
+
+                        body.hidden = !nextExpanded;
+                        toggle.setAttribute("aria-expanded", String(nextExpanded));
+                        toggle.setAttribute(
+                            "aria-label",
+                            nextExpanded ? "Collapse section" : "Expand section");
+                        toggle.title = nextExpanded ? "Collapse section" : "Expand section";
+                        toggle.innerHTML = nextExpanded
+                            ? '<i class="bi bi-chevron-up" aria-hidden="true"></i>'
+                            : '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+
+                        if (nextExpanded) {
+                            // Recalculate chart/grid dimensions after a previously hidden panel opens.
+                            window.setTimeout(function () {
+                                if (window.echarts) {
+                                    body.querySelectorAll("[id]").forEach(function (element) {
+                                        var chart = window.echarts.getInstanceByDom(element);
+                                        if (chart) chart.resize();
+                                    });
+                                }
+                                if (window.kendo && window.kendo.resize) {
+                                    window.kendo.resize(body);
+                                }
+                            }, 80);
+                        }
+                    });
+                });
+            }
+
+            function initializeLeaveActionDropdown() {
+                var actionDropdown = document.getElementById("leaveActionDropdownContainer");
+                var actionToggle = document.getElementById("leaveActionsDropdown");
+                var actionMenu = document.getElementById("leaveActionsMenu");
+
+                if (!actionDropdown || !actionToggle || !actionMenu) return;
+
+                function setActionMenuOpen(isOpen) {
+                    actionMenu.hidden = !isOpen;
+                    actionToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                }
+
+                actionToggle.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setActionMenuOpen(actionMenu.hidden);
+                });
+
+                actionMenu.addEventListener("click", function (event) {
+                    if (event.target.closest("#openLeaveRequest")) {
+                        setActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener("click", function (event) {
+                    if (!actionDropdown.contains(event.target)) {
+                        setActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape") {
+                        setActionMenuOpen(false);
+                    }
+                });
+            }
+
+            function initializePage() {
+                initializeLeaveActionDropdown();
+                initializeCollapsibleLeaveSections();
+                initializeGrids();
+                initializeLeaveRequestForm();
+                renderUpcomingLeaveTimelines();
+
+                var pendingRefresh = document.getElementById("refreshPendingTimeline");
+                if (pendingRefresh) pendingRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
+                var approvedRefresh = document.getElementById("refreshApprovedTimeline");
+                if (approvedRefresh) approvedRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
+
+                var pendingExport = document.getElementById("exportPendingTimeline");
+                if (pendingExport) pendingExport.addEventListener("change", function () {
+                    exportTimeline(this.value, "pending", "Pending");
+                    this.value = "";
+                });
+                var approvedExport = document.getElementById("exportApprovedTimeline");
+                if (approvedExport) approvedExport.addEventListener("change", function () {
+                    exportTimeline(this.value, "approved", "Approved");
+                    this.value = "";
+                });
+
+                var yearInput = document.getElementById("leaveStatisticsYear");
+                if (yearInput) {
+                    yearInput.value = new Date().getFullYear();
+                    yearInput.addEventListener("change", renderLeaveStatisticsChart);
+                }
+                renderLeaveStatisticsChart();
+                renderYearlyLeaveSummaryChart();
+            }
+
+            if (document.readyState === "loading")
+                document.addEventListener("DOMContentLoaded", initializePage);
+            else
+                initializePage();
+
+            window.addEventListener("resize", function () {
+                if (leaveStatisticsChart) leaveStatisticsChart.resize();
+                if (yearlyLeaveSummaryChart) yearlyLeaveSummaryChart.resize();
+                if (pendingLeaveTimelineChart) pendingLeaveTimelineChart.resize();
+                if (approvedLeaveTimelineChart) approvedLeaveTimelineChart.resize();
             });
-        });
-    }
-
-    function initializePage() {
-        initializeCollapsibleLeaveSections();
-        initializeGrids();
-        initializeLeaveRequestForm();
-        renderUpcomingLeaveTimelines();
-
-        var pendingRefresh = document.getElementById("refreshPendingTimeline");
-        if (pendingRefresh) pendingRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
-        var approvedRefresh = document.getElementById("refreshApprovedTimeline");
-        if (approvedRefresh) approvedRefresh.addEventListener("click", renderUpcomingLeaveTimelines);
-
-        var pendingExport = document.getElementById("exportPendingTimeline");
-        if (pendingExport) pendingExport.addEventListener("change", function () {
-            exportTimeline(this.value, "pending", "Pending");
-            this.value = "";
-        });
-        var approvedExport = document.getElementById("exportApprovedTimeline");
-        if (approvedExport) approvedExport.addEventListener("change", function () {
-            exportTimeline(this.value, "approved", "Approved");
-            this.value = "";
-        });
-
-        var yearInput = document.getElementById("leaveStatisticsYear");
-        if (yearInput) {
-            yearInput.value = new Date().getFullYear();
-            yearInput.addEventListener("change", renderLeaveStatisticsChart);
-        }
-        renderLeaveStatisticsChart();
-        renderYearlyLeaveSummaryChart();
-    }
-
-    if (document.readyState === "loading")
-        document.addEventListener("DOMContentLoaded", initializePage);
-    else
-        initializePage();
-
-    window.addEventListener("resize", function () {
-        if (leaveStatisticsChart) leaveStatisticsChart.resize();
-        if (yearlyLeaveSummaryChart) yearlyLeaveSummaryChart.resize();
-        if (pendingLeaveTimelineChart) pendingLeaveTimelineChart.resize();
-        if (approvedLeaveTimelineChart) approvedLeaveTimelineChart.resize();
-    });
-})();
-</script>
+        })();
+    </script>
 }
