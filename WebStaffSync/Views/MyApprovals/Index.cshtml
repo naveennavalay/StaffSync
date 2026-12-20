@@ -728,17 +728,18 @@
             var definitions = {
                 advance: {
                     elementId:"advanceApprovalsGrid", countId:"advanceCount", label:"Advance",
-                    fields:["employeeCode","employeeName","designation","department","advanceType","requestDate","amount","approverName","status"],
+                    fields:["employeeCode","advanceRequestCode","employeeName","designation","department","advanceType","requestDate","amount","approverName","status"],
                     metadata:[
                         {field:"employeeCode",sourceName:"employeeCode",title:"Code",width:130,dataType:"string",alignment:"left",order:0},
                         {field:"employeeName",sourceName:"employeeName",title:"Name",width:190,dataType:"string",alignment:"left",order:1},
                         {field:"designation",sourceName:"designation",title:"Designation",width:145,dataType:"string",alignment:"left",order:2},
                         {field:"department",sourceName:"department",title:"Department",width:145,dataType:"string",alignment:"left",order:3},
                         {field:"advanceType",sourceName:"advanceType",title:"Advance Type",width:155,dataType:"string",alignment:"left",order:4},
-                        {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:145,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:5},
-                        {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:6},
-                        {field:"approverName",sourceName:"approverName",title:"Approver",width:170,dataType:"string",alignment:"left",order:7},
-                        {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:8}
+                        {field:"advanceRequestCode",sourceName:"advanceRequestCode",title:"Request Code",width:165,dataType:"string",alignment:"left",order:5},
+                        {field:"requestDate",sourceName:"requestDate",title:"Request Date",width:145,dataType:"date",format:"dd-MMM-yyyy",alignment:"left",order:6},
+                        {field:"amount",sourceName:"amount",title:"Amount",width:120,dataType:"number",format:"n2",alignment:"right",order:7},
+                        {field:"approverName",sourceName:"approverName",title:"Approver",width:170,dataType:"string",alignment:"left",order:8},
+                        {field:"status",sourceName:"status",title:"Status",width:135,dataType:"string",alignment:"left",order:9}
                     ]
                 },
                 asset: {
@@ -903,6 +904,18 @@
                     // Kendo DataSource and bypasses the shared helper's schema parser.
                     // Always provide a Date object for all three request-date columns.
                     copy.requestDate = parseRequestDate(row.requestDate ?? row.RequestDate ?? row.RequestedDate);
+                    if (category === "advance") {
+                        // Keep employee Code separate from the advance request's own code.
+                        // The pending API may expose the database property or a normalized alias.
+                        copy.advanceRequestCode =
+                            row.advanceRequestCode ??
+                            row.AdvanceRequestCode ??
+                            row.requestCode ??
+                            row.RequestCode ??
+                            row.EmpAdvReqCode ??
+                            row.empAdvReqCode ??
+                            "";
+                    }
                     copy.requestId = resolveApprovalRequestId(category, row);
                     copy.assetRequestDetailId = category === "asset" ? resolveAssetRequestDetailId(row) : 0;
                     copy.selected = !!row.selected;
