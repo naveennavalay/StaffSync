@@ -12,33 +12,47 @@
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap my-leaves-title-row">
         <div class="d-flex align-items-center">
             <div class="leave-heading-icon"><i class="fas fa-calendar-check"></i></div>
-            <div>
+            <div class="leave-title-content">
+                <span class="leave-page-note">EMPLOYEE SELF-SERVICE</span>
                 <h2 class="mb-1">My Leaves</h2>
                 <div class="text-muted">Your leave balance, entitlement and application history</div>
             </div>
         </div>
-        <div class="leave-action-dropdown" id="leaveActionDropdownContainer">
-            <button type="button"
-                    class="leave-action-toggle"
-                    id="leaveActionsDropdown"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    aria-controls="leaveActionsMenu">
-                <span>Action</span><span class="leave-action-caret" aria-hidden="true"></span>
-            </button>
-            <div class="leave-action-menu"
-                 id="leaveActionsMenu"
-                 role="menu"
-                 aria-labelledby="leaveActionsDropdown"
-                 hidden>
+        <div class="leave-page-actions">
+            <div class="leave-action-dropdown" id="leaveActionDropdownContainer">
                 <button type="button"
-                        class="leave-action-menu-item"
-                        role="menuitem"
-                        id="openLeaveRequest"
-                        aria-haspopup="dialog">
-                    <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Leave
+                        class="leave-action-toggle"
+                        id="leaveActionsDropdown"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="leaveActionsMenu">
+                    <span>Action</span><span class="leave-action-caret" aria-hidden="true"></span>
                 </button>
+                <div class="leave-action-menu"
+                     id="leaveActionsMenu"
+                     role="menu"
+                     aria-labelledby="leaveActionsDropdown"
+                     hidden>
+                    <button type="button"
+                            class="leave-action-menu-item"
+                            role="menuitem"
+                            id="openLeaveRequest"
+                            aria-haspopup="dialog">
+                        <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Leave
+                    </button>
+                    @if (User.IsInRole("Global Administrator"))
+                    {
+                        <a class="leave-action-menu-item" role="menuitem"
+                           href="@Url.Content("~/" + ViewBag.ClientSlug + "/LeaveApproval/Index")">
+                            <i class="fas fa-check-circle" aria-hidden="true"></i> Leave Approve
+                        </a>
+                    }
+                </div>
             </div>
+            <button type="button" class="leave-page-refresh" id="refreshMyLeavesPage"
+                    title="Refresh complete page" aria-label="Refresh complete page">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh
+            </button>
         </div>
     </div>
 
@@ -111,6 +125,20 @@
                                    value="@Model.AvailableLeave.ToString("0.00")" readonly />
                         </div>
                         <div class="leave-request-field">
+                            <label for="requestLeaveMode">Duration</label>
+                            <select id="requestLeaveMode" class="form-control">
+                                <option value="Full Day">Full Day</option>
+                                <option value="First Half">First Half</option>
+                                <option value="Second Half">Second Half</option>
+                            </select>
+                        </div>
+                        <div class="leave-request-field leave-request-backdated">
+                            <label class="leave-backdated-label" for="allowBackDatedLeave">
+                                <input id="allowBackDatedLeave" type="checkbox" />
+                                Allow Back Dated
+                            </label>
+                        </div>
+                        <div class="leave-request-field">
                             <label for="requestLeaveFrom">From</label>
                             <input id="requestLeaveFrom" class="form-control" type="date"
                                    value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
@@ -121,24 +149,13 @@
                                    value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
                         </div>
                         <div class="leave-request-field">
-                            <label for="requestLeaveMode">Duration</label>
-                            <select id="requestLeaveMode" class="form-control">
-                                <option value="Full Day">Full Day</option>
-                                <option value="First Half">First Half</option>
-                                <option value="Second Half">Second Half</option>
-                            </select>
-                            <input id="requestLeaveDuration" class="form-control mt-2" type="text" value="1.00" readonly aria-label="Calculated leave duration" />
+                            <label for="requestLeaveDuration">Leave Duration</label>
+                            <input id="requestLeaveDuration" class="form-control" type="text" value="1.00" readonly aria-label="Calculated leave duration" />
                         </div>
                         <div class="leave-request-field leave-request-note">
                             <label for="requestLeaveNote">Leave Note</label>
                             <textarea id="requestLeaveNote" class="form-control" rows="3"
                                       placeholder="Enter the reason / note for your leave">Leave Request</textarea>
-                        </div>
-                        <div class="leave-request-field leave-request-backdated">
-                            <label class="leave-backdated-label" for="allowBackDatedLeave">
-                                <input id="allowBackDatedLeave" type="checkbox" />
-                                Allow Back Dated
-                            </label>
                         </div>
                     </div>
                     <div class="leave-request-actions">
@@ -583,6 +600,47 @@
                 min-width: 0;
             }
 
+        .my-leaves-page .leave-page-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            /* Align Action/Refresh with the My Leaves heading, below the eyebrow label. */
+            margin-top: 25px;
+        }
+
+        .my-leaves-page .leave-page-note {
+            color: #52749a;
+            font-size: .68rem;
+            font-weight: 700;
+            letter-spacing: .13em;
+            white-space: nowrap;
+        }
+
+        .my-leaves-page .leave-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+        .my-leaves-page .leave-page-refresh:hover,
+        .my-leaves-page .leave-page-refresh:focus {
+            background: #f3f6fa;
+            border-color: #aebdca;
+            outline: none;
+        }
+
         .my-leaves-page .leave-action-dropdown {
             position: relative;
             display: inline-block;
@@ -658,6 +716,10 @@
             text-align: left;
             cursor: pointer;
         }
+
+            .my-leaves-page a.leave-action-menu-item {
+                text-decoration: none;
+            }
 
             .my-leaves-page .leave-action-menu-item:hover,
             .my-leaves-page .leave-action-menu-item:focus {
@@ -842,7 +904,16 @@
             grid-column: 2;
         }
 
+        /* Keep From, To and Leave Duration together on one row. */
         .my-leaves-page .leave-request-field:nth-child(6) {
+            grid-column: 1;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(7) {
+            grid-column: 2;
+        }
+
+        .my-leaves-page .leave-request-field:nth-child(8) {
             grid-column: 3;
         }
 
@@ -856,7 +927,24 @@
         }
 
     .my-leaves-page .leave-request-backdated {
-        grid-column: 1 / -1;
+        grid-column: 2 / span 1;
+        align-self: center;
+        justify-content: center;
+        padding-top: 18px;
+    }
+
+    .my-leaves-page .leave-backdated-label {
+        display: inline-flex !important;
+        flex-direction: row;
+        align-items: center;
+        gap: 9px;
+        font-weight: 400 !important;
+        color: #68798a !important;
+        white-space: nowrap;
+    }
+
+    .my-leaves-page .leave-backdated-label input {
+        margin: 0;
     }
 
     .my-leaves-page .leave-request-actions {
@@ -1190,6 +1278,76 @@
                 height: 300px;
             }
     }
+
+        /* Header alignment: title block on the left, actions centered on the right. */
+        .my-leaves-page .my-leaves-title-row {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center !important;
+            column-gap: 18px;
+            row-gap: 10px;
+            flex-wrap: nowrap !important;
+            width: 100%;
+            margin-bottom: 16px !important;
+        }
+
+        .my-leaves-page .my-leaves-title-row > .d-flex:first-child {
+            min-width: 0;
+            align-items: center !important;
+        }
+
+        .my-leaves-page .leave-title-content {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .my-leaves-page .leave-page-note {
+            display: block;
+            margin: 0 0 3px 0;
+            color: #52749a;
+            font-size: .68rem;
+            font-weight: 700;
+            letter-spacing: .13em;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .my-leaves-page .leave-title-content h2 {
+            margin-top: 0;
+            margin-bottom: 4px !important;
+            line-height: 1.25;
+        }
+
+        .my-leaves-page .leave-page-actions {
+            /* The note sits above the title. Offset the controls to the title row,
+               rather than centering them against the complete note/title/description block. */
+            align-self: center !important;
+            transform: translateY(14px);
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: nowrap;
+            gap: 10px;
+            margin: 0 !important;
+            width: auto;
+        }
+
+        @@media (max-width: 640px) {
+            .my-leaves-page .my-leaves-title-row {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .my-leaves-page .leave-page-actions {
+                transform: none;
+                justify-self: start;
+                justify-content: flex-start;
+                flex-wrap: wrap;
+                margin-top: 4px !important;
+            }
+        }
+
 </style>
 
 @section Scripts {
@@ -2008,6 +2166,12 @@
 
             function initializePage() {
                 initializeLeaveActionDropdown();
+                var pageRefreshButton = document.getElementById("refreshMyLeavesPage");
+                if (pageRefreshButton) {
+                    pageRefreshButton.addEventListener("click", function () {
+                        window.location.reload();
+                    });
+                }
                 initializeCollapsibleLeaveSections();
                 initializeGrids();
                 initializeLeaveRequestForm();
@@ -2052,3 +2216,15 @@
         })();
     </script>
 }
+
+<style>
+@@media (max-width: 767.98px) { .my-leaves-page .leave-page-actions { margin-top: 0; } }
+
+        @@media (max-width: 767.98px) {
+            .my-leaves-page .leave-request-backdated {
+                grid-column: 1 / -1;
+                padding-top: 0;
+                justify-content: flex-start;
+            }
+        }
+</style>
