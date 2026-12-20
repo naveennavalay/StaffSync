@@ -3,6 +3,11 @@
 @using System.Net
 @{
     ViewData["Title"] = "My Profile";
+
+    // The controller may return this view without a populated model.
+    // Use an empty view model so Razor can render the page safely.
+    var profileModel = Model ?? new WebStaffSync.Models.MyProfileViewModel();
+
     var tabs = new[] {
         ("personal", "Personal Info"), ("professional", "Professional Info"),
         ("photo", "Photo"), ("family", "Family Members"), ("experience", "Previous Experience"),
@@ -17,6 +22,38 @@
     <link rel="stylesheet" href="~/css/my-profile.css" asp-append-version="true" />
 
     <style>
+        /* My Profile page canvas background. Scoped to pages containing the profile heading. */
+        body:has(.profile-page-heading) {
+            background-color: #F5F7FB !important;
+        }
+
+            body:has(.profile-page-heading) .page-content,
+            body:has(.profile-page-heading) main,
+            body:has(.profile-page-heading) .app-main,
+            body:has(.profile-page-heading) .content-wrapper {
+                background-color: #F5F7FB !important;
+                background-image: none !important;
+            }
+
+            /* Profile identity card and tab workspace use the same page background. */
+            body:has(.profile-page-heading) .profile-identity-card,
+            body:has(.profile-page-heading) .profile-workspace,
+            body:has(.profile-page-heading) #profileTabs,
+            body:has(.profile-page-heading) #profileTabs > .k-content,
+            body:has(.profile-page-heading) #profileTabs > .k-tabstrip-items-wrapper,
+            body:has(.profile-page-heading) #profileTabs .k-tabstrip-items,
+            body:has(.profile-page-heading) #profileTabs .k-tabstrip-item,
+            body:has(.profile-page-heading) #profileTabs .profile-subsection {
+                background-color: #F5F7FB !important;
+                background-image: none !important;
+            }
+
+                /* Keep selected tab readable while matching the page background. */
+                body:has(.profile-page-heading) #profileTabs .k-tabstrip-item.k-active,
+                body:has(.profile-page-heading) #profileTabs .k-tabstrip-item.k-selected {
+                    background-color: #F5F7FB !important;
+                }
+
         /* Kendo widgets inherit the existing StaffSync profile layout and spacing. */
         .profile-kendo-grid {
             width: 100%;
@@ -237,7 +274,7 @@
         }
 
         /* Explicit ListBox layout for the current Kendo theme/build.
-                                                                   Some older Kendo bundles do not apply the expected flex layout. */
+                                                                           Some older Kendo bundles do not apply the expected flex layout. */
         .profile-demo-card .k-listbox {
             display: flex !important;
             flex-direction: row !important;
@@ -402,10 +439,10 @@
             }
 
         /*         @@ media (max-width: 700px) {
-                                                                            .profile-demo-grid {
-                                                                                grid-template-columns: 1fr;
-                                                                            }
-                                                                        } */
+                                                                                    .profile-demo-grid {
+                                                                                        grid-template-columns: 1fr;
+                                                                                    }
+                                                                                } */
 
         /* Calm, low-contrast profile grids: soft sage/blue surfaces and readable typography. */
         .profile-workspace,
@@ -561,13 +598,10 @@
             }
 
         @@media (max-width: 640px) {
-            .profile-heading-actions
-
-        {
-            justify-content: flex-start;
-            margin-top: .75rem;
-        }
-
+            .profile-heading-actions {
+                justify-content: flex-start;
+                margin-top: .75rem;
+            }
         }</style>
 }
 
@@ -596,32 +630,32 @@
     </div>
 </div>
 
-@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+@if (!string.IsNullOrWhiteSpace(profileModel.ErrorMessage))
 {
     <section class="profile-message profile-message-warning" role="status">
         <strong>Profile information unavailable</strong>
-        <p>@Model.ErrorMessage</p>
+        <p>@profileModel.ErrorMessage</p>
     </section>
 }
 
 <section class="profile-identity-card">
     <div class="profile-avatar">
-        @if (!string.IsNullOrWhiteSpace(Model.PhotoDataUrl))
+        @if (!string.IsNullOrWhiteSpace(profileModel.PhotoDataUrl))
         {
-            <img src="@Model.PhotoDataUrl" alt="Employee photograph" />
+            <img src="@profileModel.PhotoDataUrl" alt="Employee photograph" />
         }
         else
         {
-            var initials = string.Join("", (Model.EmployeeName ?? "Employee").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[..1].ToUpperInvariant()));
+            var initials = string.Join("", (profileModel.EmployeeName ?? "Employee").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[..1].ToUpperInvariant()));
             <span>@initials</span>
         }
     </div>
     <div class="profile-identity-copy">
         <span class="profile-kicker">EMPLOYEE PROFILE</span>
-        <h2>@(Model.EmployeeName ?? "Employee")</h2>
+        <h2>@(profileModel.EmployeeName ?? "Employee")</h2>
         <div class="profile-identity-meta">
-            <span>Employee Code: <strong>@(Model.EmployeeCode ?? "—")</strong></span>
-            <span class="profile-status">@(!string.IsNullOrWhiteSpace(Model.Status) ? Model.Status : "Status unavailable")</span>
+            <span>Employee Code: <strong>@(profileModel.EmployeeCode ?? "—")</strong></span>
+            <span class="profile-status">@(!string.IsNullOrWhiteSpace(profileModel.Status) ? profileModel.Status : "Status unavailable")</span>
         </div>
     </div>
     <div class="profile-lock-mark" title="Information is read-only">▣</div>
@@ -823,38 +857,38 @@
 
         <div>
             <div class="profile-section-heading"><div><h2>Personal Information</h2><p>Your personal details and registered addresses</p></div></div>
-            @Fields(Model.PersonalInfo)
+            @Fields(profileModel.PersonalInfo)
             <div class="profile-subsection-grid">
                 <div class="profile-subsection">
                     <h3>Current Address</h3>
-                    @Fields(Model.ContactInfo.Where(x => x.Label.StartsWith("Current ", StringComparison.OrdinalIgnoreCase)).ToList())
+                    @Fields(profileModel.ContactInfo.Where(x => x.Label.StartsWith("Current ", StringComparison.OrdinalIgnoreCase)).ToList())
                 </div>
                 <div class="profile-subsection">
                     <h3>Permanent Address</h3>
-                    <p class="profile-muted">@(Model.SameAsCurrentAddress == "true" ? "Same as current address" : "")</p>
-                    @Fields(Model.ContactInfo.Where(x => x.Label.StartsWith("Permanent ", StringComparison.OrdinalIgnoreCase)).ToList())
+                    <p class="profile-muted">@(profileModel.SameAsCurrentAddress == "true" ? "Same as current address" : "")</p>
+                    @Fields(profileModel.ContactInfo.Where(x => x.Label.StartsWith("Permanent ", StringComparison.OrdinalIgnoreCase)).ToList())
                 </div>
             </div>
             <div class="profile-subsection">
                 <h3>Contact Information</h3>
-                @Fields(Model.ContactInfo.Where(x => !x.Label.StartsWith("Current ", StringComparison.OrdinalIgnoreCase) && !x.Label.StartsWith("Permanent ", StringComparison.OrdinalIgnoreCase)).ToList())
+                @Fields(profileModel.ContactInfo.Where(x => !x.Label.StartsWith("Current ", StringComparison.OrdinalIgnoreCase) && !x.Label.StartsWith("Permanent ", StringComparison.OrdinalIgnoreCase)).ToList())
             </div>
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Professional Information</h2><p>Your employment and reporting details</p></div></div>
-            @Fields(Model.ProfessionalInfo)
+            @Fields(profileModel.ProfessionalInfo)
             <div class="profile-subsection-grid">
-                <div class="profile-subsection"><h3>Contact Person</h3>@Fields(Model.ContactInfo.Where(x => x.Label.StartsWith("Contact Person", StringComparison.OrdinalIgnoreCase)).ToList())</div>
-                <div class="profile-subsection"><h3>Nomination Details</h3>@Fields(Model.NominationInfo)</div>
+                <div class="profile-subsection"><h3>Contact Person</h3>@Fields(profileModel.ContactInfo.Where(x => x.Label.StartsWith("Contact Person", StringComparison.OrdinalIgnoreCase)).ToList())</div>
+                <div class="profile-subsection"><h3>Nomination Details</h3>@Fields(profileModel.NominationInfo)</div>
             </div>
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Employee Photograph</h2><p>Photograph registered in your employee record</p></div></div>
-            @if (!string.IsNullOrWhiteSpace(Model.PhotoDataUrl))
+            @if (!string.IsNullOrWhiteSpace(profileModel.PhotoDataUrl))
             {
-                <div class="profile-photo-preview"><img src="@Model.PhotoDataUrl" alt="Employee photograph" /></div>
+                <div class="profile-photo-preview"><img src="@profileModel.PhotoDataUrl" alt="Employee photograph" /></div>
             }
             else
             {
@@ -865,7 +899,7 @@
         <div>
             <div class="profile-section-heading"><div><h2>Family Members</h2><p>Family information recorded in your employee profile</p></div></div>
             @Table(
-            Model.FamilyMembers,
+            profileModel.FamilyMembers,
                         new[]
                         {
                         "Member Name",
@@ -884,34 +918,34 @@
                         "Blood Group",
                         "Is Insured?"
                         },
-                        Model.FamilyMemberColumns)
+                        profileModel.FamilyMemberColumns)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Previous Experience</h2><p>Your employment history</p></div></div>
-            @Table(Model.PreviousExperience, new[] { "Company Name", "Company Address", "Start Date", "End Date", "More Details" })
+            @Table(profileModel.PreviousExperience, new[] { "Company Name", "Company Address", "Start Date", "End Date", "More Details" })
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Skills</h2><p>Skills associated with your employee record</p></div></div>
-            @Tags(Model.Skills)
+            @Tags(profileModel.Skills)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Educational Qualifications</h2><p>Qualifications recorded in your employee profile</p></div></div>
-            @Tags(Model.Education)
+            @Tags(profileModel.Education)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Documents</h2><p>Documents associated with your employee record</p></div></div>
-            @Table(Model.Documents, new[] { "Document Name", "Document Type", "Description", "Uploaded On", "Status" }, Model.DocumentColumns)
+            @Table(profileModel.Documents, new[] { "Document Name", "Document Type", "Description", "Uploaded On", "Status" }, profileModel.DocumentColumns)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Leave Information</h2><p>Your weekly off and leave balances</p></div></div>
-            @Fields(new List<WebStaffSync.Models.ProfileField> { new() { Label = "Weekly Off", Value = Model.WeeklyOff ?? "—" } })
+            @Fields(new List<WebStaffSync.Models.ProfileField> { new() { Label = "Weekly Off", Value = profileModel.WeeklyOff ?? "—" } })
             @Table(
-                        Model.LeaveBalances,
+                        profileModel.LeaveBalances,
                         new[]
                         {
                         "Leave Type",
@@ -921,7 +955,7 @@
                         },
                         onlyPreferredColumns: true,
                         formatPreferredColumnsAsDecimal: true)
-            <div class="profile-summary-grid">@Fields(Model.LeaveSummary)</div>
+            <div class="profile-summary-grid">@Fields(profileModel.LeaveSummary)</div>
         </div>
 
         <div class="profile-bank-section">
@@ -931,21 +965,21 @@
                     <p>Bank details registered for salary processing</p>
                 </div>
             </div>
-            @BankInformationTable(Model.BankInfo)
+            @BankInformationTable(profileModel.BankInfo)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Statutory Information</h2><p>Your statutory identification and applicability details</p></div></div>
-            @Fields(Model.StatutoryInfo)
+            @Fields(profileModel.StatutoryInfo)
         </div>
 
         <div>
             <div class="profile-section-heading"><div><h2>Salary Profile</h2><p>Your configured salary components and tax scheme</p></div></div>
             @Fields(new List<WebStaffSync.Models.ProfileField> {
-                        new() { Label = "Tax Scheme", Value = Model.TaxScheme ?? "—" }
+                        new() { Label = "Tax Scheme", Value = profileModel.TaxScheme ?? "—" }
                         })
             @Table(
-                        Model.SalaryComponents,
+                        profileModel.SalaryComponents,
                         new[]
                         {
                         "Salary Header",
@@ -954,8 +988,8 @@
                         "Deduction Amount",
                         "Reimbursement Amount"
                         },
-                        Model.SalaryComponentColumns)
-            <div class="profile-summary-grid">@Fields(Model.SalarySummary)</div>
+                        profileModel.SalaryComponentColumns)
+            <div class="profile-summary-grid">@Fields(profileModel.SalarySummary)</div>
         </div>
     </div>
 </section>
