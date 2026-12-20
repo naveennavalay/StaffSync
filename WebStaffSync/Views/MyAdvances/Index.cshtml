@@ -2303,9 +2303,9 @@
                                                 "Status"
                                             ],
                                             columnMetadata: [
-                                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0 },
-                                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:160, dataType:"string", alignment:"left", order:1 },
-                                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2 },
+                                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:175, dataType:"string", alignment:"left", order:0, sortDirection:"asc", sortOrder:0 },
+                                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Request Code", width:160, dataType:"string", alignment:"left", order:1, sortDirection:"asc", sortOrder:1 },
+                                                { field:"IssueDate", sourceName:"IssueDate", title:"Issue Date", width:145, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:2, sortDirection:"asc", sortOrder:2 },
                                                 { field:"IssueAmount", sourceName:"IssueAmount", title:"Issue Amount", width:145, dataType:"number", format:"n2", alignment:"right", order:3 },
                                                 { field:"InstallmentAmount", sourceName:"InstallmentAmount", title:"Installment", width:145, dataType:"number", format:"n2", alignment:"right", order:4 },
                                                 { field:"TotalInstallments", sourceName:"TotalInstallments", title:"Tenure", width:145, dataType:"number", alignment:"center", order:5 },
@@ -2326,7 +2326,9 @@
                                             dataSource: {
                                                 pageSize: 10,
                                                 sort: [
-                                                    { field: "IssueDate", dir: "desc" }
+                                                    { field: "AdvanceType", dir: "asc" },
+                                                    { field: "AdvanceReference", dir: "asc" },
+                                                    { field: "IssueDate", dir: "asc" }
                                                 ]
                                             },
                                             pageable: {
@@ -2349,6 +2351,47 @@
                                 );
 
                                 bindAdvanceRequestCodeLinks(gridElement);
+
+                                // Apply the requested multi-column default sort after the
+                                // shared StaffSync grid helper has created the Kendo instance.
+                                var applyInstallmentDefaultSort = function () {
+                                    var grid = window.jQuery
+                                        ? window.jQuery(gridElement).data("kendoGrid")
+                                        : null;
+
+                                    if (grid) {
+                                        var expectedSort = [
+                                            { field: "AdvanceType", dir: "asc" },
+                                            { field: "AdvanceReference", dir: "asc" },
+                                            { field: "IssueDate", dir: "asc" }
+                                        ];
+
+                                        var currentSort = grid.dataSource.sort() || [];
+                                        var matches = currentSort.length === expectedSort.length &&
+                                            expectedSort.every(function (expected, index) {
+                                                return currentSort[index] &&
+                                                    currentSort[index].field === expected.field &&
+                                                    currentSort[index].dir === expected.dir;
+                                            });
+
+                                        if (!matches)
+                                            grid.dataSource.sort(expectedSort);
+
+                                        return true;
+                                    }
+
+                                    return false;
+                                };
+
+                                if (!applyInstallmentDefaultSort()) {
+                                    var sortAttempts = 0;
+                                    var retryInstallmentSort = function () {
+                                        sortAttempts++;
+                                        if (applyInstallmentDefaultSort() || sortAttempts >= 20) return;
+                                        window.setTimeout(retryInstallmentSort, 50);
+                                    };
+                                    window.setTimeout(retryInstallmentSort, 0);
+                                }
                             }
 
                             function updatePendingAdvanceAmountCard() {
@@ -2543,9 +2586,9 @@
                                                 "OutstandingBalance"
                                             ],
                                             columnMetadata: [
-                                                { field:"RepaymentDate", sourceName:"RepaymentDate", title:"Repayment Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0, sortDirection:"asc", sortOrder:0 },
-                                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:190, dataType:"string", alignment:"left", order:1 },
-                                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:180, dataType:"string", alignment:"left", order:2 },
+                                                { field:"RepaymentDate", sourceName:"RepaymentDate", title:"Repayment Date", width:150, dataType:"date", format:"dd-MMM-yyyy", alignment:"left", order:0, sortDirection:"asc", sortOrder:2 },
+                                                { field:"AdvanceType", sourceName:"AdvanceType", title:"Advance Type", width:190, dataType:"string", alignment:"left", order:1, sortDirection:"asc", sortOrder:0 },
+                                                { field:"AdvanceReference", sourceName:"AdvanceReference", title:"Advance Reference", width:180, dataType:"string", alignment:"left", order:2, sortDirection:"asc", sortOrder:1 },
                                                 { field:"RepaymentAmount", sourceName:"RepaymentAmount", title:"Repayment Amount", width:160, dataType:"number", format:"n2", alignment:"right", order:3 },
                                                 { field:"OutstandingBalance", sourceName:"OutstandingBalance", title:"Outstanding Balance", width:170, dataType:"number", format:"n2", alignment:"right", order:4 }
                                             ]
@@ -2554,6 +2597,8 @@
                                             dataSource: {
                                                 pageSize: 20,
                                                 sort: [
+                                                    { field: "AdvanceType", dir: "asc" },
+                                                    { field: "AdvanceReference", dir: "asc" },
                                                     { field: "RepaymentDate", dir: "asc" }
                                                 ]
                                             },
@@ -2587,14 +2632,22 @@
                                         applyAdvanceReferenceRowColors(e.sender);
                                     });
 
-                                    var currentSort = kendoGrid.dataSource.sort();
-                                    if (!currentSort || !currentSort.length ||
-                                        currentSort[0].field !== "RepaymentDate" ||
-                                        currentSort[0].dir !== "asc") {
-                                        kendoGrid.dataSource.sort({
-                                            field: "RepaymentDate",
-                                            dir: "asc"
+                                    var currentSort = kendoGrid.dataSource.sort() || [];
+                                    var expectedRepaymentSort = [
+                                        { field: "AdvanceType", dir: "asc" },
+                                        { field: "AdvanceReference", dir: "asc" },
+                                        { field: "RepaymentDate", dir: "asc" }
+                                    ];
+
+                                    var repaymentSortMatches = currentSort.length === expectedRepaymentSort.length &&
+                                        expectedRepaymentSort.every(function (expected, index) {
+                                            return currentSort[index] &&
+                                                currentSort[index].field === expected.field &&
+                                                currentSort[index].dir === expected.dir;
                                         });
+
+                                    if (!repaymentSortMatches) {
+                                        kendoGrid.dataSource.sort(expectedRepaymentSort);
                                     } else {
                                         applyAdvanceReferenceRowColors(kendoGrid);
                                     }
