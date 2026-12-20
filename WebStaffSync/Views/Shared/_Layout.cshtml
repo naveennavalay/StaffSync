@@ -105,19 +105,19 @@
 
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyAdvances" ? "active" : "")"
                    asp-controller="MyAdvances" asp-action="Index" asp-route-client="@clientSlug">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5c-.7-.8-1.8-1.2-3.2-1.2-1.8 0-3 .9-3 2.2 0 3.5 6.5 1.1 6.5 4.8 0 1.4-1.3 2.4-3.3 2.4-1.5 0-2.8-.5-3.7-1.5M12 5.5v13"></path></svg>
                     <span>My Advances</span>
                 </a>
 
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyReimbursements" ? "active" : "")"
                    asp-controller="MyReimbursements" asp-action="Index" asp-route-client="@clientSlug">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="13" rx="2"></rect><path d="M3.5 10h17M8 15h3M7 6.5v-3h10v3"></path></svg>
                     <span>My Reimbursements</span>
                 </a>
 
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyAssets" ? "active" : "")"
                    asp-controller="MyAssets" asp-action="Index" asp-route-client="@clientSlug">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"></path></svg>
                     <span>My Assets</span>
                 </a>
                 @if (User.IsInRole("Global Administrator"))
