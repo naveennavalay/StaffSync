@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Net;
 using System.Web.Http;
@@ -171,6 +171,25 @@ namespace IntegrationService.Controllers
 
             try
             {
+                // Resolve the employee's Reporting Manager from the server-side
+                // employee master. Do not use the logged-in employee ID as approver.
+                var employeeDal = new clsEmployeeMaster();
+                var employee = employeeDal.GetSelectedEmployeeInfo(employeeId);
+                if (employee == null || employee.EmpID != employeeId)
+                    return Content(HttpStatusCode.NotFound, new
+                    {
+                        success = false,
+                        message = "The employee record could not be found."
+                    });
+
+                int reportingManagerId = employee.EmpRepManID;
+                if (reportingManagerId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "A reporting manager is not configured for this employee. Please contact HR."
+                    });
+
                 var leaveTR = new clsLeaveTRList();
                 int leaveMasId = leaveTR.getMaxLeaveMasID(employeeId);
                 if (leaveMasId <= 0)
@@ -207,7 +226,7 @@ namespace IntegrationService.Controllers
                     {
                         int result = leaveTR.InsertLeaveTransaction(
                             employeeId, input.LeaveTypeId, now, note, date, date, 1.0m,
-                            leaveMode, now, "Not yet Approved", now, "Not yet Rejected", employeeId);
+                            leaveMode, now, "Not yet Approved", now, "Not yet Rejected", reportingManagerId);
                         if (result <= 0)
                         {
                             System.Diagnostics.Trace.TraceError(
@@ -222,7 +241,7 @@ namespace IntegrationService.Controllers
                 {
                     int result = leaveTR.InsertLeaveTransaction(
                         employeeId, input.LeaveTypeId, now, note, leaveFrom, leaveTo, 0.5m,
-                        leaveMode, now, "Not yet Approved", now, "Not yet Rejected", employeeId);
+                        leaveMode, now, "Not yet Approved", now, "Not yet Rejected", reportingManagerId);
                     if (result <= 0)
                         return InternalServerError();
                     insertedCount = 1;

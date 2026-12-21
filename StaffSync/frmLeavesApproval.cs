@@ -337,7 +337,7 @@ namespace StaffSync
         }
 
 
-        public void onGenerateButtonClick()
+        public void onGenerateButtonClick() 
         {
             lblActionMode.Text = "add";
             lblEmpID.Text = "";
