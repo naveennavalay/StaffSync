@@ -1,0 +1,143 @@
+using System;
+using System.Linq;
+using System.Net;
+using System.Web.Http;
+using DALStaffSync;
+using ModelStaffSync;
+
+namespace IntegrationService.Controllers
+{
+    // WebStaffSync server-to-server endpoint. ClientID is resolved from the
+    // authenticated Global Administrator's employee record, not configuration
+    // and never from browser-supplied data.
+    [RoutePrefix("api/leave-approvals")]
+    public sealed class LeaveApprovalsController : ApiController
+    {
+        private const string ApiKeyHeader = "X-StaffSync-Profile-Key";
+
+        [HttpGet]
+        [Route("pending")]
+        public IHttpActionResult Pending(int approverId)
+        {
+            if (!IsTrustedWebStaffSyncRequest()) return Unauthorized();
+            if (approverId <= 0) return BadRequest("A valid approver identity is required.");
+
+            try
+            {
+                int clientId = ResolveEmployeeClientId(approverId);
+                if (clientId <= 0)
+                    return Content(HttpStatusCode.Conflict, new {
+                        success = false,
+                        message = "ClientID could not be resolved for the authenticated approver. Verify the approver's EmpMas record and active tenant database."
+                    });
+
+                var rows = new clsLeaveTRList().getPendingLeaveApprovalList(clientId)
+                    ?? new System.Collections.Generic.List<PendingLeaveApprovalList>();
+                return Ok(new { success = true, items = rows });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "Pending leave approval lookup failed for approver {0}: {1}", approverId, ex);
+                return InternalServerError();
+            }
+        }
+
+        [HttpPost]
+        [Route("approve")]
+        public IHttpActionResult Approve(LeaveApprovalDecision request) => SaveDecision(request, true);
+
+        [HttpPost]
+        [Route("reject")]
+        public IHttpActionResult Reject(LeaveApprovalDecision request) => SaveDecision(request, false);
+
+        private IHttpActionResult SaveDecision(LeaveApprovalDecision request, bool approve)
+        {
+            if (!IsTrustedWebStaffSyncRequest()) return Unauthorized();
+            if (request == null || request.LeaveTRID <= 0 || request.EmpID <= 0 || request.ApproverID <= 0)
+                return BadRequest("Invalid leave decision details.");
+
+            try
+            {
+                int clientId = ResolveEmployeeClientId(request.ApproverID);
+                if (clientId <= 0)
+                    return Content(HttpStatusCode.Conflict, new {
+                        success = false,
+                        message = "ClientID could not be resolved for the authenticated approver."
+                    });
+
+                var leave = new clsLeaveTRList();
+                var pending = leave.getPendingLeaveApprovalList(clientId);
+                var row = pending?.FirstOrDefault(x =>
+                    x.LeaveTRID == request.LeaveTRID && x.EmpID == request.EmpID);
+
+                if (row == null)
+                    return Content(HttpStatusCode.Conflict, new {
+                        success = false,
+                        message = "The leave request is no longer pending or does not belong to this tenant."
+                    });
+
+                // Request submission already deducts paid-leave balance in the
+                // current web workflow. Do not deduct it again during approval.
+                int result = approve
+                    ? leave.ApproveLeave(request.LeaveTRID, request.EmpID,
+                        request.Comments ?? string.Empty, request.ApproverID)
+                    : leave.RejectLeave(request.LeaveTRID, request.EmpID,
+                        request.Comments ?? string.Empty, request.ApproverID);
+
+                if (result <= 0)
+                    return Content(HttpStatusCode.Conflict, new {
+                        success = false,
+                        message = "The leave transaction was not updated."
+                    });
+
+                return Ok(new {
+                    success = true,
+                    message = approve ? "Leave approved." : "Leave rejected."
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "Leave decision failed for transaction {0}: {1}", request.LeaveTRID, ex);
+                return InternalServerError();
+            }
+        }
+
+        private static int ResolveEmployeeClientId(int employeeId)
+        {
+            // This is the same established StaffSync tenant-resolution pattern
+            // used by EmployeeAdvanceController: resolve ClientID from EmpMas.
+            return new clsEmployeeMaster().GetEmployeeClientID(employeeId);
+        }
+
+        private bool IsTrustedWebStaffSyncRequest()
+        {
+            string expected = System.Configuration.ConfigurationManager
+                .AppSettings["WebStaffSyncProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(expected)) return false;
+
+            System.Collections.Generic.IEnumerable<string> values;
+            if (!Request.Headers.TryGetValues(ApiKeyHeader, out values)) return false;
+            string supplied = values.FirstOrDefault();
+            return FixedTimeEquals(expected, supplied);
+        }
+
+        private static bool FixedTimeEquals(string left, string right)
+        {
+            if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right) || left.Length != right.Length)
+                return false;
+            int difference = 0;
+            for (int i = 0; i < left.Length; i++) difference |= left[i] ^ right[i];
+            return difference == 0;
+        }
+    }
+
+    public sealed class LeaveApprovalDecision
+    {
+        public int LeaveTRID { get; set; }
+        public int EmpID { get; set; }
+        public int ApproverID { get; set; }
+        public string Comments { get; set; }
+    }
+}

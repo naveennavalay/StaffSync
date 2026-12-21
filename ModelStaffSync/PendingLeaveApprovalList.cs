@@ -54,5 +54,9 @@ namespace ModelStaffSync
 
         public int OrderID { get; set; }
         public int ClientID { get; set; }
+
+        // Approver assigned when the leave transaction is created.
+        [DisplayName("Assigned Approver ID")]
+        public int ApprovedOrRejectedByEmpID { get; set; }
     }
 }

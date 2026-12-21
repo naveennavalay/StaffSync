@@ -95,6 +95,7 @@
             this.btnRemoveDetails = new Krypton.Toolkit.KryptonButton();
             this.errValidator = new System.Windows.Forms.ErrorProvider(this.components);
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
+            this.lblEmpRepManID = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
             this.splitContainer1.Panel2.SuspendLayout();
@@ -149,6 +150,7 @@
             // 
             // groupBox4
             // 
+            this.groupBox4.Controls.Add(this.lblEmpRepManID);
             this.groupBox4.Controls.Add(this.lnkViewAuditLog);
             this.groupBox4.Controls.Add(this.btnSearch);
             this.groupBox4.Controls.Add(this.txtEmployeeName);
@@ -917,6 +919,19 @@
             // 
             this.errValidator.ContainerControl = this;
             // 
+            // lblEmpRepManID
+            // 
+            this.lblEmpRepManID.AutoSize = true;
+            this.lblEmpRepManID.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.lblEmpRepManID.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblEmpRepManID.Location = new System.Drawing.Point(836, 36);
+            this.lblEmpRepManID.Margin = new System.Windows.Forms.Padding(5, 0, 5, 0);
+            this.lblEmpRepManID.Name = "lblEmpRepManID";
+            this.lblEmpRepManID.Size = new System.Drawing.Size(11, 15);
+            this.lblEmpRepManID.TabIndex = 87;
+            this.lblEmpRepManID.Text = " ";
+            this.lblEmpRepManID.Visible = false;
+            // 
             // frmLeavesMaster
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
@@ -1026,5 +1041,6 @@
         public System.Windows.Forms.Label lblLeaveIsPaid;
         private Krypton.Toolkit.KryptonLinkLabel lnkViewAuditLog;
         private System.Windows.Forms.ToolTip toolTip1;
+        public System.Windows.Forms.Label lblEmpRepManID;
     }
 }

@@ -42,10 +42,10 @@
                     </button>
                     @if (User.IsInRole("Global Administrator"))
                     {
-                        <a class="leave-action-menu-item" role="menuitem"
-                           href="@Url.Content("~/" + ViewBag.ClientSlug + "/LeaveApproval/Index")">
+                        <button type="button" class="leave-action-menu-item" role="menuitem"
+                                id="openLeaveApproval" aria-haspopup="dialog">
                             <i class="fas fa-check-circle" aria-hidden="true"></i> Leave Approve
-                        </a>
+                        </button>
                     }
                 </div>
             </div>
@@ -59,6 +59,44 @@
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
         <div class="alert alert-warning">@Model.ErrorMessage</div>
+    }
+
+    @if (User.IsInRole("Global Administrator"))
+    {
+        <!-- Leave Approval popup stays inside MyLeaves/Index.cshtml. -->
+        <div class="leave-request-modal" id="leaveApprovalModal" role="dialog" aria-modal="true"
+             aria-labelledby="leaveApprovalModalTitle" aria-hidden="true">
+            <div class="leave-request-backdrop" data-close-approval-modal="true"></div>
+            <div class="leave-request-dialog leave-approval-dialog" role="document">
+                <div class="leave-request-modal-header">
+                    <div><h4 id="leaveApprovalModalTitle">Leave Approval</h4>
+                        <p>Review pending leave requests and approve or reject them.</p></div>
+                    <button type="button" class="leave-modal-close" id="closeLeaveApprovalButton" aria-label="Close leave approval">&times;</button>
+                </div>
+                <div class="leave-request-body">
+                    <div id="leaveApprovalMessage" class="alert" role="alert" style="display:none;"></div>
+                    <div class="leave-approval-toolbar">
+                        <div>
+                            <h5>Pending Leave Requests</h5>
+                            <small>Review each request and choose the appropriate action.</small>
+                        </div>
+                        <button type="button" class="leave-approval-refresh" id="refreshLeaveApprovals">
+                            <i class="fas fa-sync-alt" aria-hidden="true"></i><span>Refresh</span>
+                        </button>
+                    </div>
+                    <div class="leave-approval-grid-wrap">
+                        <div id="leaveApprovalGrid"></div>
+                    </div>
+                    <div class="leave-approval-comment-panel">
+                        <label for="leaveApprovalComments">Approval / Rejection Comments <span>(Optional)</span></label>
+                        <textarea id="leaveApprovalComments" class="form-control" rows="3" maxlength="500" placeholder="Enter comments for the selected request..."></textarea>
+                        <small><i class="fas fa-info-circle" aria-hidden="true"></i> Comments will be saved with the selected approval or rejection decision.</small>
+                    </div>
+                    <input type="hidden" id="selectedApprovalLeaveTRID" />
+                    <input type="hidden" id="selectedApprovalEmpID" />
+                </div>
+            </div>
+        </div>
     }
 
     <div class="leave-summary-grid mb-4">
@@ -821,6 +859,57 @@
             background: #DCEBF7;
         }
 
+    .my-leaves-page .leave-approval-dialog { width: min(1180px, 100%); }
+    .my-leaves-page .leave-approval-toolbar {
+        display:flex; align-items:center; justify-content:space-between; gap:14px;
+        padding:13px 15px; margin-bottom:12px; background:#f7fafd;
+        border:1px solid #d7e3ee; border-radius:9px;
+    }
+    .my-leaves-page .leave-approval-toolbar h5 { margin:0 0 3px; color:#294f72; font-size:14px; font-weight:700; }
+    .my-leaves-page .leave-approval-toolbar small { color:#718398; font-size:11px; }
+    .my-leaves-page .leave-approval-refresh {
+        display:inline-flex; align-items:center; justify-content:center; gap:7px;
+        min-height:34px; padding:7px 13px; border:1px solid #2d6da3; border-radius:6px;
+        background:#fff; color:#2d6da3; font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; cursor:pointer;
+        transition:background .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+    .my-leaves-page .leave-approval-refresh:hover { background:#2d6da3; color:#fff; }
+    .my-leaves-page .leave-approval-grid-wrap {
+        overflow:hidden; background:#fff; border:1px solid #d8e1ea; border-radius:8px;
+    }
+    .my-leaves-page #leaveApprovalGrid { background:#fff; font-size:12px; }
+    .my-leaves-page #leaveApprovalGrid .k-grid-header { background:#f1f5f9; }
+    .my-leaves-page #leaveApprovalGrid .k-grid-header th { color:#315574; font-weight:700; }
+    .my-leaves-page #leaveApprovalGrid .k-grid-content { background:#fff; }
+    .my-leaves-page .leave-approval-actions { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+    .my-leaves-page .leave-approval-actions button {
+        min-width:64px; padding:6px 10px; border:1px solid transparent; border-radius:5px;
+        font-family:inherit; font-size:11px; font-weight:600; line-height:1.25; cursor:pointer; box-shadow:0 1px 2px rgba(20,40,60,.08);
+    }
+    .my-leaves-page .leave-approval-actions .btn-success { background:#198754; border-color:#198754; color:#fff; }
+    .my-leaves-page .leave-approval-actions .btn-success:hover { background:#157347; }
+    .my-leaves-page .leave-approval-actions .btn-danger { background:#dc3545; border-color:#dc3545; color:#fff; }
+    .my-leaves-page .leave-approval-actions .btn-danger:hover { background:#bb2d3b; }
+    .my-leaves-page .leave-approval-actions button:disabled { opacity:.6; cursor:wait; }
+    .my-leaves-page .leave-approval-comment-panel {
+        margin-top:16px; padding:15px; background:#f7fafd; border:1px solid #d7e3ee; border-radius:9px;
+    }
+    .my-leaves-page .leave-approval-comment-panel label {
+        display:block; margin:0 0 7px; color:#304e6b; font-size:12px; font-weight:700;
+    }
+    .my-leaves-page .leave-approval-comment-panel label span { color:#8493a3; font-weight:400; }
+    .my-leaves-page #leaveApprovalComments {
+        display:block; width:100%; min-height:82px; padding:10px 12px; resize:vertical;
+        border:1px solid #cbd7e2; border-radius:6px; background:#fff; color:#34495e;
+        font:13px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:inset 0 1px 2px rgba(20,40,60,.04);
+    }
+    .my-leaves-page #leaveApprovalComments:focus {
+        border-color:#80bded; outline:0; box-shadow:0 0 0 3px rgba(45,109,163,.14);
+    }
+    .my-leaves-page .leave-approval-comment-panel small {
+        display:block; margin-top:7px; color:#718398; font-size:11px;
+    }
+    .my-leaves-page .leave-approval-comment-panel small i { margin-right:4px; color:#4d86b4; }
     body.leave-request-modal-open {
         overflow: hidden;
     }
@@ -1906,6 +1995,146 @@
                 });
             }
 
+            function initializeLeaveApprovalPopup() {
+                var modal = document.getElementById("leaveApprovalModal");
+                var openButton = document.getElementById("openLeaveApproval");
+                if (!modal || !openButton) return;
+                var closeButton = document.getElementById("closeLeaveApprovalButton");
+                var gridElement = $("#leaveApprovalGrid");
+                var message = document.getElementById("leaveApprovalMessage");
+                var comments = document.getElementById("leaveApprovalComments");
+                var refresh = document.getElementById("refreshLeaveApprovals");
+                var base = "/" + @Html.Raw(JsonSerializer.Serialize((string)ViewBag.ClientSlug)) + "/LeaveApproval/";
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+                var approvalGrid = null;
+
+                function showMessage(text, ok) {
+                    message.className = "alert " + (ok ? "alert-success" : "alert-danger");
+                    message.textContent = text;
+                    message.style.display = "block";
+                }
+                function value(o, names) {
+                    for (var i = 0; i < names.length; i++)
+                        if (o[names[i]] !== undefined && o[names[i]] !== null) return o[names[i]];
+                    return "";
+                }
+                function fmtDate(v) {
+                    if (!v) return "";
+                    var d = new Date(v);
+                    if (Number.isNaN(d.getTime())) return String(v);
+                    return String(d.getDate()).padStart(2, "0") + "-" +
+                        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + "-" + d.getFullYear();
+                }
+                function normalize(items) {
+                    return items.map(function (x) {
+                        return {
+                            LeaveTRID: Number(value(x, ["LeaveTRID", "leaveTRID"])),
+                            EmpID: Number(value(x, ["EmpID", "empID"])),
+                            EmpName: value(x, ["EmpName", "empName"]),
+                            EmpCode: value(x, ["EmpCode", "empCode"]),
+                            LeaveTypeTitle: value(x, ["LeaveTypeTitle", "leaveTypeTitle"]),
+                            ActualLeaveDateFrom: value(x, ["ActualLeaveDateFrom", "actualLeaveDateFrom"]),
+                            ActualLeaveDateTo: value(x, ["ActualLeaveDateTo", "actualLeaveDateTo"]),
+                            LeaveMode: value(x, ["LeaveMode", "leaveMode"]),
+                            LeaveDuration: value(x, ["LeaveDuration", "leaveDuration"]),
+                            LeaveComments: value(x, ["LeaveComments", "leaveComments"])
+                        };
+                    });
+                }
+                function renderGrid(items) {
+                    if (approvalGrid) {
+                        approvalGrid.destroy();
+                        gridElement.empty();
+                    }
+                    approvalGrid = gridElement.kendoGrid({
+                        dataSource: {
+                            data: normalize(items),
+                            schema: { model: { id: "LeaveTRID" } },
+                            pageSize: 10
+                        },
+                        height: 360,
+                        sortable: true,
+                        pageable: { refresh: false, pageSizes: [5, 10, 20], buttonCount: 5 },
+                        resizable: true,
+                        scrollable: true,
+                        noRecords: { template: "No pending leave requests found." },
+                        columns: [
+                            { field: "EmpName", title: "Employee", width: 190,
+                              template: function (x) { return kendo.htmlEncode(x.EmpName || "") + (x.EmpCode ? ' <small class="text-muted">(' + kendo.htmlEncode(x.EmpCode) + ')</small>' : ""); } },
+                            { field: "LeaveTypeTitle", title: "Leave Type", width: 145 },
+                            { field: "ActualLeaveDateFrom", title: "From", width: 112, template: function (x) { return kendo.htmlEncode(fmtDate(x.ActualLeaveDateFrom)); } },
+                            { field: "ActualLeaveDateTo", title: "To", width: 112, template: function (x) { return kendo.htmlEncode(fmtDate(x.ActualLeaveDateTo)); } },
+                            { field: "LeaveMode", title: "Mode", width: 100 },
+                            { field: "LeaveDuration", title: "Days", width: 75, attributes: { "class": "text-right" } },
+                            { field: "LeaveComments", title: "Employee Note", width: 190 },
+                            { title: "Action", width: 155, sortable: false, filterable: false,
+                              template: function (x) {
+                                  return '<div class="leave-approval-actions">' +
+                                      '<button type="button" class="btn btn-success btn-sm" data-decision="approve" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '">Approve</button>' +
+                                      '<button type="button" class="btn btn-danger btn-sm" data-decision="reject" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '">Reject</button>' +
+                                      '</div>';
+                              } }
+                        ]
+                    }).data("kendoGrid");
+                }
+                async function loadPending() {
+                    if (approvalGrid) approvalGrid.dataSource.data([]);
+                    message.style.display = "none";
+                    try {
+                        var response = await fetch(base + "Pending", {
+                            headers: { "X-Requested-With": "XMLHttpRequest" }, cache: "no-store"
+                        });
+                        var data = await response.json();
+                        if (!response.ok || data.success === false)
+                            throw new Error(data.message || "Unable to load pending leave requests.");
+                        renderGrid(data.items || data.Items || []);
+                    } catch (e) {
+                        renderGrid([]);
+                        showMessage(e.message, false);
+                    }
+                }
+                function open() {
+                    modal.classList.add("is-open");
+                    modal.setAttribute("aria-hidden", "false");
+                    document.body.classList.add("leave-request-modal-open");
+                    loadPending();
+                }
+                function close() {
+                    modal.classList.remove("is-open");
+                    modal.setAttribute("aria-hidden", "true");
+                    document.body.classList.remove("leave-request-modal-open");
+                    openButton.focus();
+                }
+                openButton.addEventListener("click", open);
+                closeButton?.addEventListener("click", close);
+                refresh?.addEventListener("click", loadPending);
+                modal.querySelectorAll("[data-close-approval-modal='true']").forEach(function (x) { x.addEventListener("click", close); });
+                document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("is-open")) close(); });
+                gridElement.on("click", "button[data-decision]", async function () {
+                    var button = this;
+                    var action = button.dataset.decision;
+                    if (action === "reject" && !window.confirm("Are you sure you want to reject this leave request?")) return;
+                    button.disabled = true;
+                    try {
+                        var response = await fetch(base + (action === "approve" ? "Approve" : "Reject"), {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+                            body: JSON.stringify({ leaveTRID: Number(button.dataset.id), empID: Number(button.dataset.emp), comments: comments.value || "" })
+                        });
+                        var result = await response.json();
+                        if (!response.ok || result.success === false)
+                            throw new Error(result.message || "Unable to save leave decision.");
+                        showMessage(result.message || (action === "approve" ? "Leave approved." : "Leave rejected."), true);
+                        comments.value = "";
+                        await loadPending();
+                    } catch (err) {
+                        showMessage(err.message, false);
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            }
+
             function initializeLeaveRequestForm() {
                 var panel = document.getElementById("leaveRequestPanel");
                 var modal = document.getElementById("leaveRequestModal");
@@ -2185,6 +2414,7 @@
                 initializeCollapsibleLeaveSections();
                 initializeGrids();
                 initializeLeaveRequestForm();
+            initializeLeaveApprovalPopup();
                 renderUpcomingLeaveTimelines();
 
                 var pendingRefresh = document.getElementById("refreshPendingTimeline");
