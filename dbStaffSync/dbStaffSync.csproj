@@ -50,6 +50,7 @@
     <Compile Include="clsDashboardPeopleHighlights.cs" />
     <Compile Include="clsEmpResignGratuityInfo.cs" />
     <Compile Include="clsEmpResignLeaveEncashmentInfo.cs" />
+    <Compile Include="clsOrganisationChart.cs" />
     <Compile Include="clsResignationInfo.cs" />
     <Compile Include="clsProfileCategoryMasInfo.cs" />
     <Compile Include="clsEmpReimbursRequestInfo.cs" />

@@ -355,6 +355,181 @@
         .people-highlight-card.people-highlight-full {
             grid-column: auto;
         }
+    }
+
+    /* Read-only organisation chart: reporting manager -> current employee -> direct reports. */
+    .organisation-chart-section {
+        margin: 24px 0;
+    }
+
+    .organisation-chart-panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 18px;
+        background: #F5F7FB;
+        overflow: hidden;
+    }
+
+    .organisation-chart-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+        .organisation-chart-toolbar h3 {
+            margin: 0;
+            color: #24324A;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .organisation-chart-toolbar button {
+            border: 1px solid #d7dfeb;
+            border-radius: 7px;
+            background: #fff;
+            color: #42526b;
+            padding: 5px 10px;
+            font-size: .75rem;
+        }
+
+    .organisation-chart-scroll {
+        overflow: auto;
+        padding: 18px 8px 24px;
+    }
+
+    .organisation-chart-tree {
+        min-width: 100%;
+        width: max-content;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+        margin: 0 auto;
+    }
+
+    .organisation-chart-level {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .organisation-chart-node {
+        width: 250px;
+        min-height: 118px;
+        padding: 14px 15px;
+        border: 1px solid #d9e1ec;
+        border-radius: 10px;
+        background: #263546;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(36,50,74,.08);
+        position: relative;
+    }
+
+        .organisation-chart-node.current {
+            border: 2px solid #4779c7;
+            background: #1f344b;
+            box-shadow: 0 0 0 3px rgba(71,121,199,.12);
+        }
+
+    .organisation-chart-node-name {
+        font-size: .86rem;
+        font-weight: 700;
+        line-height: 1.35;
+        margin-bottom: 5px;
+        overflow-wrap: anywhere;
+    }
+
+    .organisation-chart-node-meta {
+        color: #d5deea;
+        font-size: .72rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .organisation-chart-node .badge {
+        margin-top: 9px;
+        font-size: .66rem;
+        font-weight: 600;
+    }
+
+    .organisation-chart-connector {
+        width: 2px;
+        height: 25px;
+        background: #aebaca;
+        position: relative;
+    }
+
+        .organisation-chart-connector:after {
+            content: "";
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid #aebaca;
+            border-bottom: 2px solid #aebaca;
+            transform: rotate(45deg);
+            bottom: 0;
+            left: -3px;
+        }
+
+    .organisation-chart-reports {
+        position: relative;
+        padding-top: 26px;
+    }
+
+        .organisation-chart-reports:before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            right: 50%;
+            width: calc(100% - 270px);
+            transform: translateX(-50%);
+            height: 1px;
+            background: #aebaca;
+        }
+
+    .organisation-chart-report-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+        .organisation-chart-report-wrap:before {
+            content: "";
+            position: absolute;
+            top: -26px;
+            height: 26px;
+            width: 1px;
+            background: #aebaca;
+        }
+
+    .organisation-chart-empty {
+        color: #7a8798;
+        font-size: .8rem;
+        padding: 14px;
+        text-align: center;
+    }
+    @@media(max - width:700px) {
+        .organisation-chart-node
+
+    {
+        width: 220px;
+    }
+
+    .organisation-chart-level {
+        gap: 12px;
+    }
+
+    .organisation-chart-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     }</style>
 
 <div class="staffsync-home-dashboard">
@@ -484,6 +659,25 @@
         </article>
     </section>
 
+
+
+
+    <section class="organisation-chart-section" aria-labelledby="organisation-chart-title">
+        <div class="section-heading">
+            <div><h2 id="organisation-chart-title">My Organisation Structure</h2><p>Your reporting manager and employees reporting directly to you</p></div>
+            <span class="section-note">Reporting hierarchy</span>
+        </div>
+        <div class="organisation-chart-panel">
+            <div class="organisation-chart-toolbar">
+                <h3>Organisation Chart</h3>
+                <button type="button" id="organisationChartRefresh">Refresh chart</button>
+            </div>
+            <div class="organisation-chart-scroll" id="organisationChartScroll">
+                <div class="organisation-chart-empty" id="organisationChartStatus">Loading organisation chart...</div>
+                <div class="organisation-chart-tree" id="organisationChartTree" hidden></div>
+            </div>
+        </div>
+    </section>
 
     <section class="people-highlights" aria-labelledby="people-highlights-title">
         <div class="section-heading">
@@ -615,13 +809,6 @@
                     const day = String(d.getDate()).padStart(2, '0');
                     const month = d.toLocaleString('en-GB', { month: 'short' });
                     return day + '-' + month + '-' + d.getFullYear();
-                }
-                function safeBirthdayDate(value) {
-                    const d = parseDateOnly(value);
-                    if (!d) return value ? String(value) : '';
-                    const day = String(d.getDate()).padStart(2, '0');
-                    const month = d.toLocaleString('en-GB', { month: 'short' });
-                    return day + '-' + month;
                 }
                 function daysUntil(value) {
                     const targetDate = parseDateOnly(value);
@@ -828,7 +1015,7 @@
                             value = safeDate(value) + (remaining === '' ? '' : ' | ' + remaining + (remaining === 1 ? ' day' : ' days'));
                             popupExtra = { label: g[0] === 'upcomingBirthdays' ? 'Upcoming Birthday' : 'Upcoming Work Anniversary', value: safeDate(readValue(row, ['nextDate', 'NextDate'])) };
                         } else {
-                            value = g[2] === 'DOB' ? safeBirthdayDate(value) : safeDate(value);
+                            value = safeDate(value);
                             if (g[2] === 'DOB') popupExtra = { label: 'Birthday', value: value };
                             if (g[2] === 'DOJ') popupExtra = { label: 'Date of Joining', value: value };
                         }
@@ -864,6 +1051,103 @@
                     });
                 });
             }
+
+            const organisationChartUrl = '@Url.Content("~/" + ViewBag.ClientSlug + "/Home/OrganisationChartData")' + '?client=' + encodeURIComponent(clientSlug);
+
+            function createOrganisationNode(employee, isCurrent) {
+                const card = document.createElement('div');
+                card.className = 'organisation-chart-node' + (isCurrent ? ' current' : '');
+                const name = document.createElement('div');
+                name.className = 'organisation-chart-node-name';
+                name.textContent = employee.empName || employee.EmpName || 'Employee';
+                const code = document.createElement('div');
+                code.className = 'organisation-chart-node-meta';
+                code.textContent = employee.empCode || employee.EmpCode || '';
+                const designation = document.createElement('div');
+                designation.className = 'organisation-chart-node-meta';
+                designation.textContent = employee.designationTitle || employee.DesignationTitle || '';
+                const department = document.createElement('div');
+                department.className = 'organisation-chart-node-meta';
+                department.textContent = employee.departmentTitle || employee.DepartmentTitle || '';
+                card.append(name, code, designation, department);
+                const count = Number(employee.directReportCount !== undefined ? employee.directReportCount : employee.DirectReportCount || 0);
+                const badge = document.createElement('span');
+                badge.className = 'badge ' + (isCurrent ? 'bg-primary' : 'bg-secondary');
+                badge.textContent = count + (count === 1 ? ' Direct Report' : ' Direct Reports');
+                card.appendChild(badge);
+                if (isCurrent) {
+                    const current = document.createElement('span');
+                    current.className = 'badge bg-success ms-1';
+                    current.textContent = 'You';
+                    card.appendChild(current);
+                }
+                return card;
+            }
+
+            function renderOrganisationChart(data) {
+                const status = document.getElementById('organisationChartStatus');
+                const tree = document.getElementById('organisationChartTree');
+                if (!status || !tree) return;
+                tree.replaceChildren();
+                if (!data || data.success !== true || !data.currentEmployee) {
+                    tree.hidden = true;
+                    status.hidden = false;
+                    status.textContent = data && data.message ? data.message : 'Organisation chart information is not available.';
+                    return;
+                }
+                status.hidden = true;
+                tree.hidden = false;
+                const manager = data.reportingManager || data.ReportingManager;
+                const current = data.currentEmployee || data.CurrentEmployee;
+                const reports = data.directReports || data.DirectReports || [];
+
+                if (manager) {
+                    const managerLevel = document.createElement('div');
+                    managerLevel.className = 'organisation-chart-level';
+                    managerLevel.appendChild(createOrganisationNode(manager, false));
+                    tree.appendChild(managerLevel);
+                    const managerConnector = document.createElement('div');
+                    managerConnector.className = 'organisation-chart-connector';
+                    tree.appendChild(managerConnector);
+                }
+
+                const currentLevel = document.createElement('div');
+                currentLevel.className = 'organisation-chart-level';
+                currentLevel.appendChild(createOrganisationNode(current, true));
+                tree.appendChild(currentLevel);
+
+                if (reports.length) {
+                    const connector = document.createElement('div');
+                    connector.className = 'organisation-chart-connector';
+                    tree.appendChild(connector);
+                    const reportLevel = document.createElement('div');
+                    reportLevel.className = 'organisation-chart-level organisation-chart-reports';
+                    reports.forEach(function (employee) {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'organisation-chart-report-wrap';
+                        wrap.appendChild(createOrganisationNode(employee, false));
+                        reportLevel.appendChild(wrap);
+                    });
+                    tree.appendChild(reportLevel);
+                } else {
+                    const empty = document.createElement('div');
+                    empty.className = 'organisation-chart-empty';
+                    empty.textContent = 'No active employees are currently reporting directly to you.';
+                    tree.appendChild(empty);
+                }
+            }
+
+            function loadOrganisationChart() {
+                const status = document.getElementById('organisationChartStatus');
+                if (status) { status.hidden = false; status.textContent = 'Loading organisation chart...'; }
+                fetch(organisationChartUrl, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+                    .then(function (response) { if (!response.ok) throw new Error('Organisation chart request failed.'); return response.json(); })
+                    .then(renderOrganisationChart)
+                    .catch(function () { renderOrganisationChart({ success: false, message: 'Organisation chart could not be loaded. Please refresh to try again.' }); });
+            }
+            const organisationChartRefresh = document.getElementById('organisationChartRefresh');
+            if (organisationChartRefresh) organisationChartRefresh.addEventListener('click', loadOrganisationChart);
+            loadOrganisationChart();
 
             fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store',
                 headers: { 'Accept': 'application/json' } })

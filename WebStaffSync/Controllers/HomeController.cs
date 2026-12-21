@@ -641,5 +641,71 @@ namespace WebStaffSync.Controllers
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
+
+
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> OrganisationChartData(
+            string? client,
+            CancellationToken cancellationToken)
+        {
+            if (!TryResolveEmployee(client, out var employeeId, out var error))
+                return error!;
+
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "IntegrationService:ProfileApiKey is not configured."
+                });
+
+            try
+            {
+                var api = _httpClientFactory.CreateClient("IntegrationService");
+
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Get,
+                    $"api/employee-organisation-chart/{employeeId}");
+
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+
+                using var response = await api.SendAsync(
+                    request,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    cancellationToken);
+
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    ContentType = "application/json; charset=utf-8",
+                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
+                };
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Unable to load organisation chart for employee {EmployeeId}.",
+                    employeeId);
+
+                return StatusCode(
+                    (int)HttpStatusCode.BadGateway,
+                    new
+                    {
+                        success = false,
+                        message = "Organisation chart service is currently unavailable."
+                    });
+            }
+        }
+
     }
 }
