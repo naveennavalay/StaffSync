@@ -929,24 +929,40 @@
 
 
     <section class="organisation-chart-section" aria-labelledby="organisation-chart-title">
-        <div class="section-heading">
-            <div><h2 id="organisation-chart-title">My Organisation Structure</h2><p>Your reporting manager and employees reporting directly to you</p></div>
-            <span class="section-note">Reporting hierarchy</span>
-        </div>
-        <div class="organisation-chart-panel">
-            <div class="organisation-chart-toolbar">
-                <h3>Organisation Chart</h3>
-                <div class="organisation-chart-toolbar-actions">
-                    <button type="button" id="organisationChartZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
-                    <span class="organisation-chart-zoom-label" id="organisationChartZoomLabel">100%</span>
-                    <button type="button" id="organisationChartZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
-                    <button type="button" id="organisationChartOrientation" title="Switch chart orientation" aria-label="Switch chart orientation"><i class="fas fa-sync-alt" aria-hidden="true"></i> ↻</button>
-                    <button type="button" id="organisationChartRefresh">Refresh chart</button>
+        <div class="card staffsync-dashboard-panel organisation-dashboard-panel">
+            <div class="card-header staffsync-dashboard-panel-header">
+                <div>
+                    <h2 id="organisation-chart-title">My Organisation Structure</h2>
+                    <p>Your reporting manager and employees reporting directly to you</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="section-note">Reporting hierarchy</span>
+                    <button type="button" class="panel-collapse-toggle"
+                            data-dashboard-panel-toggle="organisationChartPanelBody"
+                            aria-controls="organisationChartPanelBody"
+                            aria-expanded="true"
+                            title="Collapse My Organisation Structure"
+                            aria-label="Collapse My Organisation Structure">
+                    </button>
                 </div>
             </div>
-            <div class="organisation-chart-scroll" id="organisationChartScroll">
-                <div class="organisation-chart-empty" id="organisationChartStatus">Loading organisation chart...</div>
-                <div class="organisation-chart-viewport" id="organisationChartViewport"><div class="organisation-chart-tree" id="organisationChartTree" hidden></div></div>
+            <div class="card-body staffsync-dashboard-panel-body dashboard-panel-collapse" id="organisationChartPanelBody">
+                <div class="organisation-chart-panel">
+                    <div class="organisation-chart-toolbar">
+                        <h3>Organisation Chart</h3>
+                        <div class="organisation-chart-toolbar-actions">
+                            <button type="button" id="organisationChartZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                            <span class="organisation-chart-zoom-label" id="organisationChartZoomLabel">100%</span>
+                            <button type="button" id="organisationChartZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                            <button type="button" id="organisationChartOrientation" title="Switch chart orientation" aria-label="Switch chart orientation"><i class="fas fa-sync-alt" aria-hidden="true"></i> ↻</button>
+                            <button type="button" id="organisationChartRefresh">Refresh chart</button>
+                        </div>
+                    </div>
+                    <div class="organisation-chart-scroll" id="organisationChartScroll">
+                        <div class="organisation-chart-empty" id="organisationChartStatus">Loading organisation chart...</div>
+                        <div class="organisation-chart-viewport" id="organisationChartViewport"><div class="organisation-chart-tree" id="organisationChartTree" hidden></div></div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
