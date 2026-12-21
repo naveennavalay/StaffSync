@@ -385,14 +385,33 @@
             font-weight: 700;
         }
 
-        .organisation-chart-toolbar button {
-            border: 1px solid #d7dfeb;
-            border-radius: 7px;
-            background: #fff;
-            color: #42526b;
-            padding: 5px 10px;
-            font-size: .75rem;
+    .organisation-chart-toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .organisation-chart-toolbar button {
+        border: 1px solid #d7dfeb;
+        border-radius: 7px;
+        background: #fff;
+        color: #42526b;
+        padding: 5px 10px;
+        font-size: .75rem;
+        min-width: 34px;
+    }
+
+        .organisation-chart-toolbar button:hover {
+            background: #eef3fa;
+            border-color: #b9c8dc;
         }
+
+    .organisation-chart-zoom-label {
+        min-width: 46px;
+        text-align: center;
+        color: #68778b;
+        font-size: .72rem;
+    }
 
     .organisation-chart-scroll {
         overflow: auto;
@@ -514,6 +533,67 @@
         padding: 14px;
         text-align: center;
     }
+
+    .organisation-chart-tree.is-horizontal {
+        flex-direction: row;
+        align-items: center;
+    }
+
+        .organisation-chart-tree.is-horizontal .organisation-chart-connector {
+            width: 34px;
+            height: 2px;
+            flex: 0 0 34px;
+        }
+
+            .organisation-chart-tree.is-horizontal .organisation-chart-connector:after {
+                bottom: -3px;
+                left: auto;
+                right: 0;
+                transform: rotate(-45deg);
+            }
+
+        .organisation-chart-tree.is-horizontal .organisation-chart-reports {
+            padding-top: 0;
+            padding-left: 34px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+            .organisation-chart-tree.is-horizontal .organisation-chart-reports:before {
+                top: 50%;
+                left: 0;
+                right: auto;
+                width: 1px;
+                height: calc(100% - 140px);
+                min-height: 30px;
+                transform: translateY(-50%);
+            }
+
+        .organisation-chart-tree.is-horizontal .organisation-chart-report-wrap:before {
+            top: 50%;
+            left: -34px;
+            width: 34px;
+            height: 1px;
+        }
+
+        .organisation-chart-tree.is-horizontal .organisation-chart-report-wrap {
+            flex-direction: row;
+        }
+
+    .organisation-chart-viewport {
+        transform-origin: top center;
+        transition: transform .15s ease;
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .organisation-chart-scroll.is-horizontal {
+        min-height: 300px;
+    }
+
+        .organisation-chart-scroll.is-horizontal .organisation-chart-viewport {
+            min-width: 0;
+        }
     @@media(max - width:700px) {
         .organisation-chart-node
 
@@ -670,11 +750,17 @@
         <div class="organisation-chart-panel">
             <div class="organisation-chart-toolbar">
                 <h3>Organisation Chart</h3>
-                <button type="button" id="organisationChartRefresh">Refresh chart</button>
+                <div class="organisation-chart-toolbar-actions">
+                    <button type="button" id="organisationChartZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                    <span class="organisation-chart-zoom-label" id="organisationChartZoomLabel">100%</span>
+                    <button type="button" id="organisationChartZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                    <button type="button" id="organisationChartOrientation" title="Switch chart orientation" aria-label="Switch chart orientation"><i class="fas fa-sync-alt" aria-hidden="true"></i> ↻</button>
+                    <button type="button" id="organisationChartRefresh">Refresh chart</button>
+                </div>
             </div>
             <div class="organisation-chart-scroll" id="organisationChartScroll">
                 <div class="organisation-chart-empty" id="organisationChartStatus">Loading organisation chart...</div>
-                <div class="organisation-chart-tree" id="organisationChartTree" hidden></div>
+                <div class="organisation-chart-viewport" id="organisationChartViewport"><div class="organisation-chart-tree" id="organisationChartTree" hidden></div></div>
             </div>
         </div>
     </section>
@@ -1072,16 +1158,30 @@
                 card.append(name, code, designation, department);
                 const count = Number(employee.directReportCount !== undefined ? employee.directReportCount : employee.DirectReportCount || 0);
                 const badge = document.createElement('span');
-                badge.className = 'badge ' + (isCurrent ? 'bg-primary' : 'bg-secondary');
+                badge.className = 'badge rounded-pill ' + (isCurrent ? 'bg-primary' : 'bg-secondary');
                 badge.textContent = count + (count === 1 ? ' Direct Report' : ' Direct Reports');
                 card.appendChild(badge);
                 if (isCurrent) {
                     const current = document.createElement('span');
-                    current.className = 'badge bg-success ms-1';
+                    current.className = 'badge bg-success rounded-2 ms-1';
                     current.textContent = 'You';
                     card.appendChild(current);
                 }
                 return card;
+            }
+
+            let organisationChartZoom = 1;
+            let organisationChartOrientation = 'vertical';
+
+            function applyOrganisationChartView() {
+                const viewport = document.getElementById('organisationChartViewport');
+                const tree = document.getElementById('organisationChartTree');
+                const scroll = document.getElementById('organisationChartScroll');
+                const label = document.getElementById('organisationChartZoomLabel');
+                if (viewport) viewport.style.transform = 'scale(' + organisationChartZoom + ')';
+                if (tree) tree.classList.toggle('is-horizontal', organisationChartOrientation === 'horizontal');
+                if (scroll) scroll.classList.toggle('is-horizontal', organisationChartOrientation === 'horizontal');
+                if (label) label.textContent = Math.round(organisationChartZoom * 100) + '%';
             }
 
             function renderOrganisationChart(data) {
@@ -1135,6 +1235,7 @@
                     empty.textContent = 'No active employees are currently reporting directly to you.';
                     tree.appendChild(empty);
                 }
+                applyOrganisationChartView();
             }
 
             function loadOrganisationChart() {
@@ -1147,6 +1248,21 @@
             }
             const organisationChartRefresh = document.getElementById('organisationChartRefresh');
             if (organisationChartRefresh) organisationChartRefresh.addEventListener('click', loadOrganisationChart);
+            const organisationChartZoomIn = document.getElementById('organisationChartZoomIn');
+            const organisationChartZoomOut = document.getElementById('organisationChartZoomOut');
+            const organisationChartOrientationButton = document.getElementById('organisationChartOrientation');
+            if (organisationChartZoomIn) organisationChartZoomIn.addEventListener('click', function () {
+                organisationChartZoom = Math.min(1.6, +(organisationChartZoom + 0.1).toFixed(2));
+                applyOrganisationChartView();
+            });
+            if (organisationChartZoomOut) organisationChartZoomOut.addEventListener('click', function () {
+                organisationChartZoom = Math.max(0.5, +(organisationChartZoom - 0.1).toFixed(2));
+                applyOrganisationChartView();
+            });
+            if (organisationChartOrientationButton) organisationChartOrientationButton.addEventListener('click', function () {
+                organisationChartOrientation = organisationChartOrientation === 'vertical' ? 'horizontal' : 'vertical';
+                applyOrganisationChartView();
+            });
             loadOrganisationChart();
 
             fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store',
