@@ -69,8 +69,10 @@
             <div class="leave-request-backdrop" data-close-approval-modal="true"></div>
             <div class="leave-request-dialog leave-approval-dialog" role="document">
                 <div class="leave-request-modal-header">
-                    <div><h4 id="leaveApprovalModalTitle">Leave Approval</h4>
-                        <p>Review pending leave requests and approve or reject them.</p></div>
+                    <div>
+                        <h4 id="leaveApprovalModalTitle">Leave Approval</h4>
+                        <p>Review pending leave requests and approve or reject them.</p>
+                    </div>
                     <button type="button" class="leave-modal-close" id="closeLeaveApprovalButton" aria-label="Close leave approval">&times;</button>
                 </div>
                 <div class="leave-request-body">
@@ -87,13 +89,7 @@
                     <div class="leave-approval-grid-wrap">
                         <div id="leaveApprovalGrid"></div>
                     </div>
-                    <div class="leave-approval-comment-panel">
-                        <label for="leaveApprovalComments">Approval / Rejection Comments <span>(Optional)</span></label>
-                        <textarea id="leaveApprovalComments" class="form-control" rows="3" maxlength="500" placeholder="Enter comments for the selected request..."></textarea>
-                        <small><i class="fas fa-info-circle" aria-hidden="true"></i> Comments will be saved with the selected approval or rejection decision.</small>
-                    </div>
-                    <input type="hidden" id="selectedApprovalLeaveTRID" />
-                    <input type="hidden" id="selectedApprovalEmpID" />
+
                 </div>
             </div>
         </div>
@@ -672,12 +668,12 @@
             cursor: pointer;
         }
 
-        .my-leaves-page .leave-page-refresh:hover,
-        .my-leaves-page .leave-page-refresh:focus {
-            background: #f3f6fa;
-            border-color: #aebdca;
-            outline: none;
-        }
+            .my-leaves-page .leave-page-refresh:hover,
+            .my-leaves-page .leave-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
 
         .my-leaves-page .leave-action-dropdown {
             position: relative;
@@ -755,16 +751,16 @@
             cursor: pointer;
         }
 
-            .my-leaves-page a.leave-action-menu-item {
-                text-decoration: none;
-            }
+        .my-leaves-page a.leave-action-menu-item {
+            text-decoration: none;
+        }
 
-            .my-leaves-page .leave-action-menu-item:hover,
-            .my-leaves-page .leave-action-menu-item:focus {
-                background: #f3f6fa;
-                color: #245b88;
-                outline: none;
-            }
+        .my-leaves-page .leave-action-menu-item:hover,
+        .my-leaves-page .leave-action-menu-item:focus {
+            background: #f3f6fa;
+            color: #245b88;
+            outline: none;
+        }
         /* Leave Request popup uses the same centered modal interaction as My Advances. */
         .my-leaves-page .leave-request-modal {
             position: fixed;
@@ -859,79 +855,173 @@
             background: #DCEBF7;
         }
 
-    .my-leaves-page .leave-approval-dialog { width: min(1180px, 100%); }
-    .my-leaves-page .leave-approval-toolbar {
-        display:flex; align-items:center; justify-content:space-between; gap:14px;
-        padding:13px 15px; margin-bottom:12px; background:#f7fafd;
-        border:1px solid #d7e3ee; border-radius:9px;
-    }
-    .my-leaves-page .leave-approval-toolbar h5 { margin:0 0 3px; color:#294f72; font-size:14px; font-weight:700; }
-    .my-leaves-page .leave-approval-toolbar small { color:#718398; font-size:11px; }
-    .my-leaves-page .leave-approval-refresh {
-        display:inline-flex; align-items:center; justify-content:center; gap:7px;
-        min-height:34px; padding:7px 13px; border:1px solid #2d6da3; border-radius:6px;
-        background:#fff; color:#2d6da3; font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; cursor:pointer;
-        transition:background .15s ease, color .15s ease, box-shadow .15s ease;
-    }
-    .my-leaves-page .leave-approval-refresh:hover { background:#2d6da3; color:#fff; }
-    .my-leaves-page .leave-approval-grid-wrap {
-        overflow:hidden; background:#fff; border:1px solid #d8e1ea; border-radius:8px;
-    }
-    .my-leaves-page #leaveApprovalGrid { background:#fff; font-size:12px; }
-    .my-leaves-page #leaveApprovalGrid .k-grid-header { background:#f1f5f9; }
-    .my-leaves-page #leaveApprovalGrid .k-grid-header th { color:#315574; font-weight:700; }
-    .my-leaves-page #leaveApprovalGrid .k-grid-content { background:#fff; }
-    .my-leaves-page .leave-approval-actions { display:flex; align-items:center; gap:7px; white-space:nowrap; }
-    .my-leaves-page .leave-approval-actions button {
-        min-width:64px; padding:6px 10px; border:1px solid transparent; border-radius:5px;
-        font-family:inherit; font-size:11px; font-weight:600; line-height:1.25; cursor:pointer; box-shadow:0 1px 2px rgba(20,40,60,.08);
-    }
-    .my-leaves-page .leave-approval-actions .btn-success { background:#198754; border-color:#198754; color:#fff; }
-    .my-leaves-page .leave-approval-actions .btn-success:hover { background:#157347; }
-    .my-leaves-page .leave-approval-actions .btn-danger { background:#dc3545; border-color:#dc3545; color:#fff; }
-    .my-leaves-page .leave-approval-actions .btn-danger:hover { background:#bb2d3b; }
-    .my-leaves-page .leave-approval-actions button:disabled { opacity:.6; cursor:wait; }
-    .my-leaves-page .leave-approval-comment-panel {
-        margin-top:16px; padding:15px; background:#f7fafd; border:1px solid #d7e3ee; border-radius:9px;
-    }
-    .my-leaves-page .leave-approval-comment-panel label {
-        display:block; margin:0 0 7px; color:#304e6b; font-size:12px; font-weight:700;
-    }
-    .my-leaves-page .leave-approval-comment-panel label span { color:#8493a3; font-weight:400; }
-    .my-leaves-page #leaveApprovalComments {
-        display:block; width:100%; min-height:82px; padding:10px 12px; resize:vertical;
-        border:1px solid #cbd7e2; border-radius:6px; background:#fff; color:#34495e;
-        font:13px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:inset 0 1px 2px rgba(20,40,60,.04);
-    }
-    .my-leaves-page #leaveApprovalComments:focus {
-        border-color:#80bded; outline:0; box-shadow:0 0 0 3px rgba(45,109,163,.14);
-    }
-    .my-leaves-page .leave-approval-comment-panel small {
-        display:block; margin-top:7px; color:#718398; font-size:11px;
-    }
-    .my-leaves-page .leave-approval-comment-panel small i { margin-right:4px; color:#4d86b4; }
+        .my-leaves-page .leave-approval-dialog {
+            width: min(1180px, 100%);
+        }
+
+        .my-leaves-page .leave-approval-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 13px 15px;
+            margin-bottom: 12px;
+            background: #f7fafd;
+            border: 1px solid #d7e3ee;
+            border-radius: 9px;
+        }
+
+            .my-leaves-page .leave-approval-toolbar h5 {
+                margin: 0 0 3px;
+                color: #294f72;
+                font-size: 14px;
+                font-weight: 700;
+            }
+
+            .my-leaves-page .leave-approval-toolbar small {
+                color: #718398;
+                font-size: 11px;
+            }
+
+        .my-leaves-page .leave-approval-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 34px;
+            padding: 7px 13px;
+            border: 1px solid #2d6da3;
+            border-radius: 6px;
+            background: #fff;
+            color: #2d6da3;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+        }
+
+            .my-leaves-page .leave-approval-refresh:hover {
+                background: #2d6da3;
+                color: #fff;
+            }
+
+        .my-leaves-page .leave-approval-grid-wrap {
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #d8e1ea;
+            border-radius: 8px;
+        }
+
+        .my-leaves-page #leaveApprovalGrid {
+            background: #fff;
+            font-size: 12px;
+        }
+
+            .my-leaves-page #leaveApprovalGrid .k-grid-header {
+                background: #f1f5f9;
+            }
+
+                .my-leaves-page #leaveApprovalGrid .k-grid-header th {
+                    color: #315574;
+                    font-weight: 700;
+                }
+
+            .my-leaves-page #leaveApprovalGrid .k-grid-content {
+                background: #fff;
+            }
+
+        .my-leaves-page .leave-approval-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+            .my-leaves-page .leave-approval-actions button {
+                min-width: 64px;
+                padding: 6px 10px;
+                border: 1px solid transparent;
+                border-radius: 5px;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: 600;
+                line-height: 1.25;
+                cursor: pointer;
+                box-shadow: 0 1px 2px rgba(20,40,60,.08);
+            }
+
+            .my-leaves-page .leave-approval-actions .btn-success {
+                background: #198754;
+                border-color: #198754;
+                color: #fff;
+            }
+
+                .my-leaves-page .leave-approval-actions .btn-success:hover {
+                    background: #157347;
+                }
+
+            .my-leaves-page .leave-approval-actions .btn-danger {
+                background: #dc3545;
+                border-color: #dc3545;
+                color: #fff;
+            }
+
+                .my-leaves-page .leave-approval-actions .btn-danger:hover {
+                    background: #bb2d3b;
+                }
+
+            .my-leaves-page .leave-approval-actions button:disabled {
+                opacity: .55;
+                cursor: not-allowed;
+            }
+
+        .my-leaves-page #leaveApprovalGrid .leave-approval-comment-input {
+            display: block;
+            width: 75%;
+            min-width: 160px;
+            min-height: 48px;
+            padding: 6px 8px;
+            resize: vertical;
+            border: 1px solid #cbd7e2;
+            border-radius: 5px;
+            background: #fff;
+            color: #34495e;
+            font: 12px/1.35 "Segoe UI",system-ui,sans-serif;
+        }
+
+            .my-leaves-page #leaveApprovalGrid .leave-approval-comment-input:focus {
+                border-color: #80bded;
+                outline: 0;
+                box-shadow: 0 0 0 3px rgba(45,109,163,.14);
+            }
+
+            .my-leaves-page #leaveApprovalGrid .leave-approval-comment-input:disabled {
+                background: #f1f3f5;
+                cursor: not-allowed;
+            }
+
     body.leave-request-modal-open {
         overflow: hidden;
     }
+
     @@media (max-width: 640px) {
-        .my-leaves-page .leave-request-modal
+        .my-leaves-page .leave-request-modal {
+            padding: 10px;
+        }
 
-    {
-        padding: 10px;
-    }
+        .my-leaves-page .leave-request-dialog {
+            max-height: calc(100vh - 20px);
+        }
 
-    .my-leaves-page .leave-request-dialog {
-        max-height: calc(100vh - 20px);
-    }
+        .my-leaves-page .leave-request-modal-header {
+            padding: 16px 18px 12px;
+        }
 
-    .my-leaves-page .leave-request-modal-header {
-        padding: 16px 18px 12px;
-    }
-
-    .my-leaves-page .leave-request-dialog .leave-request-body {
-        padding: 16px 18px;
-    }
-
+        .my-leaves-page .leave-request-dialog .leave-request-body {
+            padding: 16px 18px;
+        }
     }
 
     .my-leaves-page .leave-request-body {
@@ -1032,9 +1122,9 @@
         white-space: nowrap;
     }
 
-    .my-leaves-page .leave-backdated-label input {
-        margin: 0;
-    }
+        .my-leaves-page .leave-backdated-label input {
+            margin: 0;
+        }
 
     .my-leaves-page .leave-request-actions {
         display: flex;
@@ -1368,75 +1458,75 @@
             }
     }
 
-        /* Header alignment: title block on the left, actions centered on the right. */
-        .my-leaves-page .my-leaves-title-row {
-            display: grid !important;
-            grid-template-columns: minmax(0, 1fr) auto;
-            align-items: center !important;
-            column-gap: 18px;
-            row-gap: 10px;
-            flex-wrap: nowrap !important;
-            width: 100%;
-            margin-bottom: 16px !important;
-        }
+    /* Header alignment: title block on the left, actions centered on the right. */
+    .my-leaves-page .my-leaves-title-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center !important;
+        column-gap: 18px;
+        row-gap: 10px;
+        flex-wrap: nowrap !important;
+        width: 100%;
+        margin-bottom: 16px !important;
+    }
 
         .my-leaves-page .my-leaves-title-row > .d-flex:first-child {
             min-width: 0;
             align-items: center !important;
         }
 
-        .my-leaves-page .leave-title-content {
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-        }
+    .my-leaves-page .leave-title-content {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
 
-        .my-leaves-page .leave-page-note {
-            display: block;
-            margin: 0 0 3px 0;
-            color: #52749a;
-            font-size: .68rem;
-            font-weight: 700;
-            letter-spacing: .13em;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
+    .my-leaves-page .leave-page-note {
+        display: block;
+        margin: 0 0 3px 0;
+        color: #52749a;
+        font-size: .68rem;
+        font-weight: 700;
+        letter-spacing: .13em;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
 
-        .my-leaves-page .leave-title-content h2 {
-            margin-top: 0;
-            margin-bottom: 4px !important;
-            line-height: 1.25;
+    .my-leaves-page .leave-title-content h2 {
+        margin-top: 0;
+        margin-bottom: 4px !important;
+        line-height: 1.25;
+    }
+
+    .my-leaves-page .leave-page-actions {
+        /* The note sits above the title. Offset the controls to the title row,
+                   rather than centering them against the complete note/title/description block. */
+        align-self: center !important;
+        transform: translateY(14px);
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+        gap: 10px;
+        margin: 0 !important;
+        width: auto;
+    }
+
+    @@media (max-width: 640px) {
+        .my-leaves-page .my-leaves-title-row {
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .my-leaves-page .leave-page-actions {
-            /* The note sits above the title. Offset the controls to the title row,
-               rather than centering them against the complete note/title/description block. */
-            align-self: center !important;
-            transform: translateY(14px);
-            justify-self: end;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            flex-wrap: nowrap;
-            gap: 10px;
-            margin: 0 !important;
-            width: auto;
+            transform: none;
+            justify-self: start;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            margin-top: 4px !important;
         }
-
-        @@media (max-width: 640px) {
-            .my-leaves-page .my-leaves-title-row {
-                grid-template-columns: minmax(0, 1fr);
-            }
-            .my-leaves-page .leave-page-actions {
-                transform: none;
-                justify-self: start;
-                justify-content: flex-start;
-                flex-wrap: wrap;
-                margin-top: 4px !important;
-            }
-        }
-
+    }
 </style>
 
 @section Scripts {
@@ -2002,7 +2092,6 @@
                 var closeButton = document.getElementById("closeLeaveApprovalButton");
                 var gridElement = $("#leaveApprovalGrid");
                 var message = document.getElementById("leaveApprovalMessage");
-                var comments = document.getElementById("leaveApprovalComments");
                 var refresh = document.getElementById("refreshLeaveApprovals");
                 var base = "/" + @Html.Raw(JsonSerializer.Serialize((string)ViewBag.ClientSlug)) + "/LeaveApproval/";
                 var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
@@ -2066,12 +2155,17 @@
                             { field: "ActualLeaveDateTo", title: "To", width: 112, template: function (x) { return kendo.htmlEncode(fmtDate(x.ActualLeaveDateTo)); } },
                             { field: "LeaveMode", title: "Mode", width: 100 },
                             { field: "LeaveDuration", title: "Days", width: 75, attributes: { "class": "text-right" } },
-                            { field: "LeaveComments", title: "Employee Note", width: 190 },
+                            { field: "LeaveComments", title: "Employee Note", width: 190,
+                              editable: false },
+                            { title: "Approval/Rejection Comments", width: 200, sortable: false, filterable: false,
+                              template: function () {
+                                  return '<textarea class="leave-approval-comment-input" style="width:75%" data-approval-comment maxlength="500" rows="2" aria-label="Approval or rejection comments" placeholder="Enter comment..."></textarea>';
+                              } },
                             { title: "Action", width: 155, sortable: false, filterable: false,
                               template: function (x) {
                                   return '<div class="leave-approval-actions">' +
-                                      '<button type="button" class="btn btn-success btn-sm" data-decision="approve" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '">Approve</button>' +
-                                      '<button type="button" class="btn btn-danger btn-sm" data-decision="reject" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '">Reject</button>' +
+                                      '<button type="button" class="btn btn-success btn-sm" data-decision="approve" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '" disabled>Approve</button>' +
+                                      '<button type="button" class="btn btn-danger btn-sm" data-decision="reject" data-id="' + Number(x.LeaveTRID) + '" data-emp="' + Number(x.EmpID) + '" disabled>Reject</button>' +
                                       '</div>';
                               } }
                         ]
@@ -2110,27 +2204,58 @@
                 refresh?.addEventListener("click", loadPending);
                 modal.querySelectorAll("[data-close-approval-modal='true']").forEach(function (x) { x.addEventListener("click", close); });
                 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("is-open")) close(); });
+                // Enable both decision buttons only when that row has a non-empty comment.
+                gridElement.on("input change", "textarea[data-approval-comment]", function () {
+                    var row = this.closest("tr");
+                    if (!row) return;
+                    var hasComment = this.value.trim().length > 0;
+                    row.querySelectorAll("button[data-decision]").forEach(function (button) {
+                        button.disabled = !hasComment;
+                    });
+                });
+
                 gridElement.on("click", "button[data-decision]", async function () {
                     var button = this;
+                    var row = button.closest("tr");
+                    var commentInput = row ? row.querySelector("textarea[data-approval-comment]") : null;
+                    var commentText = commentInput ? commentInput.value.trim() : "";
                     var action = button.dataset.decision;
+
+                    if (!commentText) {
+                        if (commentInput) commentInput.focus();
+                        showMessage("Please enter Approval/Rejection Comments before proceeding.", false);
+                        return;
+                    }
+
                     if (action === "reject" && !window.confirm("Are you sure you want to reject this leave request?")) return;
-                    button.disabled = true;
+
+                    var rowButtons = row ? Array.from(row.querySelectorAll("button[data-decision]")) : [button];
+                    rowButtons.forEach(function (x) { x.disabled = true; });
+                    if (commentInput) commentInput.disabled = true;
+
                     try {
                         var response = await fetch(base + (action === "approve" ? "Approve" : "Reject"), {
                             method: "POST",
                             headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
-                            body: JSON.stringify({ leaveTRID: Number(button.dataset.id), empID: Number(button.dataset.emp), comments: comments.value || "" })
+                            body: JSON.stringify({
+                                leaveTRID: Number(button.dataset.id),
+                                empID: Number(button.dataset.emp),
+                                comments: commentText
+                            })
                         });
                         var result = await response.json();
                         if (!response.ok || result.success === false)
                             throw new Error(result.message || "Unable to save leave decision.");
+
                         showMessage(result.message || (action === "approve" ? "Leave approved." : "Leave rejected."), true);
-                        comments.value = "";
                         await loadPending();
                     } catch (err) {
                         showMessage(err.message, false);
-                    } finally {
-                        button.disabled = false;
+                        if (commentInput) {
+                            commentInput.disabled = false;
+                            var hasComment = commentInput.value.trim().length > 0;
+                            rowButtons.forEach(function (x) { x.disabled = !hasComment; });
+                        }
                     }
                 });
             }
@@ -2458,13 +2583,17 @@
 }
 
 <style>
-@@media (max-width: 767.98px) { .my-leaves-page .leave-page-actions { margin-top: 0; } }
-
-        @@media (max-width: 767.98px) {
-            .my-leaves-page .leave-request-backdated {
-                grid-column: 1 / -1;
-                padding-top: 0;
-                justify-content: flex-start;
-            }
+    @@media (max-width: 767.98px) {
+        .my-leaves-page .leave-page-actions {
+            margin-top: 0;
         }
+    }
+
+    @@media (max-width: 767.98px) {
+        .my-leaves-page .leave-request-backdated {
+            grid-column: 1 / -1;
+            padding-top: 0;
+            justify-content: flex-start;
+        }
+    }
 </style>
