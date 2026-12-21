@@ -2059,9 +2059,9 @@
                         scrollable: true,
                         noRecords: { template: "No pending leave requests found." },
                         columns: [
-                            { field: "EmpName", title: "Employee", width: 190,
+                            { field: "EmpName", title: "Employee", width: 200,
                               template: function (x) { return kendo.htmlEncode(x.EmpName || "") + (x.EmpCode ? ' <small class="text-muted">(' + kendo.htmlEncode(x.EmpCode) + ')</small>' : ""); } },
-                            { field: "LeaveTypeTitle", title: "Leave Type", width: 145 },
+                            { field: "LeaveTypeTitle", title: "Leave Type", width: 200 },
                             { field: "ActualLeaveDateFrom", title: "From", width: 112, template: function (x) { return kendo.htmlEncode(fmtDate(x.ActualLeaveDateFrom)); } },
                             { field: "ActualLeaveDateTo", title: "To", width: 112, template: function (x) { return kendo.htmlEncode(fmtDate(x.ActualLeaveDateTo)); } },
                             { field: "LeaveMode", title: "Mode", width: 100 },
