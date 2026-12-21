@@ -47,7 +47,10 @@
         /* Marker dots sit on the progress line; their time labels remain above it. */
         #staffSyncAttendanceClock .staffsync-shift-hour-markers .staffsync-shift-hour-dot,
         #staffSyncAttendanceClock .staffsync-shift-hour-markers .staffsync-hour-marker-dot {
-            top: 50%;
+            /* The marker container is aligned to the top edge of the track.
+               Add 3px to the vertical centre to compensate for the track's
+               rendered height and place each dot exactly on the line centre. */
+            top: calc(50% + 3px);
             transform: translate(-50%, -50%);
         }
 </style>
