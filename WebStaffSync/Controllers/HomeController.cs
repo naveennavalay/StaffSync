@@ -188,7 +188,8 @@ namespace WebStaffSync.Controllers
                 new DashboardApiRequest("leaves", $"api/employee-leaves/{employeeId}", apiKey),
                 new DashboardApiRequest("advances", $"api/employee-advances/{employeeId}", apiKey),
                 new DashboardApiRequest("assets", $"api/employee-assets/{employeeId}", apiKey),
-                new DashboardApiRequest("reimbursements", $"api/employee-reimbursements/{employeeId}", apiKey)
+                new DashboardApiRequest("reimbursements", $"api/employee-reimbursements/{employeeId}", apiKey),
+                new DashboardApiRequest("highlights", $"api/employee-dashboard-highlights/{employeeId}", apiKey)
             };
 
             try
@@ -202,6 +203,7 @@ namespace WebStaffSync.Controllers
                 var advances = byName["advances"];
                 var assets = byName["assets"];
                 var reimbursements = byName["reimbursements"];
+                var highlights = byName["highlights"];
 
                 return Json(new
                 {
@@ -212,6 +214,7 @@ namespace WebStaffSync.Controllers
                     advances = BuildAdvanceCard(advances),
                     assets = BuildAssetCard(assets),
                     reimbursements = BuildReimbursementCard(reimbursements),
+                    peopleHighlights = BuildPeopleHighlights(highlights),
                     payslips = new
                     {
                         available = false,
@@ -231,6 +234,26 @@ namespace WebStaffSync.Controllers
                 return StatusCode((int)HttpStatusCode.BadGateway,
                     new { success = false, message = "Dashboard information is temporarily unavailable." });
             }
+        }
+
+
+        private static object BuildPeopleHighlights(DashboardApiResult result)
+        {
+            if (!result.Success)
+                return new { available = false, message = "People information could not be loaded." };
+
+            var root = result.Root;
+            return new
+            {
+                available = true,
+                birthdayToday = FirstArray(root, "birthdayToday"),
+                upcomingBirthdays = FirstArray(root, "upcomingBirthdays"),
+                workAnniversaryToday = FirstArray(root, "workAnniversaryToday"),
+                upcomingWorkAnniversaries = FirstArray(root, "upcomingWorkAnniversaries"),
+                peopleOnLeaveToday = FirstArray(root, "peopleOnLeaveToday"),
+                joinedToday = FirstArray(root, "joinedToday"),
+                recentlyJoined = FirstArray(root, "recentlyJoined")
+            };
         }
 
         private sealed class DashboardApiRequest
