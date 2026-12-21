@@ -416,6 +416,8 @@
     .organisation-chart-scroll {
         overflow: auto;
         padding: 18px 8px 24px;
+        max-width: 100%;
+        max-height: 520px;
     }
 
     .organisation-chart-tree {
@@ -469,10 +471,45 @@
         overflow-wrap: anywhere;
     }
 
-    .organisation-chart-node .badge {
+    .organisation-chart-node .org-report-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        min-height: 20px;
+        padding: 3px 7px;
         margin-top: 9px;
-        font-size: .66rem;
+        border-radius: 50rem;
+        background-color: #0d6efd !important;
+        color: #fff !important;
+        font-size: .68rem;
+        line-height: 1;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+
+    .organisation-chart-node .org-report-count-label {
+        display: inline-block;
+        margin: 9px 0 0 5px;
+        color: #fff;
+        font-size: .68rem;
         font-weight: 600;
+        vertical-align: middle;
+    }
+
+    .organisation-chart-node .org-you-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 9px 0 0 6px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background-color: #198754 !important;
+        color: #fff !important;
+        font-size: .66rem;
+        line-height: 1.2;
+        font-weight: 700;
+        vertical-align: middle;
     }
 
     .organisation-chart-connector {
@@ -537,6 +574,7 @@
     .organisation-chart-tree.is-horizontal {
         flex-direction: row;
         align-items: center;
+        justify-content: center;
     }
 
         .organisation-chart-tree.is-horizontal .organisation-chart-connector {
@@ -581,10 +619,12 @@
         }
 
     .organisation-chart-viewport {
-        transform-origin: top center;
+        transform-origin: top left;
         transition: transform .15s ease;
         width: max-content;
         min-width: 100%;
+        display: flex;
+        justify-content: center;
     }
 
     .organisation-chart-scroll.is-horizontal {
@@ -1157,13 +1197,21 @@
                 department.textContent = employee.departmentTitle || employee.DepartmentTitle || '';
                 card.append(name, code, designation, department);
                 const count = Number(employee.directReportCount !== undefined ? employee.directReportCount : employee.DirectReportCount || 0);
+                // Keep the numeric report count inside a Bootstrap-style rounded badge.
                 const badge = document.createElement('span');
-                badge.className = 'badge rounded-pill ' + (isCurrent ? 'bg-primary' : 'bg-secondary');
-                badge.textContent = count + (count === 1 ? ' Direct Report' : ' Direct Reports');
+                badge.className = 'badge rounded-pill org-report-count-badge';
+                badge.textContent = String(count);
+                badge.setAttribute('aria-label', count + (count === 1 ? ' direct report' : ' direct reports'));
                 card.appendChild(badge);
+
+                const reportLabel = document.createElement('span');
+                reportLabel.className = 'org-report-count-label';
+                reportLabel.textContent = count === 1 ? 'Direct Report' : 'Direct Reports';
+                card.appendChild(reportLabel);
+
                 if (isCurrent) {
                     const current = document.createElement('span');
-                    current.className = 'badge bg-success rounded-2 ms-1';
+                    current.className = 'badge org-you-badge';
                     current.textContent = 'You';
                     card.appendChild(current);
                 }
@@ -1171,16 +1219,33 @@
             }
 
             let organisationChartZoom = 1;
-            let organisationChartOrientation = 'vertical';
+            let organisationChartOrientation = 'horizontal';
 
             function applyOrganisationChartView() {
                 const viewport = document.getElementById('organisationChartViewport');
                 const tree = document.getElementById('organisationChartTree');
                 const scroll = document.getElementById('organisationChartScroll');
                 const label = document.getElementById('organisationChartZoomLabel');
-                if (viewport) viewport.style.transform = 'scale(' + organisationChartZoom + ')';
                 if (tree) tree.classList.toggle('is-horizontal', organisationChartOrientation === 'horizontal');
                 if (scroll) scroll.classList.toggle('is-horizontal', organisationChartOrientation === 'horizontal');
+                if (viewport) {
+                    viewport.style.transformOrigin = 'top left';
+                    viewport.style.transform = 'scale(' + organisationChartZoom + ')';
+                    // CSS transforms do not contribute to layout dimensions. Explicitly
+                    // size the viewport so native scrollbars cover the scaled chart.
+                    if (tree && !tree.hidden) {
+                        const baseWidth = Math.max(tree.scrollWidth, tree.offsetWidth);
+                        const baseHeight = Math.max(tree.scrollHeight, tree.offsetHeight);
+                        // Keep the unscaled viewport at least as wide as the visible
+                        // scroll area so the chart can be centred when it fits. When
+                        // zoomed beyond the available width, retain the full scaled
+                        // dimensions so the native scrollbars can reach every node.
+                        const visibleWidth = scroll ? scroll.clientWidth : baseWidth;
+                        const layoutWidth = Math.max(baseWidth, visibleWidth / organisationChartZoom);
+                        viewport.style.width = Math.ceil(layoutWidth * organisationChartZoom) + 'px';
+                        viewport.style.height = Math.ceil(baseHeight * organisationChartZoom) + 'px';
+                    }
+                }
                 if (label) label.textContent = Math.round(organisationChartZoom * 100) + '%';
             }
 
