@@ -89,11 +89,164 @@ namespace IntegrationService.Controllers
                         message = "The leave request is no longer pending or does not belong to this tenant."
                     });
 
-                int result = approve
-                    ? leave.ApproveLeave(request.LeaveTRID, request.EmpID,
-                        request.Comments ?? string.Empty, request.ApproverID)
-                    : leave.RejectLeave(request.LeaveTRID, request.EmpID,
-                        request.Comments ?? string.Empty, request.ApproverID);
+                int result;
+
+                if (approve)
+                {
+                    // Retrieve the exact leave transaction details. The WebStaffSync
+                    // request flow creates one transaction per date for full-day
+                    // requests and one transaction for a half-day request.
+                    var details = leave.getSpecificEmployeeSpecificLeaveInfo(request.LeaveTRID);
+                    var detail = details == null
+                        ? null
+                        : details.FirstOrDefault(x => x.EmpID == request.EmpID);
+
+                    if (detail == null)
+                        return Content(HttpStatusCode.Conflict, new
+                        {
+                            success = false,
+                            message = "The leave transaction details could not be loaded."
+                        });
+
+                    DateTime attendanceDate = detail.ActualLeaveDateFrom.Date;
+                    if (attendanceDate == DateTime.MinValue)
+                        return BadRequest("The leave attendance date is invalid.");
+
+                    string leaveAttendanceStatus = "Leave : " + (row.LeaveTypeTitle ?? string.Empty);
+
+                    // 1. Update EmpDailyAttendanceInfo, using the same DAL methods
+                    // as the desktop frmLeavesApproval Save handler.
+                    var attendance = new clsAttendanceMas();
+                    var existingAttendance = attendance.GetEmployeeSpecificDailyAttendanceInfo(
+                        request.EmpID, attendanceDate);
+
+                    if (existingAttendance == null ||
+                        string.IsNullOrWhiteSpace(existingAttendance.AttStatus))
+                    {
+                        if (attendance.InsertDailyAttendance(
+                            request.EmpID, attendanceDate,
+                            leaveAttendanceStatus, request.LeaveTRID) <= 0)
+                        {
+                            return Content(HttpStatusCode.Conflict, new
+                            {
+                                success = false,
+                                message = "Daily attendance could not be inserted. The leave request remains pending."
+                            });
+                        }
+                    }
+                    else if (string.Equals(
+                        existingAttendance.AttStatus.Trim(),
+                        "Present",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (attendance.UpdateDailyAttendance(
+                            request.EmpID, attendanceDate,
+                            leaveAttendanceStatus, request.LeaveTRID) <= 0)
+                        {
+                            return Content(HttpStatusCode.Conflict, new
+                            {
+                                success = false,
+                                message = "Daily attendance could not be updated. The leave request remains pending."
+                            });
+                        }
+                    }
+                    else if (existingAttendance.AttStatus.IndexOf(
+                        leaveAttendanceStatus,
+                        StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        string combinedStatus =
+                            existingAttendance.AttStatus + ", " + leaveAttendanceStatus;
+
+                        if (attendance.UpdateDailyAttendance(
+                            request.EmpID, attendanceDate,
+                            combinedStatus, request.LeaveTRID) <= 0)
+                        {
+                            return Content(HttpStatusCode.Conflict, new
+                            {
+                                success = false,
+                                message = "Daily attendance could not be updated. The leave request remains pending."
+                            });
+                        }
+                    }
+
+                    // 2. Update MnthlyAttdInfo for the relevant day.
+                    DateTime attendanceMonth =
+                        new DateTime(attendanceDate.Year, attendanceDate.Month, 1);
+
+                    var monthlyAttendance = new clsEmpMnthlyAttdInfo();
+                    var monthlyRows = monthlyAttendance.getEmployeeMonthlyAttendanceInfo(
+                        request.EmpID, attendanceMonth);
+
+                    int monthlySlNo =
+                        monthlyRows != null && monthlyRows.Count > 0
+                            ? monthlyRows[0].SlNo
+                            : monthlyAttendance.InsertMonthlyAttendanceInfo(
+                                request.EmpID, attendanceMonth);
+
+                    if (monthlySlNo <= 0)
+                        return Content(HttpStatusCode.Conflict, new
+                        {
+                            success = false,
+                            message = "Monthly attendance could not be created. The leave request remains pending."
+                        });
+
+                    if (monthlyAttendance.UpdateMonthlyAttendanceInfo(
+                        monthlySlNo,
+                        request.EmpID,
+                        attendanceMonth,
+                        "Day" + attendanceDate.Day,
+                        leaveAttendanceStatus) <= 0)
+                    {
+                        return Content(HttpStatusCode.Conflict, new
+                        {
+                            success = false,
+                            message = "Monthly attendance could not be updated. The leave request remains pending."
+                        });
+                    }
+
+                    // 3. Mark the leave approved only after attendance operations succeed.
+                    result = leave.ApproveLeave(
+                        request.LeaveTRID,
+                        request.EmpID,
+                        request.Comments ?? string.Empty,
+                        request.ApproverID);
+
+                    if (result > 0)
+                    {
+                        // Preserve the current version's LeaveMas aggregate balance update.
+                        // The web request flow has already reserved the specific entitlement;
+                        // this updates only the aggregate LeaveMas balance.
+                        int leaveMasId = leave.getMaxLeaveMasID(request.EmpID);
+                        decimal currentOverallBalance = leave.getBalanceLeave(request.EmpID);
+                        decimal approvedDuration = Convert.ToDecimal(row.LeaveDuration);
+                        decimal newOverallBalance = currentOverallBalance - approvedDuration;
+
+                        if (leaveMasId <= 0 ||
+                            leave.UpdateEmployeeLeaveBalance(
+                                leaveMasId,
+                                request.EmpID,
+                                currentOverallBalance,
+                                newOverallBalance,
+                                DateTime.Now) <= 0)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "LeaveMas balance update failed after approval. EmployeeID={0}; LeaveMasID={1}; LeaveTRID={2}; CurrentBalance={3}; ApprovedDuration={4}.",
+                                request.EmpID, leaveMasId, request.LeaveTRID,
+                                currentOverallBalance, approvedDuration);
+
+                            return InternalServerError();
+                        }
+                    }
+                }
+                else
+                {
+                    // Preserve the current rejection workflow; rejection does not update attendance.
+                    result = leave.RejectLeave(
+                        request.LeaveTRID,
+                        request.EmpID,
+                        request.Comments ?? string.Empty,
+                        request.ApproverID);
+                }
 
                 if (result <= 0)
                     return Content(HttpStatusCode.Conflict, new
@@ -101,35 +254,6 @@ namespace IntegrationService.Controllers
                         success = false,
                         message = "The leave transaction was not updated."
                     });
-
-                // Match frmLeavesApproval.btnSaveDetails_Click:
-                // after a positive leave approval, update the aggregate
-                // LeaveMas.BalanceLeaves value using UpdateEmployeeLeaveBalance.
-                // The web request flow has already deducted the specific
-                // EmpLeaveEntitlement balance, so do not deduct that again here.
-                if (approve)
-                {
-                    int leaveMasId = leave.getMaxLeaveMasID(request.EmpID);
-                    decimal currentOverallBalance = leave.getBalanceLeave(request.EmpID);
-                    decimal approvedDuration = Convert.ToDecimal(row.LeaveDuration);
-                    decimal newOverallBalance = currentOverallBalance - approvedDuration;
-
-                    if (leaveMasId <= 0 ||
-                        leave.UpdateEmployeeLeaveBalance(
-                            leaveMasId,
-                            request.EmpID,
-                            currentOverallBalance,
-                            newOverallBalance,
-                            DateTime.Now) <= 0)
-                    {
-                        System.Diagnostics.Trace.TraceError(
-                            "LeaveMas balance update failed after approval. EmployeeID={0}; LeaveMasID={1}; LeaveTRID={2}; CurrentBalance={3}; ApprovedDuration={4}.",
-                            request.EmpID, leaveMasId, request.LeaveTRID,
-                            currentOverallBalance, approvedDuration);
-
-                        return InternalServerError();
-                    }
-                }
 
                 return Ok(new
                 {
