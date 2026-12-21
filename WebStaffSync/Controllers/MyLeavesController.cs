@@ -190,19 +190,113 @@ namespace WebStaffSync.Controllers
                     return StatusCode((int)response.StatusCode, new { success = false, message = errorMessage });
                 }
 
-                using var document = JsonDocument.Parse(responseText);
-                var root = document.RootElement;
+                // IntegrationService may successfully save the leave request but return
+                // an empty/non-JSON response body. A response-body parsing failure here
+                // must not turn an already-saved request into an HTTP 500 in the UI.
+                var successMessageText = "Leave request submitted successfully.";
+
+                if (!string.IsNullOrWhiteSpace(responseText))
+                {
+                    try
+                    {
+                        using var document = JsonDocument.Parse(responseText);
+                        var root = document.RootElement;
+
+                        if (root.ValueKind == JsonValueKind.Object)
+                        {
+                            if (root.TryGetProperty("message", out var successMessage) ||
+                                root.TryGetProperty("Message", out successMessage))
+                            {
+                                var returnedMessage = successMessage.ToString();
+                                if (!string.IsNullOrWhiteSpace(returnedMessage))
+                                    successMessageText = returnedMessage;
+                            }
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        // The HTTP status is successful, so treat the save as successful.
+                        // Do not expose a parsing error after the database operation completed.
+                        _logger.LogWarning(
+                            "IntegrationService successfully processed leave request for employee {EmployeeId}, but returned a non-JSON success response.",
+                            employeeId);
+                    }
+                }
+
                 return Ok(new
                 {
                     success = true,
-                    message = root.TryGetProperty("message", out var successMessage)
-                        ? successMessage.ToString() : "Leave request submitted successfully."
+                    message = successMessageText
                 });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Leave request submission failed for employee {EmployeeId}.", employeeId);
                 return StatusCode(500, new { success = false, message = "Unable to submit the leave request at this time." });
+            }
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Global Administrator")]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> Count(string? client)
+        {
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out var clientSlug, out var redirect) || redirect)
+                return BadRequest(new { success = false, message = "Invalid client context. Please reload the page." });
+
+            var employeeIdText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(employeeIdText, out var approverId) || approverId <= 0)
+                return Forbid();
+
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "Leave approval service is not configured." });
+
+            try
+            {
+                // Reuse the existing IntegrationService leave-approval queue.
+                // No new DAL query or duplicate approval workflow is introduced.
+                var http = _httpClientFactory.CreateClient("IntegrationService");
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Get,
+                    $"api/leave-approvals/pending?approverId={approverId}");
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+
+                using var response = await http.SendAsync(request);
+                var responseText = await response.Content.ReadAsStringAsync();
+
+                Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                Response.Headers["Pragma"] = "no-cache";
+                Response.Headers["Expires"] = "0";
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning(
+                        "Pending leave approval count lookup returned HTTP {StatusCode} for approver {ApproverId}.",
+                        (int)response.StatusCode, approverId);
+                    return StatusCode((int)response.StatusCode,
+                        new { success = false, message = "Unable to retrieve pending leave approvals." });
+                }
+
+                using var document = JsonDocument.Parse(responseText);
+                var root = document.RootElement;
+                var count = 0;
+
+                if (root.ValueKind == JsonValueKind.Object &&
+                    root.TryGetProperty("items", out var items) &&
+                    items.ValueKind == JsonValueKind.Array)
+                {
+                    count = items.GetArrayLength();
+                }
+
+                return Ok(new { success = true, count });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Pending leave approval count lookup failed for approver {ApproverId}.", approverId);
+                return StatusCode(502,
+                    new { success = false, message = "Leave approval service is currently unavailable." });
             }
         }
 

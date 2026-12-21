@@ -23,7 +23,8 @@
     @await RenderSectionAsync("Styles", required: false)
     <style>
         /* Small notification dot for approvals awaiting the signed-in employee. */
-        .sidebar-link .my-approvals-pending-dot {
+        .sidebar-link .my-approvals-pending-dot,
+        .sidebar-link .my-leaves-pending-dot {
             display: inline-block;
             width: 8px;
             height: 8px;
@@ -35,7 +36,8 @@
             flex: 0 0 8px;
         }
 
-            .sidebar-link .my-approvals-pending-dot[hidden] {
+            .sidebar-link .my-approvals-pending-dot[hidden],
+            .sidebar-link .my-leaves-pending-dot[hidden] {
                 display: none !important;
             }
     </style>
@@ -91,10 +93,18 @@
                     <span>My Attendance</span>
                 </a>
 
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyLeaves" ? "active" : "")"
-                   asp-controller="MyLeaves" asp-action="Index" asp-route-client="@clientSlug">
+                <a id="myLeavesNavLink"
+                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyLeaves" ? "active" : "")"
+                   asp-controller="MyLeaves" asp-action="Index" asp-route-client="@clientSlug"
+                   data-count-url="@Url.Action("Count", "MyLeaves", new { client = clientSlug })">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M8 3.5v4l-3.5 6a5.5 5.5 0 0 0 4.8 8h5.4a5.5 5.5 0 0 0 4.8-8L16 7.5v-4"></path><path d="M7 15h10"></path></svg>
                     <span>My Leaves</span>
+                    @if (User.IsInRole("Global Administrator"))
+                    {
+                        <span id="myLeavesPendingDot" class="my-leaves-pending-dot" hidden
+                              role="img" aria-label="Pending leave approvals"
+                              title="You have pending leave approvals"></span>
+                    }
                 </a>
 
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyPayslips" ? "active" : "")"
@@ -250,6 +260,72 @@
 
             // Refresh after the user returns from processing an approval.
             window.addEventListener("focus", refreshMyApprovalsIndicator);
+        })();
+
+        // My Leaves uses the existing leave-approval queue to determine whether
+        // the signed-in Global Administrator has leave requests awaiting action.
+        (function () {
+            "use strict";
+
+            var leavesLink = document.getElementById("myLeavesNavLink");
+            var pendingLeaveDot = document.getElementById("myLeavesPendingDot");
+
+            if (!leavesLink || !pendingLeaveDot) return;
+
+            var countUrl = leavesLink.getAttribute("data-count-url");
+            if (!countUrl) return;
+
+            var refreshInProgress = false;
+
+            async function refreshMyLeavesIndicator() {
+                if (refreshInProgress || document.visibilityState === "hidden") return;
+
+                refreshInProgress = true;
+                try {
+                    var response = await fetch(
+                        countUrl + (countUrl.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now(),
+                        {
+                            method: "GET",
+                            credentials: "same-origin",
+                            cache: "no-store",
+                            headers: { "Accept": "application/json" }
+                        });
+
+                    if (!response.ok) throw new Error("Unable to retrieve pending leave approval count.");
+
+                    var result = await response.json();
+                    if (result && result.success === true) {
+                        var pendingCount = Number(result.count || 0);
+                        var hasPendingLeaveApprovals = Number.isFinite(pendingCount) && pendingCount > 0;
+
+                        pendingLeaveDot.hidden = !hasPendingLeaveApprovals;
+                        leavesLink.setAttribute(
+                            "aria-label",
+                            hasPendingLeaveApprovals
+                                ? "My Leaves - pending leave approvals available"
+                                : "My Leaves");
+                        pendingLeaveDot.title = hasPendingLeaveApprovals
+                            ? pendingCount + " pending leave approval(s)"
+                            : "";
+                    }
+                } catch (error) {
+                    // Keep the last known indicator state if the service is temporarily unavailable.
+                    console.warn("My Leaves indicator refresh failed.", error);
+                } finally {
+                    refreshInProgress = false;
+                }
+            }
+
+            refreshMyLeavesIndicator();
+            window.setInterval(refreshMyLeavesIndicator, 60000);
+
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible") {
+                    refreshMyLeavesIndicator();
+                }
+            });
+
+            window.addEventListener("focus", refreshMyLeavesIndicator);
         })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
