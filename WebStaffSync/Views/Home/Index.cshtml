@@ -729,6 +729,65 @@
         padding: 12px 15px 14px;
         background: #F5F7FB;
     }
+
+
+    /* Dashboard panels: accessible expand/collapse controls. */
+    .staffsync-dashboard-panel-header,
+    .people-highlight-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .panel-collapse-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #b8d0df;
+        border-radius: 9px;
+        color: #526f82;
+        background: #f7fbfd;
+        cursor: pointer;
+        font: inherit;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    }
+
+        .panel-collapse-toggle:hover,
+        .panel-collapse-toggle:focus-visible {
+            color: #245da8;
+            border-color: #8eb5cc;
+            background: #edf6fb;
+            outline: none;
+        }
+
+        /* Draw the chevron with CSS so it does not depend on Bootstrap Icons being loaded. */
+        .panel-collapse-toggle::before {
+            content: "";
+            display: block;
+            width: 9px;
+            height: 9px;
+            border-top: 2px solid currentColor;
+            border-left: 2px solid currentColor;
+            transform: translateY(2px) rotate(45deg);
+            transition: transform .18s ease;
+        }
+
+        .panel-collapse-toggle[aria-expanded="false"]::before {
+            transform: translateY(-2px) rotate(225deg);
+        }
+
+    .dashboard-panel-collapse[hidden] {
+        display: none !important;
+    }
+
+    .people-highlight-card-header h3 {
+        margin: 0;
+    }
 </style>
 
 <div class="staffsync-home-dashboard">
@@ -778,9 +837,13 @@
                 <h2 id="your-services-title">Your services</h2>
                 <p>Quick access to your employee information</p>
             </div>
-            <span class="section-note">Personal access only</span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="section-note">Personal access only</span>
+                <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="yourServicesPanelBody" aria-controls="yourServicesPanelBody" aria-expanded="true" title="Collapse Your services" aria-label="Collapse Your services">
+                </button>
+            </div>
         </div>
-        <div class="card-body staffsync-dashboard-panel-body">
+        <div class="card-body staffsync-dashboard-panel-body dashboard-panel-collapse" id="yourServicesPanelBody">
             <section class="service-grid" aria-label="Employee services">
                 <article class="service-card service-attendance">
                     <div class="service-card-top">
@@ -894,13 +957,76 @@
             <span class="section-note">Company overview</span>
         </div>
         <div class="people-highlights-grid">
-            <article class="card people-highlight-card people-highlight-full"><div class="card-header people-highlight-card-header"><h3>People On Leave (Today)</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-on-leave-today"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>Birthday Anniversary (Today)</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-birthday-today"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>Upcoming Birthday</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-upcoming-birthdays"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>Work Anniversary (Today)</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-work-anniversary-today"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>Upcoming Work Anniversary</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-upcoming-work-anniversaries"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>People Joined (Today)</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-joined-today"><div class="people-highlight-empty">Loading...</div></div></div></article>
-            <article class="card people-highlight-card"><div class="card-header people-highlight-card-header"><h3>People Recently Joined</h3></div><div class="card-body people-highlight-card-body"><div class="people-highlight-list" id="people-recently-joined"><div class="people-highlight-empty">Loading...</div></div></div></article>
+            <article class="card people-highlight-card people-highlight-full">
+                <div class="card-header people-highlight-card-header">
+                    <h3>People On Leave (Today)</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="peopleOnLeaveTodayPanelBody" aria-controls="peopleOnLeaveTodayPanelBody" aria-expanded="true" title="Collapse People On Leave (Today)" aria-label="Collapse People On Leave (Today)">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="peopleOnLeaveTodayPanelBody">
+                    <div class="people-highlight-list" id="people-on-leave-today"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>Birthday Anniversary (Today)</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="birthdayAnniversaryTodayPanelBody" aria-controls="birthdayAnniversaryTodayPanelBody" aria-expanded="true" title="Collapse Birthday Anniversary (Today)" aria-label="Collapse Birthday Anniversary (Today)">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="birthdayAnniversaryTodayPanelBody">
+                    <div class="people-highlight-list" id="people-birthday-today"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>Upcoming Birthday</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="upcomingBirthdayPanelBody" aria-controls="upcomingBirthdayPanelBody" aria-expanded="true" title="Collapse Upcoming Birthday" aria-label="Collapse Upcoming Birthday">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="upcomingBirthdayPanelBody">
+                    <div class="people-highlight-list" id="people-upcoming-birthdays"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>Work Anniversary (Today)</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="workAnniversaryTodayPanelBody" aria-controls="workAnniversaryTodayPanelBody" aria-expanded="true" title="Collapse Work Anniversary (Today)" aria-label="Collapse Work Anniversary (Today)">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="workAnniversaryTodayPanelBody">
+                    <div class="people-highlight-list" id="people-work-anniversary-today"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>Upcoming Work Anniversary</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="upcomingWorkAnniversaryPanelBody" aria-controls="upcomingWorkAnniversaryPanelBody" aria-expanded="true" title="Collapse Upcoming Work Anniversary" aria-label="Collapse Upcoming Work Anniversary">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="upcomingWorkAnniversaryPanelBody">
+                    <div class="people-highlight-list" id="people-upcoming-work-anniversaries"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>People Joined (Today)</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="peopleJoinedTodayPanelBody" aria-controls="peopleJoinedTodayPanelBody" aria-expanded="true" title="Collapse People Joined (Today)" aria-label="Collapse People Joined (Today)">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="peopleJoinedTodayPanelBody">
+                    <div class="people-highlight-list" id="people-joined-today"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
+            <article class="card people-highlight-card">
+                <div class="card-header people-highlight-card-header">
+                    <h3>People Recently Joined</h3>
+                    <button type="button" class="panel-collapse-toggle" data-dashboard-panel-toggle="peopleRecentlyJoinedPanelBody" aria-controls="peopleRecentlyJoinedPanelBody" aria-expanded="true" title="Collapse People Recently Joined" aria-label="Collapse People Recently Joined">
+                    </button>
+                </div>
+                <div class="card-body people-highlight-card-body dashboard-panel-collapse" id="peopleRecentlyJoinedPanelBody">
+                    <div class="people-highlight-list" id="people-recently-joined"><div class="people-highlight-empty">Loading...</div></div>
+                </div>
+            </article>
         </div>
     </section>
 
@@ -954,6 +1080,24 @@
     <script>
         (function () {
             "use strict";
+
+            // Expand/collapse dashboard panels without relying on a particular Bootstrap JS version.
+            document.querySelectorAll('[data-dashboard-panel-toggle]').forEach(function (toggle) {
+                toggle.addEventListener('click', function () {
+                    const targetId = toggle.getAttribute('data-dashboard-panel-toggle');
+                    const target = targetId ? document.getElementById(targetId) : null;
+                    if (!target) return;
+
+                    const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+                    const nextExpanded = !isExpanded;
+                    target.hidden = !nextExpanded;
+                    toggle.setAttribute('aria-expanded', String(nextExpanded));
+                    const panelName = (toggle.getAttribute('aria-label') || '')
+                        .replace(/^(Expand|Collapse)\s+/i, '');
+                    toggle.setAttribute('aria-label', (nextExpanded ? 'Collapse ' : 'Expand ') + panelName);
+                    toggle.setAttribute('title', (nextExpanded ? 'Collapse ' : 'Expand ') + panelName);
+                });
+            });
 
             // Keep both dashboard date displays in the requested format:
             // dd-MMM-yyyy DayName (example: 21-Dec-2026 Monday).
