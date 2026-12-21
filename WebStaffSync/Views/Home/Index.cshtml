@@ -634,23 +634,33 @@
         .organisation-chart-scroll.is-horizontal .organisation-chart-viewport {
             min-width: 0;
         }
-    @@media(max - width:700px) {
-        .organisation-chart-node
 
-    {
-        width: 220px;
+    @@media(max-width:700px) {
+        .organisation-chart-node {
+            width: 220px;
+        }
+
+        .organisation-chart-level {
+            gap: 12px;
+        }
+
+        .organisation-chart-toolbar {
+            align-items: flex-start;
+            flex-direction: column;
+        }
     }
 
-    .organisation-chart-level {
-        gap: 12px;
+    /* Show the signed-in employee's name directly below the email in the shared header/sidebar. */
+    .staffsync-employee-name-under-email {
+        display: block;
+        margin-top: 2px;
+        color: #7b8798;
+        font-size: .68rem;
+        font-weight: 500;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
     }
-
-    .organisation-chart-toolbar {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    }</style>
+</style>
 
 <div class="staffsync-home-dashboard">
     @{
@@ -661,7 +671,7 @@
     <div class="page-heading">
         <div>
             <div class="page-eyebrow">EMPLOYEE SELF-SERVICE</div>
-            <h1>Good to see you, @firstName <span class="greeting-wave">👋</span></h1>
+            <h1>Good to see you, <span id="dashboardGreetingEmployeeName">@firstName</span> <span class="greeting-wave">👋</span></h1>
             <p>Here’s your personal StaffSync workspace at a glance.</p>
         </div>
         <div class="heading-date">
@@ -1249,6 +1259,35 @@
                 if (label) label.textContent = Math.round(organisationChartZoom * 100) + '%';
             }
 
+            // The shared layout renders the signed-in email in two places (sidebar and top header).
+            // Use the current employee name returned by the existing organisation-chart API and
+            // place it immediately below each matching email without changing the layout file.
+            const signedInEmail = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User?.Identity?.Name ?? ""));
+
+            function showEmployeeNameBelowEmail(employeeName) {
+                const name = String(employeeName || '').trim();
+                if (!name) return;
+
+                const expectedEmail = String(signedInEmail || '').trim().toLowerCase();
+                const candidates = Array.from(document.querySelectorAll('a, span, strong, div, p, small, label'))
+                    .filter(function (element) {
+                        return element.children.length === 0 && /^\S+@@\S+\.\S+$/.test((element.textContent || '').trim());
+                    });
+
+                candidates.forEach(function (emailElement) {
+                    const actualEmail = (emailElement.textContent || '').trim().toLowerCase();
+                    if (expectedEmail && actualEmail !== expectedEmail) return;
+
+                    let nameElement = emailElement.nextElementSibling;
+                    if (!nameElement || !nameElement.classList || !nameElement.classList.contains('staffsync-employee-name-under-email')) {
+                        nameElement = document.createElement('span');
+                        nameElement.className = 'staffsync-employee-name-under-email';
+                        emailElement.insertAdjacentElement('afterend', nameElement);
+                    }
+                    nameElement.textContent = name;
+                });
+            }
+
             function renderOrganisationChart(data) {
                 const status = document.getElementById('organisationChartStatus');
                 const tree = document.getElementById('organisationChartTree');
@@ -1265,6 +1304,12 @@
                 const manager = data.reportingManager || data.ReportingManager;
                 const current = data.currentEmployee || data.CurrentEmployee;
                 const reports = data.directReports || data.DirectReports || [];
+                const signedInEmployeeName = current.empName || current.EmpName || current.employeeName || current.EmployeeName || '';
+                showEmployeeNameBelowEmail(signedInEmployeeName);
+                const greetingName = document.getElementById('dashboardGreetingEmployeeName');
+                if (greetingName && String(signedInEmployeeName).trim()) {
+                    greetingName.textContent = String(signedInEmployeeName).trim();
+                }
 
                 if (manager) {
                     const managerLevel = document.createElement('div');
