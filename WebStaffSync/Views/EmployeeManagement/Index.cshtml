@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Employee Management";
     var clientSlug = ViewBag.ClientSlug as string ?? "";
     var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
@@ -18,7 +18,71 @@
         #employeeManagementGrid { min-width: 850px; }
         #employeeManagementGrid .k-grid-header th { color:#64748b; font-size:11px; font-weight:700; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; }
         #employeeManagementGrid .k-grid-content td { color:#344054; font-size:13px; vertical-align:middle; }
-        #employeeManagementGrid .employee-code { color:#344f86; font-weight:700; white-space:nowrap; }
+        #employeeManagementGrid .employee-code { color:#344f86; font-weight:700; white-space:nowrap; cursor:pointer; }
+        /* Keep Bootstrap modal placeholders hidden; this view uses native dialogs for the current ID test. */
+        #employeeInfoModal { display:none !important; }
+        #employeeConfirmModal {
+            display:none; position:fixed; inset:0; z-index:20000; padding:20px;
+            align-items:center; justify-content:center; background:rgba(15,23,42,.48);
+        }
+        #employeeConfirmModal.show { display:flex; }
+        #employeeConfirmModal .employee-confirm-dialog {
+            width:100%; max-width:500px; background:#fff; border:1px solid #e5e7eb;
+            border-radius:5px; box-shadow:0 18px 55px rgba(15,23,42,.28); overflow:hidden;
+            animation:employeeConfirmIn .16s ease-out;
+        }
+        #employeeConfirmModal .employee-confirm-header {
+            display:flex; align-items:center; justify-content:space-between; gap:12px;
+            padding:19px 18px; border-bottom:1px solid #e5e7eb;
+        }
+        #employeeConfirmModal .employee-confirm-header h5 { margin:0; color:#343a40; font-size:20px; font-weight:500; }
+        #employeeConfirmModal .employee-confirm-close {
+            border:0; background:transparent; color:#667085; font-size:23px; line-height:1; cursor:pointer;
+        }
+        #employeeConfirmModal .employee-confirm-body { min-height:96px; padding:22px 18px; color:#495057; font-size:15px; line-height:1.6; }
+        #employeeConfirmModal .employee-confirm-question { margin:0 0 14px; color:#343a40; font-size:15px; }
+        #employeeConfirmModal .employee-confirm-details {
+            padding:12px 14px; margin:0 0 14px; background:#f8f9fa;
+            border:1px solid #e9ecef; border-radius:5px;
+        }
+        #employeeConfirmModal .employee-confirm-details > div {
+            display:flex; gap:12px; padding:4px 0; align-items:flex-start;
+        }
+        #employeeConfirmModal .employee-confirm-details span {
+            flex:0 0 125px; color:#667085; font-size:13px;
+        }
+        #employeeConfirmModal .employee-confirm-details strong {
+            flex:1; color:#344054; font-size:13px; font-weight:600; overflow-wrap:anywhere;
+        }
+        #employeeConfirmModal .employee-confirm-note,
+        #employeeConfirmModal .employee-confirm-warning { margin:0; font-size:13px; line-height:1.5; }
+        #employeeConfirmModal .employee-confirm-note { color:#667085; }
+        #employeeConfirmModal .employee-confirm-warning { color:#b42318; font-weight:500; }
+        @@media(max-width:520px) {
+            #employeeConfirmModal .employee-confirm-details > div { display:block; }
+            #employeeConfirmModal .employee-confirm-details span { display:block; }
+        }
+        #employeeConfirmModal .employee-confirm-footer {
+            display:flex; justify-content:flex-end; align-items:center; gap:9px;
+            padding:15px 16px 16px; border-top:1px solid #e5e7eb;
+        }
+        #employeeConfirmModal .employee-confirm-footer .btn { min-width:64px; border-radius:4px; padding:8px 14px; font-size:14px; }
+        #employeeConfirmModal #employeeConfirmNo { color:#fff; background:#6c757d; border:1px solid #6c757d; }
+        #employeeConfirmModal #employeeConfirmYes { color:#fff; background:#0d6efd; border:1px solid #0d6efd; }
+        #employeeConfirmModal #employeeConfirmYes:hover { background:#0b5ed7; border-color:#0a58ca; }
+        @@keyframes employeeConfirmIn { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+        /* Kendo row context menu */
+        #employeeRowContextMenu { min-width:245px; max-height:360px; overflow-y:auto; }
+        #employeeRowContextMenu .k-item { font-size:13px; line-height:1.35; }
+        #employeeRowContextMenu .employee-menu-icon {
+            display:inline-flex; width:23px; margin-right:7px; align-items:center;
+            justify-content:center; color:#64748b; font-size:14px; font-weight:700;
+        }
+        #employeeRowContextMenu .employee-menu-warning { color:#b7791f; }
+        #employeeRowContextMenu .employee-menu-danger { color:#c0392b; }
+        #employeeRowContextMenu .k-item:hover .employee-menu-icon { color:#245a9b; }
+        #employeeManagementGrid .k-grid-content tr { cursor:context-menu; }
+        #employeeManagementGrid .k-grid-content tr:hover { background-color:#f4f7fc; }
         #employeeManagementGrid .employee-name { color:#1d2939; font-weight:700; }
         #employeeManagementGrid .employee-status { display:inline-flex; align-items:center; gap:6px; color:#16834a; background:#ecfdf3; border-radius:20px; padding:4px 9px; font-size:11px; font-weight:700; }
         #employeeManagementGrid .employee-status:before { content:""; width:6px; height:6px; border-radius:50%; background:#22c55e; }
@@ -29,6 +93,7 @@
 }
 
 <div class="employee-management-page">
+    @Html.AntiForgeryToken()
     <div class="employee-management-heading">
         <div>
             <h1>Employee Management</h1>
@@ -43,7 +108,47 @@
                    placeholder="Search employees..." aria-label="Search employees" autocomplete="off" />
         </div>
         <div id="employeeManagementGrid"></div>
+
+<ul id="employeeRowContextMenu">
+    <li data-section="Personal Information"><span class="employee-menu-icon">●</span>Personal Information</li>
+    <li data-section="Professional Information"><span class="employee-menu-icon">◆</span>Professional Information</li>
+    <li data-section="Photo"><span class="employee-menu-icon">▣</span>Photo</li>
+    <li data-section="Family Members Information"><span class="employee-menu-icon">♟</span>Family Members Information</li>
+    <li data-section="Previous Experience"><span class="employee-menu-icon">◷</span>Previous Experience</li>
+    <li data-section="Skills Information"><span class="employee-menu-icon">✦</span>Skills Information</li>
+    <li data-section="Educational Information"><span class="employee-menu-icon">▤</span>Educational Information</li>
+    <li data-section="Documents Information"><span class="employee-menu-icon">▧</span>Documents Information</li>
+    <li data-section="Leaves Information"><span class="employee-menu-icon">▦</span>Leaves Information</li>
+    <li data-section="Bank Account Information"><span class="employee-menu-icon">▣</span>Bank Account Information</li>
+    <li data-section="Statutory Information"><span class="employee-menu-icon">⚑</span>Statutory Information</li>
+    <li data-section="Salary Profile"><span class="employee-menu-icon">₹</span>Salary Profile</li>
+    <li class="k-separator"></li>
+    <li data-operation="disable"><span class="employee-menu-icon employee-menu-warning">⏻</span>Disable</li>
+    <li data-operation="delete"><span class="employee-menu-icon employee-menu-danger">✕</span>Delete</li>
+</ul>
     </section>
+</div>
+
+<div class="modal fade" id="employeeInfoModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document"><div class="modal-content" style="border:0;border-radius:14px;overflow:hidden;">
+        <div class="modal-header"><h5 class="modal-title" id="employeeInfoTitle">Employee Information</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body" id="employeeInfoBody"><div class="employee-grid-state">Loading...</div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button></div>
+    </div></div>
+</div>
+
+<div id="employeeConfirmModal" role="dialog" aria-modal="true" aria-labelledby="employeeConfirmTitle" aria-hidden="true">
+    <div class="employee-confirm-dialog">
+        <div class="employee-confirm-header">
+            <h5 id="employeeConfirmTitle">Confirm Employee Action</h5>
+            <button type="button" class="employee-confirm-close" id="employeeConfirmClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="employee-confirm-body" id="employeeConfirmMessage"></div>
+        <div class="employee-confirm-footer">
+            <button type="button" class="btn btn-light" id="employeeConfirmNo">No</button>
+            <button type="button" class="btn btn-danger" id="employeeConfirmYes">Yes</button>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
@@ -63,8 +168,15 @@
             "use strict";
 
             var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
+            var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
+            var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
+            var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
             var grid = null;
+            var pendingOperation = null;
+            var pendingEmployee = null;
+            var profileCache = {};
             var employees = [];
+            var contextEmployee = null;
 
             function updateEmployeeCount() {
                 var total = grid ? grid.dataSource.total() : employees.length;
@@ -127,55 +239,58 @@
                         template: "<div class='employee-grid-state'>No matching employees found.</div>"
                     },
                     columns: [
-                        {
-                            field: "EmpCode",
-                            title: "Employee Code",
-                            width: 145,
-                            template: function (item) {
-                                return "<span class='employee-code'>" +
-                                    kendo.htmlEncode(item.EmpCode || "—") + "</span>";
-                            }
-                        },
-                        {
-                            field: "EmpName",
-                            title: "Employee Name",
-                            width: 220,
-                            template: function (item) {
-                                return "<span class='employee-name'>" +
-                                    kendo.htmlEncode(item.EmpName || "—") + "</span>";
-                            }
-                        },
+                        { field: "EmpCode", title: "Employee Code", width: 155, template: function (item) {
+                            return "<span class='employee-code'>" + kendo.htmlEncode(item.EmpCode || "—") + "</span>";
+                        }},
+                        { field: "EmpName", title: "Employee Name", width: 220, template: function (item) { return "<span class='employee-name'>" + kendo.htmlEncode(item.EmpName || "—") + "</span>"; } },
                         { field: "DepartmentTitle", title: "Department", width: 180 },
                         { field: "DesignationTitle", title: "Designation", width: 190 },
-                        {
-                            field: "DOJ",
-                            title: "Date of Joining",
-                            width: 145,
-                            format: "{0:dd-MMM-yyyy}"
-                        },
-                        {
-                            title: "Contact Number",
-                            width: 260,
-                            sortable: false,
-                            filterable: false,
-                            template: function (item) {
-                                var value = [item.ContactNumber1 || "", item.ContactNumber2 || ""]
-                                    .filter(Boolean).join(" / ") || "—";
-                                return kendo.htmlEncode(value);
-                            }
-                        },
-                        {
-                            title: "Status",
-                            width: 110,
-                            sortable: false,
-                            filterable: false,
-                            template: "<span class='employee-status'>Active</span>"
-                        }
+                        { field: "DOJ", title: "Date of Joining", width: 145, format: "{0:dd-MMM-yyyy}" },
+                        { title: "Contact Number", width: 250, sortable: false, filterable: false, template: function (item) { return kendo.htmlEncode([item.ContactNumber1 || "", item.ContactNumber2 || ""].filter(Boolean).join(" / ") || "—"); } },
+                        { title: "Status", width: 105, sortable: false, filterable: false, template: "<span class='employee-status'>Active</span>" },
                     ],
                     dataBound: updateEmployeeCount
                 });
 
                 grid = $("#employeeManagementGrid").data("kendoGrid");
+
+                // Show the employee profile options as a Kendo ContextMenu
+                // whenever a data row is clicked.
+                var rowContextMenu = $("#employeeRowContextMenu").kendoContextMenu({
+                    target: "#employeeManagementGrid",
+                    filter: ".k-grid-content tbody tr td:first-child .employee-code",
+                    showOn: "click",
+                    orientation: "vertical",
+                    animation: {
+                        open: { effects: "fadeIn" },
+                        close: { effects: "fadeOut" }
+                    },
+                    open: function (e) {
+                        // The menu is bound only to the Employee Code cell.
+                        // Resolve the clicked row's Kendo data item to obtain its EmpID.
+                        var $row = $(e.target).closest("tr");
+                        contextEmployee = grid.dataItem($row) || null;
+                    },
+                    select: function (e) {
+                        var employee = contextEmployee;
+                        var $item = $(e.item);
+                        var section = $item.attr("data-section");
+                        var operation = $item.attr("data-operation");
+
+                        if (!employee) return;
+
+                        if (section) {
+                            // Temporary verification requested: confirm the selected row EmpID.
+                            window.alert("Employee ID: " + employee.EmpID + "\\nOption: " + section);
+                            return;
+                        }
+
+                        if (operation === "disable" || operation === "delete") {
+                            confirmEmployeeAction(operation, employee);
+                        }
+                    }
+                }).data("kendoContextMenu");
+
                 updateEmployeeCount();
             }
 
@@ -208,6 +323,82 @@
                     showEmployeeError(message);
                 });
             }
+
+            function sectionValue(profile, section) {
+                var map = {
+                    "Personal Information": ["personal", "currentAddress", "permanentAddress", "contactPerson", "nominee"],
+                    "Professional Information": ["employee", "reportingManager", "employmentType", "shift", "taxScheme", "weeklyOff", "weeklyOffHistory"],
+                    "Photo": ["photoBase64"], "Family Members Information": ["familyMembers"],
+                    "Previous Experience": ["previousExperience"], "Skills Information": ["skills"],
+                    "Educational Information": ["education"], "Documents Information": ["documents"],
+                    "Leaves Information": ["leaveSummary"], "Bank Account Information": ["bank"],
+                    "Statutory Information": ["statutory"], "Salary Profile": ["salaryProfile", "salaryComponents"]
+                };
+                var result = {}; (map[section] || []).forEach(function(k){ if(profile && profile[k] !== undefined && profile[k] !== null) result[k] = profile[k]; }); return result;
+            }
+            function renderValue(value) {
+                if (value === null || value === undefined || value === "") return "<span class='text-muted'>—</span>";
+                if (Array.isArray(value)) {
+                    if (!value.length) return "<span class='text-muted'>No records available.</span>";
+                    if (typeof value[0] !== "object") return "<ul>" + value.map(function(v){return "<li>"+kendo.htmlEncode(String(v)) + "</li>";}).join("") + "</ul>";
+                    var keys = Object.keys(value[0]); return "<div class='table-responsive'><table class='table table-sm table-bordered'><thead><tr>"+keys.map(function(k){return "<th>"+kendo.htmlEncode(k)+"</th>";}).join("")+"</tr></thead><tbody>"+value.map(function(row){return "<tr>"+keys.map(function(k){return "<td>"+renderScalar(row[k])+"</td>";}).join("")+"</tr>";}).join("")+"</tbody></table></div>";
+                }
+                if (typeof value === "object") { var keys = Object.keys(value); if(!keys.length)return "<span class='text-muted'>No records available.</span>"; return "<dl class='row mb-0'>"+keys.map(function(k){return "<dt class='col-sm-4 text-muted small'>"+kendo.htmlEncode(k)+"</dt><dd class='col-sm-8'>"+renderValue(value[k])+"</dd>";}).join("")+"</dl>"; }
+                return renderScalar(value);
+            }
+            function renderScalar(v) { return v === null || v === undefined || v === "" ? "—" : kendo.htmlEncode(String(v)); }
+            function closeEmployeeConfirm() {
+                $("#employeeConfirmModal").removeClass("show").attr("aria-hidden", "true");
+                pendingOperation = null;
+                pendingEmployee = null;
+            }
+
+            function confirmEmployeeAction(operation, employee) {
+                if (!employee) return;
+
+                var empId = parseInt(employee.EmpID, 10);
+                if (!empId) return;
+
+                pendingOperation = operation;
+                pendingEmployee = empId;
+
+                var isDisable = operation === "disable";
+                $("#employeeConfirmTitle").text(
+                    isDisable ? "Confirm Employee Disable" : "Confirm Employee Delete"
+                );
+
+                var detailsHtml =
+                    "<p class='employee-confirm-question'>" +
+                    (isDisable
+                        ? "Are you sure you want to disable the following employee record?"
+                        : "Are you sure you want to permanently delete the following employee record?") +
+                    "</p>" +
+                    "<div class='employee-confirm-details'>" +
+                        "<div><span>Employee Code</span><strong>" + kendo.htmlEncode(employee.EmpCode || "—") + "</strong></div>" +
+                        "<div><span>Employee Name</span><strong>" + kendo.htmlEncode(employee.EmpName || "—") + "</strong></div>" +
+                        "<div><span>Designation</span><strong>" + kendo.htmlEncode(employee.DesignationTitle || "—") + "</strong></div>" +
+                        "<div><span>Department</span><strong>" + kendo.htmlEncode(employee.DepartmentTitle || "—") + "</strong></div>" +
+                    "</div>" +
+                    (isDisable
+                        ? "<p class='employee-confirm-note'>The employee will be marked as inactive and will no longer appear in the active employee list. The employee record will remain in the system.</p>"
+                        : "<p class='employee-confirm-warning'>This action cannot be undone. The employee record will be permanently deleted.</p>");
+
+                $("#employeeConfirmMessage").html(detailsHtml);
+                $("#employeeConfirmYes")
+                    .text(isDisable ? "Yes, Disable" : "Yes, Delete")
+                    .prop("disabled", false);
+
+                $("#employeeConfirmModal").addClass("show").attr("aria-hidden", "false");
+            }
+
+            $("#employeeConfirmNo, #employeeConfirmClose").on("click", closeEmployeeConfirm);
+            $("#employeeConfirmModal").on("click", function (e) {
+                if (e.target === this) closeEmployeeConfirm();
+            });
+            $(document).on("keydown.employeeConfirm", function (e) {
+                if (e.key === "Escape" && $("#employeeConfirmModal").hasClass("show")) closeEmployeeConfirm();
+            });
+            $("#employeeConfirmYes").on("click",function(){if(!pendingOperation||!pendingEmployee)return;var url=pendingOperation==="disable"?disableUrl:deleteUrl;var token=$("input[name='__RequestVerificationToken']").val();$(this).prop("disabled",true);$.ajax({url:url,type:"POST",data:{employeeId:pendingEmployee},headers:{"RequestVerificationToken":token},dataType:"json"}).done(function(r){if(r&&r.success){closeEmployeeConfirm();profileCache={};loadEmployees();}else{$("#employeeConfirmMessage").text((r&&r.message)||"The operation could not be completed.");}}).fail(function(xhr){$("#employeeConfirmMessage").text((xhr.responseJSON&&xhr.responseJSON.message)||"The operation could not be completed.");}).always(function(){$("#employeeConfirmYes").prop("disabled",false);});});
 
             $(function () {
                 $("#employeeListSearch").on("input", applyEmployeeSearch);

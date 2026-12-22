@@ -17,7 +17,8 @@ namespace DALStaffSync
 
         public List<ReportingManagerInfo> objReportingManagerInfo { get; set; }
 
-        public clsEmployeeMaster() { 
+        public clsEmployeeMaster()
+        {
 
         }
 
@@ -184,6 +185,16 @@ namespace DALStaffSync
 
             return affectedRows;
         }
+        public int SetEmployeeActiveStatusForClient(int employeeId, int clientId, bool isActive)
+        {
+            return objEmployeeMaster.SetEmployeeActiveStatusForClient(employeeId, clientId, isActive);
+        }
+
+        public int DeleteEmployeeForClient(int employeeId, int clientId)
+        {
+            return objEmployeeMaster.DeleteEmployeeForClient(employeeId, clientId);
+        }
+
     }
 
     //public class EmployeeInfo

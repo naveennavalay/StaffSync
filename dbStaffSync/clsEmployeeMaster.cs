@@ -991,6 +991,45 @@ namespace dbStaffSync
 
             return affectedRows;
         }
+        /// <summary>Tenant-scoped, parameterized employee activation update for WebStaffSync.</summary>
+        public int SetEmployeeActiveStatusForClient(int employeeId, int clientId, bool isActive)
+        {
+            if (employeeId <= 1 || clientId <= 0) return 0;
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "UPDATE EmpMas SET IsActive = ? WHERE EmpID = ? AND ClientID = ? AND IsDeleted = False";
+                    cmd.Parameters.Add("@active", OleDbType.Boolean).Value = isActive;
+                    cmd.Parameters.Add("@employeeId", OleDbType.Integer).Value = employeeId;
+                    cmd.Parameters.Add("@clientId", OleDbType.Integer).Value = clientId;
+                    return cmd.ExecuteNonQuery();
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
+        /// <summary>Tenant-scoped, parameterized hard delete. Related-record constraints are left intact.</summary>
+        public int DeleteEmployeeForClient(int employeeId, int clientId)
+        {
+            if (employeeId <= 1 || clientId <= 0) return 0;
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "DELETE FROM EmpMas WHERE EmpID = ? AND ClientID = ?";
+                    cmd.Parameters.Add("@employeeId", OleDbType.Integer).Value = employeeId;
+                    cmd.Parameters.Add("@clientId", OleDbType.Integer).Value = clientId;
+                    return cmd.ExecuteNonQuery();
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
     }
 
     //public class EmployeeInfo
