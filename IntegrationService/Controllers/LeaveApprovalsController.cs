@@ -240,12 +240,124 @@ namespace IntegrationService.Controllers
                 }
                 else
                 {
-                    // Preserve the current rejection workflow; rejection does not update attendance.
+                    // Match frmLeavesReject.btnSaveDetails_Click for an ordinary
+                    // positive-duration rejection:
+                    // 1. Reject the transaction.
+                    // 2. Restore the leave-type entitlement reserved at submission.
+                    // 3. Reset daily and monthly attendance to Present.
                     result = leave.RejectLeave(
                         request.LeaveTRID,
                         request.EmpID,
                         request.Comments ?? string.Empty,
                         request.ApproverID);
+
+                    if (result > 0)
+                    {
+                        var details = leave.getSpecificEmployeeSpecificLeaveInfo(request.LeaveTRID);
+                        var detail = details == null
+                            ? null
+                            : details.FirstOrDefault(x => x.EmpID == request.EmpID);
+
+                        if (detail == null)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "Rejected leave details could not be reloaded. EmployeeID={0}; LeaveTRID={1}.",
+                                request.EmpID, request.LeaveTRID);
+                            return InternalServerError();
+                        }
+
+                        int leaveMasId = leave.getMaxLeaveMasID(request.EmpID);
+                        if (leaveMasId <= 0)
+                            return InternalServerError();
+
+                        // WebStaffSync reserves only EmpLeaveEntitlement.BalanceLeaves
+                        // when the request is submitted. LeaveMas aggregate balance
+                        // is adjusted on approval, so do not increment it on rejection.
+                        var entitlementDal = new clsEmpLeaveEntitlementInfo();
+                        var entitlements =
+                            entitlementDal.getEmployeeSpecificLeaveOutstandingInfo(request.EmpID);
+                        var entitlement = entitlements == null
+                            ? null
+                            : entitlements.FirstOrDefault(x =>
+                                x.LeaveMasID == leaveMasId &&
+                                x.LeaveTypeID == detail.LeaveTypeID);
+
+                        if (entitlement == null)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "Leave entitlement was not found for rejection reversal. EmployeeID={0}; LeaveMasID={1}; LeaveTypeID={2}; LeaveTRID={3}.",
+                                request.EmpID, leaveMasId, detail.LeaveTypeID, request.LeaveTRID);
+                            return InternalServerError();
+                        }
+
+                        decimal rejectedDuration = Convert.ToDecimal(row.LeaveDuration);
+                        decimal restoredBalance = entitlement.BalanceLeaves + rejectedDuration;
+
+                        if (leave.UpdateSpecificLeaveTypeBalance(
+                            leaveMasId, detail.LeaveTypeID, restoredBalance) <= 0)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "Specific leave balance restoration failed. EmployeeID={0}; LeaveMasID={1}; LeaveTypeID={2}; LeaveTRID={3}; Duration={4}.",
+                                request.EmpID, leaveMasId, detail.LeaveTypeID,
+                                request.LeaveTRID, rejectedDuration);
+                            return InternalServerError();
+                        }
+
+                        DateTime rejectionDate = detail.ActualLeaveDateFrom.Date;
+                        if (rejectionDate == DateTime.MinValue)
+                            return BadRequest("The leave attendance date is invalid.");
+
+                        // Desktop rejection resets the affected day's attendance to Present.
+                        var attendance = new clsAttendanceMas();
+                        var existingAttendance = attendance.GetEmployeeSpecificDailyAttendanceInfo(
+                            request.EmpID, rejectionDate);
+
+                        int attendanceResult;
+                        if (existingAttendance == null ||
+                            string.IsNullOrWhiteSpace(existingAttendance.AttStatus))
+                        {
+                            attendanceResult = attendance.InsertDailyAttendance(
+                                request.EmpID, rejectionDate, "Present", 0);
+                        }
+                        else
+                        {
+                            attendanceResult = attendance.UpdateDailyAttendance(
+                                request.EmpID, rejectionDate, "Present", 0);
+                        }
+
+                        if (attendanceResult <= 0)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "Daily attendance reset failed after rejection. EmployeeID={0}; LeaveTRID={1}; Date={2:dd-MMM-yyyy}.",
+                                request.EmpID, request.LeaveTRID, rejectionDate);
+                            return InternalServerError();
+                        }
+
+                        DateTime rejectionMonth =
+                            new DateTime(rejectionDate.Year, rejectionDate.Month, 1);
+                        var monthlyAttendance = new clsEmpMnthlyAttdInfo();
+                        var monthlyRows = monthlyAttendance.getEmployeeMonthlyAttendanceInfo(
+                            request.EmpID, rejectionMonth);
+
+                        int monthlySlNo = monthlyRows != null && monthlyRows.Count > 0
+                            ? monthlyRows[0].SlNo
+                            : monthlyAttendance.InsertMonthlyAttendanceInfo(
+                                request.EmpID, rejectionMonth);
+
+                        if (monthlySlNo <= 0 ||
+                            monthlyAttendance.UpdateMonthlyAttendanceInfo(
+                                monthlySlNo,
+                                request.EmpID,
+                                rejectionMonth,
+                                "Day" + rejectionDate.Day,
+                                "Present") <= 0)
+                        {
+                            System.Diagnostics.Trace.TraceError(
+                                "Monthly attendance reset failed after rejection. EmployeeID={0}; LeaveTRID={1}; Date={2:dd-MMM-yyyy}.",
+                                request.EmpID, request.LeaveTRID, rejectionDate);
+                            return InternalServerError();
+                        }
+                    }
                 }
 
                 if (result <= 0)
