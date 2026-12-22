@@ -19,6 +19,10 @@
             </div>
         </div>
         <div class="leave-page-actions">
+            <span class="leave-overview-label" title="My leave overview">
+                <span class="leave-overview-status-dot" aria-hidden="true"></span>
+                Leave overview
+            </span>
             <div class="leave-action-dropdown" id="leaveActionDropdownContainer">
                 <button type="button"
                         class="leave-action-toggle"
@@ -38,13 +42,13 @@
                             role="menuitem"
                             id="openLeaveRequest"
                             aria-haspopup="dialog">
-                        <i class="fas fa-plus-circle" aria-hidden="true"></i> Request Leave
+                        <i class="bi bi-calendar-plus" aria-hidden="true"></i> Request Leave
                     </button>
                     @if (User.IsInRole("Global Administrator"))
                     {
                         <button type="button" class="leave-action-menu-item" role="menuitem"
                                 id="openLeaveApproval" aria-haspopup="dialog">
-                            <i class="fas fa-check-circle" aria-hidden="true"></i> Leave Approve
+                            <i class="bi bi-clipboard-check" aria-hidden="true"></i> Leave Approvals
                         </button>
                     }
                 </div>
@@ -680,6 +684,30 @@
             white-space: nowrap;
         }
 
+        .my-leaves-page .leave-overview-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #dcefe5;
+            border-radius: 6px;
+            background: #f3fbf6;
+            color: #32845d;
+            font-size: .84rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .my-leaves-page .leave-overview-status-dot {
+            width: 8px;
+            height: 8px;
+            flex: 0 0 8px;
+            border-radius: 50%;
+            background: #2da978;
+        }
+
         .my-leaves-page .leave-page-refresh {
             display: inline-flex;
             align-items: center;
@@ -763,6 +791,16 @@
             .my-leaves-page .leave-action-menu[hidden] {
                 display: none !important;
             }
+
+        .my-leaves-page .leave-action-menu-item > i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            min-width: 18px;
+            color: #397fb5;
+            font-size: 1rem;
+        }
 
         .my-leaves-page .leave-action-menu-item {
             display: flex;
@@ -1529,7 +1567,7 @@
 
     .my-leaves-page .leave-page-actions {
         /* The note sits above the title. Offset the controls to the title row,
-                       rather than centering them against the complete note/title/description block. */
+                               rather than centering them against the complete note/title/description block. */
         align-self: center !important;
         transform: translateY(14px);
         justify-self: end;
@@ -1673,17 +1711,15 @@
         .my-leaves-page .leave-confirm-footer #confirmRejectLeaveButton:hover {
             background: #0b5ed7;
         }
+
     @@media (max-width: 575.98px) {
-        .my-leaves-page .leave-confirm-overlay
+        .my-leaves-page .leave-confirm-overlay {
+            padding: .75rem;
+        }
 
-    {
-        padding: .75rem;
-    }
-
-    .my-leaves-page .leave-confirm-dialog {
-        max-width: 100%;
-    }
-
+        .my-leaves-page .leave-confirm-dialog {
+            max-width: 100%;
+        }
     }</style>
 
 @section Scripts {
