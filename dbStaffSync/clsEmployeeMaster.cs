@@ -20,7 +20,8 @@ namespace dbStaffSync
 
         public List<ReportingManagerInfo> objReportingManagerInfo { get; set; }
 
-        public clsEmployeeMaster() { 
+        public clsEmployeeMaster()
+        {
 
         }
 
@@ -50,6 +51,81 @@ namespace dbStaffSync
 
                     return Convert.ToInt32(result);
                 }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
+        // MERGE THIS METHOD INSIDE the existing dbStaffSync.clsEmployeeMaster class.
+        // Do not create a second clsEmployeeMaster class or replace newer existing methods.
+
+        /// <summary>
+        /// Retrieves active, non-deleted and non-resigned employees for the
+        /// supplied client. This method is intended for the WebStaffSync
+        /// Employee Management read-only list. The client ID is supplied by
+        /// the trusted IntegrationService controller after resolving it from
+        /// the authenticated employee; it is never accepted from the browser.
+        /// </summary>
+        public List<ReportingManagerInfo> GetActiveEmployeesByClientID(int clientId)
+        {
+            if (clientId <= 0)
+                return new List<ReportingManagerInfo>();
+
+            var employees = new List<ReportingManagerInfo>();
+            var dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = @"SELECT
+                                                EmpMas.EmpID,
+                                                EmpMas.EmpCode,
+                                                EmpMas.EmpName,
+                                                PersonalInfoMas.DOB,
+                                                DesigMas.DesignationTitle,
+                                                PersonalInfoMas.DOJ,
+                                                DepMas.DepartmentTitle,
+                                                PersonalInfoMas.ContactNumber1,
+                                                PersonalInfoMas.ContactNumber2
+                                            FROM
+                                                (
+                                                    (
+                                                        (
+                                                            (
+                                                                EmpMas
+                                                                INNER JOIN ClientMas ON EmpMas.ClientID = ClientMas.ClientID
+                                                            )
+                                                            INNER JOIN DepMas ON EmpMas.DepartmentID = DepMas.DepartmentID
+                                                        )
+                                                        INNER JOIN DesigMas ON EmpMas.EmpDesignationID = DesigMas.DesignationID
+                                                    )
+                                                    INNER JOIN PersonalInfoMas ON EmpMas.EmpID = PersonalInfoMas.EmpID
+                                                )
+                                            WHERE
+                                                EmpMas.EmpID > 1
+                                                AND EmpMas.IsActive = True
+                                                AND EmpMas.IsDeleted = False
+                                                AND EmpMas.ResignedStatus = False
+                                                AND PersonalInfoMas.GoldProfile = False
+                                                AND ClientMas.ClientID = ?
+                                            ORDER BY
+                                                EmpMas.EmpID;";
+                    cmd.Parameters.Add(" ? ", OleDbType.Integer).Value = clientId;
+                    using (var adapter = new OleDbDataAdapter(cmd))
+                    {
+                        adapter.Fill(dt);
+                    }
+                }
+
+                string json = JsonConvert.SerializeObject(dt);
+                employees = JsonConvert.DeserializeObject<List<ReportingManagerInfo>>(json)
+                            ?? new List<ReportingManagerInfo>();
+                return employees;
             }
             finally
             {
@@ -139,7 +215,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "SELECT " + 
+                string strQuery = "SELECT " +
                                         " StateMas.StateID, " +
                                         " SexMas.SexID, " +
                                         " EmpMas.EmpID " +
@@ -180,7 +256,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.closeDBConnection();
             }
 
-            if(EmpStateAndGenderInfoList.Count > 0)
+            if (EmpStateAndGenderInfoList.Count > 0)
                 return EmpStateAndGenderInfoList;
             else
                 return new List<EmpStateAndGenderInfo>();
@@ -376,8 +452,8 @@ namespace dbStaffSync
 
                 string DataTableToJSon = "";
                 DataTableToJSon = JsonConvert.SerializeObject(dt);
-                List<EmployeeInfo> objEmployeeInfo = JsonConvert.DeserializeObject<List<EmployeeInfo>>(DataTableToJSon); 
-                if(objEmployeeInfo.Count > 0)
+                List<EmployeeInfo> objEmployeeInfo = JsonConvert.DeserializeObject<List<EmployeeInfo>>(DataTableToJSon);
+                if (objEmployeeInfo.Count > 0)
                 {
                     employeeInfo.EmpID = objEmployeeInfo[0].EmpID;
                     employeeInfo.EmpCode = objEmployeeInfo[0].EmpCode;
@@ -473,15 +549,15 @@ namespace dbStaffSync
 
                 string DataTableToJSon = "";
                 DataTableToJSon = JsonConvert.SerializeObject(dt);
-                List<ReportingManagerInfo> objReportingManagerInfo = JsonConvert.DeserializeObject<List<ReportingManagerInfo>>(DataTableToJSon); 
-                if(objReportingManagerInfo.Count > 0)
+                List<ReportingManagerInfo> objReportingManagerInfo = JsonConvert.DeserializeObject<List<ReportingManagerInfo>>(DataTableToJSon);
+                if (objReportingManagerInfo.Count > 0)
                 {
                     reportingManagerInfo.EmpID = objReportingManagerInfo[0].EmpID;
                     reportingManagerInfo.EmpCode = objReportingManagerInfo[0].EmpCode;
                     reportingManagerInfo.EmpName = objReportingManagerInfo[0].EmpName;
                     reportingManagerInfo.DesignationTitle = objReportingManagerInfo[0].DesignationTitle;
                     reportingManagerInfo.DepartmentTitle = objReportingManagerInfo[0].DepartmentTitle;
-                    reportingManagerInfo.ContactNumber1= objReportingManagerInfo[0].ContactNumber1;
+                    reportingManagerInfo.ContactNumber1 = objReportingManagerInfo[0].ContactNumber1;
                     reportingManagerInfo.ContactNumber2 = objReportingManagerInfo[0].ContactNumber2;
                     reportingManagerInfo.StateID = objReportingManagerInfo[0].StateID;
                     reportingManagerInfo.SexID = objReportingManagerInfo[0].SexID;
@@ -510,21 +586,21 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "SELECT " + 
-                                        " EmpMas.EmpID, " + 
-                                        " EmpMas.EmpCode, " + 
-                                        " EmpMas.EmpName, " + 
-                                        " DesigMas.DesignationTitle, " + 
-                                        " DepMas.DepartmentTitle, " + 
-                                        " EmpMas.IsActive, " + 
-                                        " EmpMas.IsDeleted, " + 
-                                        " PersonalInfoMas.PersonalInfoID, " + 
+                string strQuery = "SELECT " +
+                                        " EmpMas.EmpID, " +
+                                        " EmpMas.EmpCode, " +
+                                        " EmpMas.EmpName, " +
+                                        " DesigMas.DesignationTitle, " +
+                                        " DepMas.DepartmentTitle, " +
+                                        " EmpMas.IsActive, " +
+                                        " EmpMas.IsDeleted, " +
+                                        " PersonalInfoMas.PersonalInfoID, " +
                                         " PersonalInfoMas.DOB, " +
                                         " PersonalInfoMas.ContactNumber2, " +
-                                        " ClientMas.ClientID, " + 
-                                        " ClientMas.IsActive, " + 
-                                        " ClientMas.IsDeleted " + 
-                                    " FROM " + 
+                                        " ClientMas.ClientID, " +
+                                        " ClientMas.IsActive, " +
+                                        " ClientMas.IsDeleted " +
+                                    " FROM " +
                                         " ( " +
                                             " DesigMas " +
                                             " INNER JOIN ( " +
@@ -806,7 +882,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO EmpMas (EmpID, EmpCode, EmpName, EmpDesignationID, EmpRepManID, DepartmentID, BloodGroupID, IsActive, IsDeleted, ClientID, ResignedStatus) VALUES " +
-                 "(" + empID.Data + ",'" + "EMP-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "','" + txtEmployeeTitle.Trim() + "'," + txtEmployeeDesignationID + "," + txtReportingManagerID + 
+                 "(" + empID.Data + ",'" + "EMP-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "','" + txtEmployeeTitle.Trim() + "'," + txtEmployeeDesignationID + "," + txtReportingManagerID +
                  "," + txtEmployeeDepartmentID + "," + txtEmployeeBloodGroupID + "," + IsActive + "," + IsDeleted + "," + txtClientID + ", False)";
 
                 OleDbCommand cmd = conn.CreateCommand();

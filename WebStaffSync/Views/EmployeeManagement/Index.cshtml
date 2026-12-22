@@ -1,0 +1,218 @@
+@{
+    ViewData["Title"] = "Employee Management";
+    var clientSlug = ViewBag.ClientSlug as string ?? "";
+    var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
+}
+
+@section Styles {
+    <style>
+        .employee-management-page { max-width: 1500px; margin: 0 auto; }
+        .employee-management-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; }
+        .employee-management-heading h1 { margin:0; font-family:Manrope,sans-serif; font-size:25px; font-weight:800; color:#172033; }
+        .employee-management-heading p { margin:6px 0 0; color:#718096; font-size:13px; }
+        .employee-list-panel { background:#fff; border:1px solid #e8edf4; border-radius:14px; padding:18px; box-shadow:0 5px 18px rgba(31,45,61,.045); }
+        .employee-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+        .employee-list-count { color:#667085; font-size:13px; }
+        .employee-list-search { width:min(320px,100%); border:1px solid #dce3ec; border-radius:8px; padding:9px 12px; outline:none; }
+        .employee-list-search:focus { border-color:#7b9ce5; box-shadow:0 0 0 3px rgba(59,110,220,.1); }
+        #employeeManagementGrid { min-width: 850px; }
+        #employeeManagementGrid .k-grid-header th { color:#64748b; font-size:11px; font-weight:700; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; }
+        #employeeManagementGrid .k-grid-content td { color:#344054; font-size:13px; vertical-align:middle; }
+        #employeeManagementGrid .employee-code { color:#344f86; font-weight:700; white-space:nowrap; }
+        #employeeManagementGrid .employee-name { color:#1d2939; font-weight:700; }
+        #employeeManagementGrid .employee-status { display:inline-flex; align-items:center; gap:6px; color:#16834a; background:#ecfdf3; border-radius:20px; padding:4px 9px; font-size:11px; font-weight:700; }
+        #employeeManagementGrid .employee-status:before { content:""; width:6px; height:6px; border-radius:50%; background:#22c55e; }
+        .employee-grid-state { padding:28px 12px; text-align:center; color:#7b8798; font-size:13px; }
+        .employee-error { color:#b42318; background:#fff4f2; border:1px solid #fecdca; border-radius:9px; padding:12px 14px; }
+        @@media(max-width:700px) { .employee-management-heading { align-items:flex-start; flex-direction:column; } .employee-list-panel { padding:12px; } }
+    </style>
+}
+
+<div class="employee-management-page">
+    <div class="employee-management-heading">
+        <div>
+            <h1>Employee Management</h1>
+            <p>Active employees associated with your organisation.</p>
+        </div>
+    </div>
+
+    <section class="employee-list-panel" aria-label="Active employee list">
+        <div class="employee-list-toolbar">
+            <div id="employeeListCount" class="employee-list-count">Loading employee information...</div>
+            <input id="employeeListSearch" class="employee-list-search" type="search"
+                   placeholder="Search employees..." aria-label="Search employees" autocomplete="off" />
+        </div>
+        <div id="employeeManagementGrid"></div>
+    </section>
+</div>
+
+@section Scripts {
+    @* Match the Kendo UI CDN version and dependency sequence used by existing StaffSync pages. *@
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
+    <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            "use strict";
+
+            var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
+            var grid = null;
+            var employees = [];
+
+            function updateEmployeeCount() {
+                var total = grid ? grid.dataSource.total() : employees.length;
+                $("#employeeListCount").text(total + " of " + employees.length + " active employee(s)");
+            }
+
+            function applyEmployeeSearch() {
+                if (!grid) return;
+                var term = $.trim($("#employeeListSearch").val() || "");
+                if (!term) {
+                    grid.dataSource.filter({});
+                    return;
+                }
+
+                grid.dataSource.filter({
+                    logic: "or",
+                    filters: [
+                        { field: "EmpCode", operator: "contains", value: term },
+                        { field: "EmpName", operator: "contains", value: term },
+                        { field: "DepartmentTitle", operator: "contains", value: term },
+                        { field: "DesignationTitle", operator: "contains", value: term },
+                        { field: "ContactNumber1", operator: "contains", value: term },
+                        { field: "ContactNumber2", operator: "contains", value: term }
+                    ]
+                });
+            }
+
+            function initialiseEmployeeGrid(items) {
+                employees = Array.isArray(items) ? items : [];
+
+                $("#employeeManagementGrid").kendoGrid({
+                    dataSource: {
+                        data: employees,
+                        pageSize: 10,
+                        schema: {
+                            model: {
+                                fields: {
+                                    EmpID: { type: "number" },
+                                    EmpCode: { type: "string" },
+                                    EmpName: { type: "string" },
+                                    DepartmentTitle: { type: "string" },
+                                    DesignationTitle: { type: "string" },
+                                    DOJ: { type: "date" },
+                                    ContactNumber1: { type: "string" },
+                                    ContactNumber2: { type: "string" }
+                                }
+                            }
+                        }
+                    },
+                    sortable: true,
+                    filterable: true,
+                    pageable: {
+                        refresh: true,
+                        pageSizes: [10, 20, 50, 100],
+                        buttonCount: 5
+                    },
+                    resizable: true,
+                    reorderable: true,
+                    noRecords: {
+                        template: "<div class='employee-grid-state'>No matching employees found.</div>"
+                    },
+                    columns: [
+                        {
+                            field: "EmpCode",
+                            title: "Employee Code",
+                            width: 145,
+                            template: function (item) {
+                                return "<span class='employee-code'>" +
+                                    kendo.htmlEncode(item.EmpCode || "—") + "</span>";
+                            }
+                        },
+                        {
+                            field: "EmpName",
+                            title: "Employee Name",
+                            width: 220,
+                            template: function (item) {
+                                return "<span class='employee-name'>" +
+                                    kendo.htmlEncode(item.EmpName || "—") + "</span>";
+                            }
+                        },
+                        { field: "DepartmentTitle", title: "Department", width: 180 },
+                        { field: "DesignationTitle", title: "Designation", width: 190 },
+                        {
+                            field: "DOJ",
+                            title: "Date of Joining",
+                            width: 145,
+                            format: "{0:dd-MMM-yyyy}"
+                        },
+                        {
+                            title: "Contact Number",
+                            width: 260,
+                            sortable: false,
+                            filterable: false,
+                            template: function (item) {
+                                var value = [item.ContactNumber1 || "", item.ContactNumber2 || ""]
+                                    .filter(Boolean).join(" / ") || "—";
+                                return kendo.htmlEncode(value);
+                            }
+                        },
+                        {
+                            title: "Status",
+                            width: 110,
+                            sortable: false,
+                            filterable: false,
+                            template: "<span class='employee-status'>Active</span>"
+                        }
+                    ],
+                    dataBound: updateEmployeeCount
+                });
+
+                grid = $("#employeeManagementGrid").data("kendoGrid");
+                updateEmployeeCount();
+            }
+
+            function showEmployeeError(message) {
+                $("#employeeListCount").text("Employee list unavailable");
+                $("#employeeManagementGrid").html(
+                    "<div class='employee-error'>" +
+                    $("<div>").text(message || "Employee information is currently unavailable.").html() +
+                    "</div>");
+            }
+
+            function loadEmployees() {
+                $("#employeeListCount").text("Loading employee information...");
+                $.ajax({
+                    url: listUrl,
+                    type: "GET",
+                    dataType: "json",
+                    cache: false,
+                    headers: { "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeError((result && result.message) || "Unable to load employee information.");
+                        return;
+                    }
+                    initialiseEmployeeGrid(result.items || []);
+                }).fail(function (xhr) {
+                    var message = "Employee information is currently unavailable. Please try again.";
+                    if (xhr.responseJSON && xhr.responseJSON.message)
+                        message = xhr.responseJSON.message;
+                    showEmployeeError(message);
+                });
+            }
+
+            $(function () {
+                $("#employeeListSearch").on("input", applyEmployeeSearch);
+                loadEmployees();
+            });
+        })();
+    </script>
+}

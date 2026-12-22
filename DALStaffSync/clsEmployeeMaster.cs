@@ -30,6 +30,15 @@ namespace DALStaffSync
             return objEmployeeMaster.GetEmployeeClientID(employeeID);
         }
 
+        public List<ReportingManagerInfo> GetActiveEmployeesByClientID(int clientId)
+        {
+            List<ReportingManagerInfo> employeesList = new List<ReportingManagerInfo>();
+
+            employeesList = objEmployeeMaster.GetActiveEmployeesByClientID(clientId);
+
+            return employeesList;
+        }
+
         public List<ReportingManagerInfo> getCompleteEmployeesList()
         {
             List<ReportingManagerInfo> employeesList = new List<ReportingManagerInfo>();

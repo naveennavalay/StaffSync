@@ -132,6 +132,11 @@
                 </a>
                 @if (User.IsInRole("Global Administrator"))
                 {
+                    <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "EmployeeManagement" ? "active" : "")"
+                       asp-controller="EmployeeManagement" asp-action="Index" asp-route-client="@clientSlug">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5M16 11a3 3 0 1 0 0-6M16 14.5c2.5.1 4 1.5 4.5 4.5"></path></svg>
+                        <span>Employee Management</span>
+                    </a>
 
                     <a id="myApprovalsNavLink"
                        class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyApprovals" ? "active" : "")"
