@@ -276,8 +276,7 @@ namespace IntegrationService.Controllers
             if (string.IsNullOrWhiteSpace(status))
                 return false;
 
-            return status.StartsWith("Approved", StringComparison.OrdinalIgnoreCase) ||
-                   status.StartsWith("Rejected", StringComparison.OrdinalIgnoreCase);
+            return status.StartsWith("Approved", StringComparison.OrdinalIgnoreCase); //|| status.StartsWith("Rejected", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetDesktopStatus(string approvalComments, string rejectionComments, bool canceled)
