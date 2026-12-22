@@ -179,6 +179,7 @@
     <Compile Include="Infrastructure\GridColumnMetadataProvider.cs" />
     <Compile Include="Infrastructure\TrustedTimeBootstrap.cs" />
     <Compile Include="Models\MyAttendanceViewModel.cs" />
+    <Compile Include="Models\SavePersonalInformationRequest.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

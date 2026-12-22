@@ -1,4 +1,6 @@
 using DALStaffSync;
+using IntegrationService.Models;
+using System.Globalization;
 using System;
 using System.Configuration;
 using System.Linq;
@@ -44,6 +46,84 @@ namespace IntegrationService.Controllers
                 return Ok(new { success = true, message = operation.Equals("disable", StringComparison.OrdinalIgnoreCase) ? "Employee disabled successfully." : "Employee deleted successfully." });
             }
             catch (Exception ex) { System.Diagnostics.Trace.TraceError("Employee {0} failed for {1}: {2}", operation, targetEmployeeId, ex); return Content(HttpStatusCode.Conflict, new { success = false, message = operation.Equals("delete", StringComparison.OrdinalIgnoreCase) ? "The employee could not be deleted. Related records or database relationships may prevent permanent deletion." : "The employee could not be disabled." }); }
+        }
+
+        [HttpPost, Route("personal-information/{adminEmployeeId:int}")]
+        public IHttpActionResult SavePersonalInformation(int adminEmployeeId, SavePersonalInformationRequest input)
+        {
+            if (!IsTrustedWebStaffSyncRequest())
+                return UnauthorizedResult("The employee information request is not authorised.");
+            if (adminEmployeeId <= 1 || input == null || input.EmployeeId <= 1)
+                return BadRequest("A valid administrator and employee are required.");
+            if (string.IsNullOrWhiteSpace(input.EmployeeName) || input.BloodGroupId <= 0 || input.SexId <= 0)
+                return BadRequest("Employee Name, Blood Group and Gender are required.");
+            if (!DateTime.TryParseExact(input.DateOfBirth,
+                    new[] { "dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffZ" },
+                    CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeLocal, out DateTime dob))
+                return BadRequest("Enter a valid Date Of Birth in dd-MMM-yyyy format.");
+            if (input.CurrentAddress == null || input.PermanentAddress == null ||
+                string.IsNullOrWhiteSpace(input.CurrentAddress.State) || string.IsNullOrWhiteSpace(input.CurrentAddress.Country) ||
+                string.IsNullOrWhiteSpace(input.PermanentAddress.State) || string.IsNullOrWhiteSpace(input.PermanentAddress.Country))
+                return BadRequest("Valid State and Country values are required for both addresses.");
+
+            try
+            {
+                var employeeDal = new clsEmployeeMaster();
+                int clientId = employeeDal.GetEmployeeClientID(adminEmployeeId);
+                if (clientId <= 0 || employeeDal.GetEmployeeClientID(input.EmployeeId) != clientId)
+                    return NotFound();
+
+                var employee = employeeDal.GetSelectedEmployeeInfo(input.EmployeeId);
+                var personalDal = new clsEmployeePersonalInfo();
+                var personal = personalDal.GetEmpPersonalPersonalInfo(input.EmployeeId);
+                if (employee == null || employee.EmpID != input.EmployeeId)
+                    return NotFound();
+                if (personal == null || personal.EmpID != input.EmployeeId ||
+                    personal.PersonalInfoID <= 0 || personal.CurAddressID <= 0 || personal.PerAddressID <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "The employee's existing Personal Information or address records could not be resolved. No changes were saved." });
+
+                var addressDal = new clsAddressInfo();
+                int currentAddressId = addressDal.UpdateAddressInfo(personal.CurAddressID,
+                    input.CurrentAddress.Address1 ?? "", input.CurrentAddress.Address2 ?? "",
+                    input.CurrentAddress.Area ?? "", input.CurrentAddress.City ?? "",
+                    input.CurrentAddress.Pin ?? "", input.CurrentAddress.State, input.CurrentAddress.Country);
+                if (currentAddressId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Current Address could not be updated. Please verify the selected State and Country." });
+
+                int permanentAddressId = addressDal.UpdateAddressInfo(personal.PerAddressID,
+                    input.PermanentAddress.Address1 ?? "", input.PermanentAddress.Address2 ?? "",
+                    input.PermanentAddress.Area ?? "", input.PermanentAddress.City ?? "",
+                    input.PermanentAddress.Pin ?? "", input.PermanentAddress.State, input.PermanentAddress.Country);
+                if (permanentAddressId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Permanent Address could not be updated. Please verify the selected State and Country." });
+
+                int employeeResult = employeeDal.UpdateEmployeeMaster(
+                    employee.EmpID, employee.EmpCode, input.EmployeeName.Trim(),
+                    employee.EmpDesignationID, employee.EmpRepManID, employee.DepartmentID,
+                    input.BloodGroupId, input.IsActive, false, clientId);
+                if (employeeResult <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Employee master information could not be updated." });
+
+                // The database method assigns parameter 7 to PerAddressID and
+                // parameter 8 to CurAddressID. Keep this order explicit.
+                int personalResult = personalDal.UpdateEmployeePersonalInfo(
+                    input.EmployeeId, dob, personal.DOJ, personal.LastDateOfProbation,
+                    personal.DateOfConfirmation, personal.EduQualID,
+                    permanentAddressId, currentAddressId,
+                    input.ContactNumber1 ?? "", input.Email ?? "",
+                    personal.ContactID1, personal.ContactID2, input.SexId,
+                    personal.LastCompanyInfoID, personal.ClientBranchID,
+                    personal.GoldProfile, personal.ProfileCategoryMasID);
+                if (personalResult <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, message = "Personal Information could not be updated. Please verify the employee's existing personal record." });
+
+                return Ok(new { success = true, message = "Personal information saved successfully." });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Personal information save failed for employee {0}: {1}", input.EmployeeId, ex);
+                return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Personal information could not be saved. Please try again or contact your administrator." });
+            }
         }
 
         private IHttpActionResult UnauthorizedResult(string message) => ResponseMessage(Request.CreateResponse(HttpStatusCode.Unauthorized, new { success = false, message }));

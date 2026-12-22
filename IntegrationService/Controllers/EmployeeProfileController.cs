@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Configuration;
 using System.Diagnostics;
@@ -73,9 +73,14 @@ namespace IntegrationService.Controllers
                 // Existing DAL objects.
                 var employeeDal = new clsEmployeeMaster();
                 var personalDal = new clsEmployeePersonalInfo();
-                // Populate the Gender dropdown using the same SexMas lookup as frmEmployeeMaster.
-                var sexDal = new clsSexMas();
-                var genderOptions = sexDal.GetSexList();
+                // Match desktop frmEmployeeMaster: StateMas rows where IsDeleted = false.
+                // GetStateList() intentionally does not filter IsActive.
+                var states = new clsStates().GetStateList();
+                // Match frmEmployeeMaster dropdown data sources exactly.
+                // These DAL methods return DataTables with SexID/SexTitle
+                // and BloodGroupID/BloodGroupTitle columns respectively.
+                var genderOptions = new clsSexMas().GetSexList();
+                var bloodGroups = new clsBloodGroup().GetBloodGroupList();
                 var addressDal = new clsAddressInfo();
                 var photoDal = new clsPhotoMas();
                 var employmentDal = new clsEmploymentTypeInfo();
@@ -114,7 +119,9 @@ namespace IntegrationService.Controllers
                         success = true,
                         employeeId = employeeId,
                         employee = employee,
+                        states = states,
                         genderOptions = genderOptions,
+                        bloodGroups = bloodGroups,
                         salaryComponentsGridColumns = salaryComponentsGridColumns,
                         familyMembersGridColumns = familyMembersGridColumns,
                         documentsGridColumns = documentsGridColumns
@@ -227,7 +234,9 @@ namespace IntegrationService.Controllers
                     employeeId = employeeId,
                     employee = employee,
                     personal = personal,
+                    states = states,
                     genderOptions = genderOptions,
+                    bloodGroups = bloodGroups,
                     currentAddress = currentAddress,
                     permanentAddress = permanentAddress,
                     reportingManager = reportingManager,

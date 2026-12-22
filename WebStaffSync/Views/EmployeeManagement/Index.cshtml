@@ -108,6 +108,25 @@
             #employeeInfoModal .employee-profile-contact-grid { grid-template-columns:1fr; }
             #employeeInfoModal .employee-profile-field { grid-template-columns:110px minmax(0,1fr); }
         }
+        /* Bootstrap-style result messagebox. It is intentionally above the employee profile popup. */
+        #employeeMessageModal {
+            display:none; position:fixed; inset:0; z-index:21000; padding:18px;
+            align-items:center; justify-content:center; background:rgba(15,23,42,.58);
+        }
+        #employeeMessageModal.show { display:flex; }
+        #employeeMessageModal .employee-message-dialog {
+            width:100%; max-width:390px; background:#fff; border:1px solid rgba(0,0,0,.12);
+            border-radius:10px; box-shadow:0 18px 55px rgba(15,23,42,.30); overflow:hidden;
+            animation:employeeConfirmIn .16s ease-out;
+        }
+        #employeeMessageModal .employee-message-body { padding:25px 24px 20px; text-align:center; }
+        #employeeMessageModal .employee-message-icon { margin-bottom:12px; font-size:42px; line-height:1; }
+        #employeeMessageModal .employee-message-title { margin:0 0 9px; color:#263238; font-size:19px; font-weight:650; }
+        #employeeMessageModal .employee-message-text { margin:0; color:#667085; font-size:14px; line-height:1.5; }
+        #employeeMessageModal .employee-message-footer {
+            display:flex; justify-content:center; padding:0 20px 20px;
+        }
+        #employeeMessageModal .employee-message-footer .btn { min-width:92px; border-radius:5px; }
         #employeeConfirmModal {
             display:none; position:fixed; inset:0; z-index:20000; padding:20px;
             align-items:center; justify-content:center; background:rgba(15,23,42,.48);
@@ -235,6 +254,20 @@
     </div>
 </div>
 
+<div id="employeeMessageModal" role="alertdialog" aria-modal="true"
+     aria-labelledby="employeeMessageTitle" aria-describedby="employeeMessageText" aria-hidden="true">
+    <div class="employee-message-dialog">
+        <div class="employee-message-body">
+            <div class="employee-message-icon" id="employeeMessageIcon" aria-hidden="true">&#10004;</div>
+            <h5 class="employee-message-title" id="employeeMessageTitle">Success</h5>
+            <p class="employee-message-text" id="employeeMessageText">Personal information saved successfully.</p>
+        </div>
+        <div class="employee-message-footer">
+            <button type="button" class="btn btn-primary" id="employeeMessageOk">OK</button>
+        </div>
+    </div>
+</div>
+
 <div id="employeeConfirmModal" role="dialog" aria-modal="true" aria-labelledby="employeeConfirmTitle" aria-hidden="true">
     <div class="employee-confirm-dialog">
         <div class="employee-confirm-header">
@@ -267,6 +300,7 @@
 
             var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
+            var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
             var grid = null;
@@ -454,6 +488,32 @@
                 $("#employeeInfoModal").removeClass("show").attr("aria-hidden", "true");
             }
 
+            var closeProfileAfterMessage = false;
+
+            function showEmployeeMessage(message, isSuccess, closeProfileOnOk) {
+                closeProfileAfterMessage = closeProfileOnOk === true;
+                $("#employeeMessageTitle").text(isSuccess ? "Success" : "Unable to Complete");
+                $("#employeeMessageText").text(message || (isSuccess
+                    ? "Personal information saved successfully."
+                    : "The requested operation could not be completed."));
+                $("#employeeMessageIcon")
+                    .html(isSuccess
+                        ? '<span class="text-success" aria-hidden="true">&#10004;</span>'
+                        : '<span class="text-danger" aria-hidden="true">&#9888;</span>');
+                $("#employeeMessageModal").addClass("show").attr("aria-hidden", "false");
+                $("#employeeMessageOk").trigger("focus");
+            }
+
+            function closeEmployeeMessage() {
+                $("#employeeMessageModal").removeClass("show").attr("aria-hidden", "true");
+                if (closeProfileAfterMessage) {
+                    closeProfileAfterMessage = false;
+                    closeEmployeeProfile();
+                }
+            }
+
+            $("#employeeMessageOk").on("click", closeEmployeeMessage);
+
             function profileValue(obj, names, fallback) {
                 if (!obj) return fallback || "";
                 for (var i = 0; i < names.length; i++) {
@@ -541,7 +601,7 @@
                 var currentCountryId = val(current, ["CountryID"]);
                 var permanentCountryId = val(permanent, ["CountryID"]);
                 var bloodGroupId = val(emp, ["BloodGroupID"]);
-                var bloodGroupTitle = val(emp, ["BloodGroupTitle"]);
+                var bloodGroupTitle = profile.selectedBloodGroupTitle || val(emp, ["BloodGroupTitle"]);
                 if (!bloodGroupTitle && bloodGroupId) {
                     var blood = bloodOptions.find(function (x) { return x.value === String(bloodGroupId); });
                     bloodGroupTitle = blood ? blood.text : "";
@@ -683,7 +743,7 @@
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
                 $("#employeeInfoTitle").text(section);
-                $("#employeeInfoSubtitle").text("Employee ID: " + empId);
+                $("#employeeInfoSubtitle").text("Employee ID: " + empId).data("employee-id", empId);
                 $("#employeeInfoBody").html("<div class='employee-profile-loading'>Loading employee information...</div>");
                 $("#employeeInfoModal").addClass("show").attr("aria-hidden", "false");
 
@@ -691,7 +751,7 @@
                     var cached = profileCache[empId];
                     $("#employeeInfoSubtitle").text(
                         profileValue(cached.employee || {}, ["EmpCode"], "") + " · " + profileValue(cached.employee || {}, ["EmpName"], "")
-                    );
+                    ).data("employee-id", empId);
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(cached, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     return;
@@ -714,7 +774,7 @@
                     $("#employeeInfoSubtitle").text(
                         profileValue(profile.employee || {}, ["EmpCode"], "") + " · " +
                         profileValue(profile.employee || {}, ["EmpName"], "")
-                    );
+                    ).data("employee-id", empId);
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(profile, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                 }).fail(function (xhr) {
@@ -726,7 +786,87 @@
 
             $("#employeeInfoClose, #employeeInfoCancel").on("click", closeEmployeeProfile);
             $("#employeeInfoSave").prop("disabled", true).on("click", function () {
-                window.alert("Your changes are ready, but saving employee information requires the Employee Profile update API. No changes have been submitted.");
+                var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
+                if (!empId) {
+                    var cachedId = Object.keys(profileCache).find(function (id) {
+                        return $("#employeeInfoSubtitle").text().indexOf(profileValue((profileCache[id] || {}).employee || {}, ["EmpCode"], "\u0000")) >= 0;
+                    });
+                    empId = cachedId ? parseInt(cachedId, 10) : 0;
+                }
+                if (!empId) {
+                    showEmployeeMessage("The selected employee could not be identified. Please close and reopen the Personal Information popup.", false, false);
+                    return;
+                }
+
+                var $body = $("#employeeInfoBody");
+                function field(name) { return $.trim(String($body.find("[data-profile-field='" + name + "']").val() || "")); }
+                // The select controls already contain the authoritative lookup ID
+                // and the exact visible State/Country title. Read the selected option
+                // text directly instead of re-matching the cached lookup arrays. This
+                // avoids false validation failures when the profile JSON lookup field
+                // names/casing differ from the names used while rendering the options.
+                function selectedOptionText(name) {
+                    var $select = $body.find("select[data-profile-field='" + name + "']");
+                    if (!$select.length) return "";
+                    var value = $.trim(String($select.val() || ""));
+                    var text = $.trim(String($select.find("option:selected").text() || ""));
+                    return value && text ? text : "";
+                }
+                var dob = field("DOB");
+                var payload = {
+                    employeeId: empId,
+                    employeeName: field("EmpName"),
+                    isActive: field("IsActive") === "true",
+                    bloodGroupId: parseInt(field("BloodGroupID"), 10) || 0,
+                    dateOfBirth: dob,
+                    sexId: parseInt(field("SexID"), 10) || 0,
+                    contactNumber1: field("ContactNumber"),
+                    email: field("ContactNumber2"),
+                    currentAddress: {
+                        address1: field("CurrentAddress1"), address2: field("CurrentAddress2"),
+                        area: field("CurrentArea"), city: field("CurrentCity"), pin: field("CurrentPIN"),
+                        state: selectedOptionText("CurrentStateID"),
+                        country: selectedOptionText("CurrentCountryID")
+                    },
+                    permanentAddress: {
+                        address1: field("PermanentAddress1"), address2: field("PermanentAddress2"),
+                        area: field("PermanentArea"), city: field("PermanentCity"), pin: field("PermanentPIN"),
+                        state: selectedOptionText("PermanentStateID"),
+                        country: selectedOptionText("PermanentCountryID")
+                    }
+                };
+                if (!payload.employeeName || !payload.dateOfBirth || payload.bloodGroupId <= 0 || payload.sexId <= 0) {
+                    showEmployeeMessage("Please provide Employee Name, Date Of Birth, Gender and Blood Group.", false, false);
+                    return;
+                }
+                if (!payload.currentAddress.state || !payload.currentAddress.country ||
+                    !payload.permanentAddress.state || !payload.permanentAddress.country) {
+                    showEmployeeMessage("Please select valid State and Country values for both addresses.", false, false);
+                    return;
+                }
+                if ($("#sameAsCurrentAddress").is(":checked")) payload.permanentAddress = $.extend({}, payload.currentAddress);
+
+                var token = $("input[name='__RequestVerificationToken']").val();
+                var $save = $(this);
+                $save.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: savePersonalInfoUrl, type: "POST", data: JSON.stringify(payload),
+                    contentType: "application/json; charset=utf-8", dataType: "json",
+                    headers: { "RequestVerificationToken": token, "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage((result && result.message) || "Employee information could not be saved.", false, false);
+                        $save.text("Save Changes").prop("disabled", false);
+                        return;
+                    }
+                    delete profileCache[empId];
+                    $save.text("Save Changes").prop("disabled", true);
+                    showEmployeeMessage(result.message || "Personal information saved successfully.", true, true);
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) || "Unable to save employee information. Please try again.";
+                    showEmployeeMessage(message, false, false);
+                    $save.text("Save Changes").prop("disabled", false);
+                });
             });
             $("#employeeInfoModal").on("click", function (e) {
                 if (e.target === this) closeEmployeeProfile();
