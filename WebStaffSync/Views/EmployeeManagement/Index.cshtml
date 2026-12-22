@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Employee Management";
     var clientSlug = ViewBag.ClientSlug as string ?? "";
     var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
@@ -99,6 +99,48 @@
         }
         #employeeInfoModal .employee-profile-check { display:flex; align-items:center; gap:7px; color:#26384b; font-size:12px; }
         #employeeInfoModal .employee-profile-check input { width:auto; height:auto; }
+
+        #employeeInfoModal .employee-prof-wrap { display:flex; flex-direction:column; gap:12px; }
+        #employeeInfoModal .employee-prof-section {
+            padding:14px 16px; border:1px solid #c3d5e3; border-radius:5px;
+            background:#eaf3fb; min-width:0;
+        }
+        #employeeInfoModal .employee-prof-section h6 {
+            margin:0 0 12px; color:#26384b; font-size:13px; font-weight:700;
+        }
+        #employeeInfoModal .employee-prof-grid {
+            display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 22px;
+        }
+        #employeeInfoModal .employee-prof-field {
+            display:grid; grid-template-columns:112px minmax(0,1fr); align-items:center; gap:8px; min-width:0;
+        }
+        #employeeInfoModal .employee-prof-field label,
+        #employeeInfoModal .employee-prof-photo label {
+            margin:0; color:#26384b; font-size:12px; font-weight:600;
+        }
+        #employeeInfoModal .employee-prof-field input[type=text],
+        #employeeInfoModal .employee-prof-field select {
+            width:100%; min-width:0; height:34px; padding:5px 9px; border:1px solid #bdcbd7;
+            border-radius:4px; background:#fff; color:#36536e; font-size:13px;
+        }
+        #employeeInfoModal .employee-prof-inline { display:flex; align-items:center; gap:8px; min-height:34px; color:#36536e; font-size:13px; }
+        #employeeInfoModal .employee-prof-inline input { width:16px; height:16px; }
+        #employeeInfoModal .employee-prof-manager-grid { display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:18px; }
+        #employeeInfoModal .employee-prof-manager-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px 22px; align-content:start; }
+        #employeeInfoModal .employee-prof-photo-box {
+            width:200px; height:142px; border:1px solid #bdcbd7; border-radius:4px;
+            background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden;
+        }
+        #employeeInfoModal .employee-prof-photo-empty { color:#718096; font-size:12px; }
+        @@media(max-width:900px) {
+            #employeeInfoModal .employee-prof-grid { grid-template-columns:1fr 1fr; }
+            #employeeInfoModal .employee-prof-manager-grid { grid-template-columns:1fr; }
+        }
+        @@media(max-width:650px) {
+            #employeeInfoModal .employee-prof-grid,
+            #employeeInfoModal .employee-prof-manager-fields { grid-template-columns:1fr; }
+            #employeeInfoModal .employee-prof-field { grid-template-columns:115px minmax(0,1fr); }
+        }
         #employeeInfoModal .employee-profile-loading { padding:55px 15px; text-align:center; color:#64748b; }
         @@media(max-width:760px) {
             #employeeInfoModal { padding:8px; }
@@ -692,8 +734,106 @@
                 });
             }
 
-                        function renderEmployeeProfileSection(profile, section) {
+            
+            function renderProfessionalInformation(profile) {
+                var emp = profile.employee || {};
+                var personal = profile.personal || {};
+                var manager = profile.reportingManager || {};
+                var employment = profile.employmentType || {};
+                var shift = profile.shift || {};
+                var contact = profile.contactPerson || {};
+                var nominee = profile.nominee || {};
+
+                var departments = lookupOptions(profile.departments, ["DepartmentID"], ["DepartmentTitle"]);
+                var designations = lookupOptions(profile.designations, ["DesignationID"], ["DesignationTitle"]);
+                var branches = lookupOptions(profile.branches, ["ClientBranchID"], ["ClientBranchName"]);
+                var employmentTypes = lookupOptions(profile.employmentTypes, ["EmpTypeMasID"], ["EmpTypeTitle"]);
+                var shifts = lookupOptions(profile.shifts, ["ShiftID"], ["ShiftTitle"]);
+                var profileCategories = lookupOptions(profile.profileCategories, ["ProfileCategoryMasID"], ["ProfileCategoryTitle"]);
+                var relationships = lookupOptions(profile.relationships, ["RelationShipID"], ["RelationShipTitle"]);
+
+                function val(obj, names) { return profileValue(obj, names, ""); }
+                function dateValue(obj, names) {
+                    var raw = val(obj, names);
+                    if (!raw) return "";
+                    var d = raw instanceof Date ? raw : new Date(raw);
+                    if (!isNaN(d.getTime())) return kendo.toString(d, "dd-MMM-yyyy");
+                    var match = String(raw).match(/^(\d{2})-(\d{2})-(\d{4})$/);
+                    return match ? match[1] + "-" + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(match[2],10)-1] + "-" + match[3] : String(raw);
+                }
+                function field(label, obj, names, type, key, options, selected) {
+                    return profileField(label, type === "date" ? dateValue(obj, names) : val(obj, names),
+                        type || "text", key, options || [], selected);
+                }
+
+                var gold = val(personal, ["GoldProfile"]);
+                var goldChecked = gold === true || gold === 1 || String(gold).toLowerCase() === "true";
+                var categoryId = val(personal, ["ProfileCategoryMasID"]);
+                var managerPhoto = profile.managerPhotoBase64
+                    ? "<img alt='Reporting Manager Photo' src='data:image/jpeg;base64," + profile.managerPhotoBase64 +
+                      "' style='width:100%;height:100%;max-height:142px;object-fit:cover;border-radius:4px;' />"
+                    : "<div class='employee-prof-photo-empty'>Photo not available</div>";
+
+                return "<div class='employee-prof-wrap'>" +
+                    "<section class='employee-prof-section'>" +
+                      "<h6>Professional Info</h6>" +
+                      "<div class='employee-prof-grid'>" +
+                        field("Date Of Joining", personal, ["DOJ"], "date", "professionalDOJ") +
+                        field("Last Probation Date", personal, ["LastDateOfProbation"], "date", "professionalProbation") +
+                        field("Confirmation Date", personal, ["DateOfConfirmation"], "date", "professionalConfirmation") +
+                        field("Department", emp, ["DepartmentID"], "select", "professionalDepartment", departments, val(emp, ["DepartmentID"])) +
+                        "<div class='employee-prof-field'><label>Gold Profile</label><div class='employee-prof-inline'><input type='checkbox' data-profile-field='professionalGoldProfile' " + (goldChecked ? "checked" : "") + " /><span>" + (goldChecked ? "Yes" : "No") + "</span></div></div>" +
+                        field("Profile Category", personal, ["ProfileCategoryMasID"], "select", "professionalProfileCategory", profileCategories, categoryId) +
+                        field("Designation", emp, ["EmpDesignationID"], "select", "professionalDesignation", designations, val(emp, ["EmpDesignationID"])) +
+                        field("Employment Type", employment, ["EmpTypeMasID"], "select", "professionalEmploymentType", employmentTypes, val(employment, ["EmpTypeMasID"])) +
+                        field("Effective From", employment, ["EffectiveDate"], "date", "professionalEmploymentEffective") +
+                        field("Branch", personal, ["ClientBranchID"], "select", "professionalBranch", branches, val(personal, ["ClientBranchID"])) +
+                        field("Shift", shift, ["ShiftID"], "select", "professionalShift", shifts, val(shift, ["ShiftID"])) +
+                        field("Effective From", shift, ["EffectiveDate"], "date", "professionalShiftEffective") +
+                      "</div>" +
+                    "</section>" +
+                    "<section class='employee-prof-section'>" +
+                      "<h6>Reporting Manager</h6>" +
+                      "<div class='employee-prof-manager-grid'>" +
+                        "<div class='employee-prof-manager-fields'>" +
+                          field("Employee Code", manager, ["EmpCode"], "text", "professionalManagerCode") +
+                          field("Name", manager, ["EmpName"], "text", "professionalManagerName") +
+                          field("Designation", manager, ["DesignationTitle"], "text", "professionalManagerDesignation") +
+                          field("Department", manager, ["DepartmentTitle"], "text", "professionalManagerDepartment") +
+                        "</div>" +
+                        "<div class='employee-prof-photo'><label>Photo</label><div class='employee-prof-photo-box'>" + managerPhoto + "</div></div>" +
+                      "</div>" +
+                    "</section>" +
+                    "<section class='employee-prof-section'>" +
+                      "<h6>Contact Personal Info</h6>" +
+                      "<div class='employee-prof-grid'>" +
+                        field("Name", contact, ["ContactPerson"], "text", "professionalContactName") +
+                        field("Relationship", contact, ["SexID", "RelationshipID"], "select", "professionalContactRelationship", relationships, val(contact, ["SexID", "RelationshipID"])) +
+                        field("Contact Number", contact, ["ContactPersonAddressInfo"], "text", "professionalContactNumber") +
+                      "</div>" +
+                    "</section>" +
+                    "<section class='employee-prof-section'>" +
+                      "<h6>Nomination Details</h6>" +
+                      "<div class='employee-prof-grid'>" +
+                        field("Nominee", nominee, ["NomineePerson"], "text", "professionalNomineeName") +
+                        field("Relationship", nominee, ["RelationshipID"], "select", "professionalNomineeRelationship", relationships, val(nominee, ["RelationshipID"])) +
+                        field("Contact Number", nominee, ["ContactNumber"], "text", "professionalNomineeNumber") +
+                      "</div>" +
+                    "</section>" +
+                  "</div>";
+            }
+
+            function initialiseProfessionalInformationControls() {
+                $("#employeeInfoBody [data-profile-date='true']").each(function () {
+                    if (!$(this).data("kendoDatePicker")) {
+                        $(this).kendoDatePicker({ format: "dd-MMM-yyyy", parseFormats: ["dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd"] });
+                    }
+                });
+            }
+
+            function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
+                if (section === "Professional Information") return renderProfessionalInformation(profile);
                 var sectionMap = {
                     "Professional Information": ["employee", "reportingManager", "employmentType", "shift", "taxScheme", "weeklyOff"],
                     "Photo": ["photoBase64"],
@@ -754,6 +894,7 @@
                     ).data("employee-id", empId);
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(cached, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
+                    if (section === "Professional Information") initialiseProfessionalInformationControls();
                     return;
                 }
 
@@ -777,6 +918,7 @@
                     ).data("employee-id", empId);
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(profile, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
+                    if (section === "Professional Information") initialiseProfessionalInformationControls();
                 }).fail(function (xhr) {
                     var message = (xhr.responseJSON && xhr.responseJSON.message) ||
                         "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";

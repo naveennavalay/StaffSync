@@ -73,14 +73,6 @@ namespace IntegrationService.Controllers
                 // Existing DAL objects.
                 var employeeDal = new clsEmployeeMaster();
                 var personalDal = new clsEmployeePersonalInfo();
-                // Match desktop frmEmployeeMaster: StateMas rows where IsDeleted = false.
-                // GetStateList() intentionally does not filter IsActive.
-                var states = new clsStates().GetStateList();
-                // Match frmEmployeeMaster dropdown data sources exactly.
-                // These DAL methods return DataTables with SexID/SexTitle
-                // and BloodGroupID/BloodGroupTitle columns respectively.
-                var genderOptions = new clsSexMas().GetSexList();
-                var bloodGroups = new clsBloodGroup().GetBloodGroupList();
                 var addressDal = new clsAddressInfo();
                 var photoDal = new clsPhotoMas();
                 var employmentDal = new clsEmploymentTypeInfo();
@@ -101,6 +93,19 @@ namespace IntegrationService.Controllers
                 var empBankDetails = new clsEmployeeBankACInfo();
                 var salaryDal = new clsSalaryProfile();
 
+                // Master lists used by the Professional Information popup.
+                var departmentDal = new clsDepartment();
+                var designationDal = new clsDesignation();
+                var branchDal = new clsClientBranchInfo();
+                var employmentTypeLookupDal = new clsEmploymentTypeInfo();
+                var shiftLookupDal = new clsShiftMas();
+                var profileCategoryDal = new clsProfileCategoryMasInfo();
+                var relationshipDal = new clsRelationship();
+                var genderDal = new clsSexMas();
+                var bloodGroupDal = new clsBloodGroup();
+                var stateDal = new clsStates();
+                var countryDal = new clsCountries();
+
                 var employee =
                     employeeDal.GetSelectedEmployeeInfo(employeeId);
 
@@ -109,6 +114,18 @@ namespace IntegrationService.Controllers
 
                 var personal =
                     personalDal.GetEmpPersonalPersonalInfo(employeeId);
+
+                var departments = departmentDal.GetDepartmentList();
+                var designations = designationDal.GetDesignationList();
+                var branches = branchDal.getBranchInfoList(employeeDal.GetEmployeeClientID(employeeId));
+                var employmentTypes = employmentTypeLookupDal.GetEmploymentTypeList();
+                var shifts = shiftLookupDal.GetShiftList();
+                var profileCategories = profileCategoryDal.GetProfileCategoryList();
+                var relationships = relationshipDal.GetRelationshipList();
+                var genderOptions = genderDal.GetSexList();
+                var bloodGroups = bloodGroupDal.GetBloodGroupList();
+                var states = stateDal.GetStateList();
+                var countries = countryDal.GetCountryList();
 
                 // Keep metadata available even when personal information
                 // has not been configured for the employee.
@@ -119,9 +136,17 @@ namespace IntegrationService.Controllers
                         success = true,
                         employeeId = employeeId,
                         employee = employee,
-                        states = states,
+                        departments = departments,
+                        designations = designations,
+                        branches = branches,
+                        employmentTypes = employmentTypes,
+                        shifts = shifts,
+                        profileCategories = profileCategories,
+                        relationships = relationships,
                         genderOptions = genderOptions,
                         bloodGroups = bloodGroups,
+                        states = states,
+                        countries = countries,
                         salaryComponentsGridColumns = salaryComponentsGridColumns,
                         familyMembersGridColumns = familyMembersGridColumns,
                         documentsGridColumns = documentsGridColumns
@@ -144,6 +169,9 @@ namespace IntegrationService.Controllers
                     : null;
 
                 var photo = photoDal.getEmployeePhoto(employeeId);
+                var managerPhoto = employee.EmpRepManID > 0
+                    ? photoDal.getEmployeePhoto(employee.EmpRepManID)
+                    : null;
 
                 var contact = personal.ContactID1 > 0
                     ? contactDal.GetContactInfo(personal.ContactID1)
@@ -227,20 +255,34 @@ namespace IntegrationService.Controllers
                         Convert.ToBase64String(photo.EmpPhoto);
                 }
 
+                string managerPhotoBase64 = managerPhoto != null &&
+                    managerPhoto.EmpPhoto != null && managerPhoto.EmpPhoto.Length > 0
+                    ? Convert.ToBase64String(managerPhoto.EmpPhoto)
+                    : null;
+
                 // Complete API response.
                 return Ok(new
                 {
                     success = true,
                     employeeId = employeeId,
                     employee = employee,
-                    personal = personal,
-                    states = states,
+                    departments = departments,
+                    designations = designations,
+                    branches = branches,
+                    employmentTypes = employmentTypes,
+                    shifts = shifts,
+                    profileCategories = profileCategories,
+                    relationships = relationships,
                     genderOptions = genderOptions,
                     bloodGroups = bloodGroups,
+                    states = states,
+                    countries = countries,
+                    personal = personal,
                     currentAddress = currentAddress,
                     permanentAddress = permanentAddress,
                     reportingManager = reportingManager,
                     photoBase64 = photoBase64,
+                    managerPhotoBase64 = managerPhotoBase64,
                     contactPerson = contact,
                     nominee = nominee,
                     statutory = statutory,
