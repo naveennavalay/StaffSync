@@ -22,27 +22,6 @@ namespace IntegrationService.Controllers
     public class EmployeeProfileController : ApiController
     {
         [HttpGet]
-        [Route("for-admin/{adminEmployeeId:int}/{employeeId:int}")]
-        public IHttpActionResult GetEmployeeProfileForAdmin(int adminEmployeeId, int employeeId)
-        {
-            if (!IsTrustedWebStaffSyncRequest())
-                return ResponseMessage(Request.CreateResponse(HttpStatusCode.Unauthorized, new { success = false, message = "The profile request is not authorised." }));
-            if (adminEmployeeId <= 1 || employeeId <= 1) return BadRequest("A valid employee identity is required.");
-            try
-            {
-                var tenantDal = new clsEmployeeMaster();
-                int adminClientId = tenantDal.GetEmployeeClientID(adminEmployeeId);
-                if (adminClientId <= 0 || tenantDal.GetEmployeeClientID(employeeId) != adminClientId) return NotFound();
-                return GetEmployeeProfile(employeeId);
-            }
-            catch (Exception ex)
-            {
-                Trace.TraceError("Tenant-scoped profile check failed for admin {0}, employee {1}: {2}", adminEmployeeId, employeeId, ex);
-                return Content(HttpStatusCode.InternalServerError, new { success = false, message = "Employee profile information could not be retrieved." });
-            }
-        }
-
-        [HttpGet]
         [Route("{employeeId:int}")]
         public IHttpActionResult GetEmployeeProfile(int employeeId)
         {
@@ -94,6 +73,9 @@ namespace IntegrationService.Controllers
                 // Existing DAL objects.
                 var employeeDal = new clsEmployeeMaster();
                 var personalDal = new clsEmployeePersonalInfo();
+                // Populate the Gender dropdown using the same SexMas lookup as frmEmployeeMaster.
+                var sexDal = new clsSexMas();
+                var genderOptions = sexDal.GetSexList();
                 var addressDal = new clsAddressInfo();
                 var photoDal = new clsPhotoMas();
                 var employmentDal = new clsEmploymentTypeInfo();
@@ -132,6 +114,7 @@ namespace IntegrationService.Controllers
                         success = true,
                         employeeId = employeeId,
                         employee = employee,
+                        genderOptions = genderOptions,
                         salaryComponentsGridColumns = salaryComponentsGridColumns,
                         familyMembersGridColumns = familyMembersGridColumns,
                         documentsGridColumns = documentsGridColumns
@@ -244,6 +227,7 @@ namespace IntegrationService.Controllers
                     employeeId = employeeId,
                     employee = employee,
                     personal = personal,
+                    genderOptions = genderOptions,
                     currentAddress = currentAddress,
                     permanentAddress = permanentAddress,
                     reportingManager = reportingManager,

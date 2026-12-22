@@ -19,8 +19,95 @@
         #employeeManagementGrid .k-grid-header th { color:#64748b; font-size:11px; font-weight:700; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; }
         #employeeManagementGrid .k-grid-content td { color:#344054; font-size:13px; vertical-align:middle; }
         #employeeManagementGrid .employee-code { color:#344f86; font-weight:700; white-space:nowrap; cursor:pointer; }
-        /* Keep Bootstrap modal placeholders hidden; this view uses native dialogs for the current ID test. */
-        #employeeInfoModal { display:none !important; }
+        /* Employee profile modal: Bootstrap-like centered overlay, independent of Bootstrap JS. */
+        #employeeInfoModal {
+            display:none; position:fixed; inset:0; z-index:19000; padding:22px;
+            align-items:center; justify-content:center; background:rgba(15,23,42,.58);
+        }
+        #employeeInfoModal.show { display:flex; }
+        #employeeInfoModal .employee-profile-dialog {
+            width:min(1280px, 98vw); max-height:94vh; display:flex; flex-direction:column;
+            background:#dcebf6; border:1px solid #b7c9d9; border-radius:12px;
+            box-shadow:0 20px 60px rgba(0,0,0,.3); overflow:hidden;
+        }
+        #employeeInfoModal .employee-profile-header {
+            display:flex; align-items:center; justify-content:space-between; gap:16px;
+            padding:20px 25px; background:#dcebf6; border-bottom:1px solid #c5d7e6;
+        }
+        #employeeInfoModal .employee-profile-header h5 { margin:0; color:#1f2937; font-size:18px; font-weight:700; }
+        #employeeInfoModal .employee-profile-header small { display:block; margin-top:3px; color:#64748b; }
+        #employeeInfoModal .employee-profile-close { border:0; background:transparent; font-size:26px; color:#64748b; cursor:pointer; }
+        #employeeInfoModal .employee-profile-body { padding:18px 22px 14px; overflow:auto; background:#dcebf6; }
+        #employeeInfoModal .employee-profile-footer {
+            display:flex; justify-content:flex-end; align-items:center; gap:10px;
+            padding:13px 22px 18px; background:#dcebf6; border-top:1px solid #c5d7e6;
+        }
+        #employeeInfoModal .employee-profile-footer .btn { min-width:105px; padding:8px 16px; border-radius:4px; }
+        #employeeInfoModal .employee-profile-footer .btn-secondary { background:#6c757d; border-color:#6c757d; color:#fff; }
+        #employeeInfoModal .employee-profile-footer .btn-primary { background:#0d6efd; border-color:#0d6efd; color:#fff; }
+        #employeeInfoModal .employee-profile-identity { display:flex; align-items:center; gap:10px; margin-bottom:14px; color:#172033; }
+        #employeeInfoModal .employee-profile-identity strong { font-size:13px; }
+        #employeeInfoModal .employee-profile-tabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid #9fb5c8; margin:0 -18px 16px; padding:0 18px; }
+        #employeeInfoModal .employee-profile-tab {
+            flex:0 0 auto; border:1px solid #b8cbdc; border-bottom:0; border-radius:5px 5px 0 0;
+            padding:8px 14px; background:linear-gradient(#f8fbfd,#c9ddeb); color:#334155; font-size:12px;
+        }
+        #employeeInfoModal .employee-profile-tab.active { background:#fff; color:#1d4ed8; font-weight:700; }
+        #employeeInfoModal .employee-profile-panel { background:#eaf3fa; border:1px solid #c3d5e3; border-radius:5px; padding:18px; }
+        #employeeInfoModal .employee-profile-section-title { margin:0 0 12px; color:#26384b; font-size:13px; font-weight:700; }
+        #employeeInfoModal .employee-profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 34px; }
+        #employeeInfoModal .employee-profile-field { display:grid; grid-template-columns:118px minmax(0,1fr); align-items:center; gap:8px; min-width:0; }
+        #employeeInfoModal .employee-profile-field label { margin:0; text-align:right; color:#26384b; font-size:12px; font-weight:600; }
+        #employeeInfoModal .employee-profile-field input {
+            width:100%; min-width:0; height:29px; padding:4px 8px; border:1px solid #b7c9d9;
+            border-radius:4px; background:#f7f9fc; color:#315b9a; font-size:13px;
+        }
+        #employeeInfoModal .employee-profile-field input,
+        #employeeInfoModal .employee-profile-field select {
+            width:100%; min-width:0; height:29px; padding:4px 8px; border:1px solid #b7c9d9;
+            border-radius:4px; background:#f7f9fc; color:#315b9a; font-size:13px;
+        }
+        #employeeInfoModal .employee-profile-field input:focus,
+        #employeeInfoModal .employee-profile-field select:focus {
+            outline:0; border-color:#6ea8fe; box-shadow:0 0 0 2px rgba(13,110,253,.12);
+        }
+        #employeeInfoModal #employeeInfoSave:disabled {
+            opacity:.55; cursor:not-allowed; box-shadow:none;
+        }
+        #employeeInfoModal .employee-profile-subtitle { grid-column:1/-1; margin:5px 0 0; color:#26384b; font-size:12px; font-weight:700; }
+        #employeeInfoModal .employee-profile-personal-grid {
+            display:grid; grid-template-columns:1fr 1fr; gap:10px 34px; margin-bottom:14px;
+        }
+        #employeeInfoModal .employee-profile-address-columns {
+            display:grid; grid-template-columns:1fr 1fr; gap:10px;
+        }
+        #employeeInfoModal .employee-profile-address-group {
+            min-width:0; padding:10px 12px; border:1px solid #c3d5e3; background:#e5f0f9;
+        }
+        #employeeInfoModal .employee-profile-address-heading {
+            display:flex; align-items:center; justify-content:space-between; gap:8px;
+            margin:0 0 10px; color:#26384b; font-size:12px; font-weight:700;
+        }
+        #employeeInfoModal .employee-profile-address-fields {
+            display:grid; grid-template-columns:1fr; gap:9px;
+        }
+        #employeeInfoModal .employee-profile-contact-grid {
+            display:grid; grid-template-columns:1fr 1fr; gap:12px 34px; margin-top:12px;
+        }
+        #employeeInfoModal .employee-profile-contact-section {
+            margin-top:12px; padding:12px; border:1px solid #c3d5e3; background:#e5f0f9;
+        }
+        #employeeInfoModal .employee-profile-check { display:flex; align-items:center; gap:7px; color:#26384b; font-size:12px; }
+        #employeeInfoModal .employee-profile-check input { width:auto; height:auto; }
+        #employeeInfoModal .employee-profile-loading { padding:55px 15px; text-align:center; color:#64748b; }
+        @@media(max-width:760px) {
+            #employeeInfoModal { padding:8px; }
+            #employeeInfoModal .employee-profile-grid,
+            #employeeInfoModal .employee-profile-personal-grid,
+            #employeeInfoModal .employee-profile-address-columns,
+            #employeeInfoModal .employee-profile-contact-grid { grid-template-columns:1fr; }
+            #employeeInfoModal .employee-profile-field { grid-template-columns:110px minmax(0,1fr); }
+        }
         #employeeConfirmModal {
             display:none; position:fixed; inset:0; z-index:20000; padding:20px;
             align-items:center; justify-content:center; background:rgba(15,23,42,.48);
@@ -109,7 +196,7 @@
         </div>
         <div id="employeeManagementGrid"></div>
 
-<ul id="employeeRowContextMenu">
+<ul id="employeeRowContextMenu" style="display:none;">
     <li data-section="Personal Information"><span class="employee-menu-icon">●</span>Personal Information</li>
     <li data-section="Professional Information"><span class="employee-menu-icon">◆</span>Professional Information</li>
     <li data-section="Photo"><span class="employee-menu-icon">▣</span>Photo</li>
@@ -129,12 +216,23 @@
     </section>
 </div>
 
-<div class="modal fade" id="employeeInfoModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document"><div class="modal-content" style="border:0;border-radius:14px;overflow:hidden;">
-        <div class="modal-header"><h5 class="modal-title" id="employeeInfoTitle">Employee Information</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
-        <div class="modal-body" id="employeeInfoBody"><div class="employee-grid-state">Loading...</div></div>
-        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button></div>
-    </div></div>
+<div id="employeeInfoModal" role="dialog" aria-modal="true" aria-labelledby="employeeInfoTitle" aria-hidden="true">
+    <div class="employee-profile-dialog">
+        <div class="employee-profile-header">
+            <div>
+                <h5 id="employeeInfoTitle">Employee Information</h5>
+                <small id="employeeInfoSubtitle">Loading employee information...</small>
+            </div>
+            <button type="button" class="employee-profile-close" id="employeeInfoClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="employee-profile-body" id="employeeInfoBody">
+            <div class="employee-profile-loading">Loading employee information...</div>
+        </div>
+        <div class="employee-profile-footer">
+            <button type="button" class="btn btn-secondary" id="employeeInfoCancel">Close</button>
+            <button type="button" class="btn btn-primary" id="employeeInfoSave">Save Changes</button>
+        </div>
+    </div>
 </div>
 
 <div id="employeeConfirmModal" role="dialog" aria-modal="true" aria-labelledby="employeeConfirmTitle" aria-hidden="true">
@@ -255,7 +353,7 @@
                 grid = $("#employeeManagementGrid").data("kendoGrid");
 
                 // Show the employee profile options as a Kendo ContextMenu
-                // whenever a data row is clicked.
+                // only when the Employee Code cell is clicked.
                 var rowContextMenu = $("#employeeRowContextMenu").kendoContextMenu({
                     target: "#employeeManagementGrid",
                     filter: ".k-grid-content tbody tr td:first-child .employee-code",
@@ -280,8 +378,7 @@
                         if (!employee) return;
 
                         if (section) {
-                            // Temporary verification requested: confirm the selected row EmpID.
-                            window.alert("Employee ID: " + employee.EmpID + "\\nOption: " + section);
+                            showEmployeeProfile(parseInt(employee.EmpID, 10), section);
                             return;
                         }
 
@@ -352,6 +449,288 @@
                 pendingOperation = null;
                 pendingEmployee = null;
             }
+
+            function closeEmployeeProfile() {
+                $("#employeeInfoModal").removeClass("show").attr("aria-hidden", "true");
+            }
+
+            function profileValue(obj, names, fallback) {
+                if (!obj) return fallback || "";
+                for (var i = 0; i < names.length; i++) {
+                    var key = names[i];
+                    if (obj[key] !== undefined && obj[key] !== null && obj[key] !== "")
+                        return obj[key];
+                    var actual = Object.keys(obj).find(function (x) {
+                        return x.toLowerCase() === key.toLowerCase();
+                    });
+                    if (actual && obj[actual] !== undefined && obj[actual] !== null && obj[actual] !== "")
+                        return obj[actual];
+                }
+                return fallback || "";
+            }
+
+            // Convert API/Access date values to the exact display format used by
+            // the Personal Information date picker. Handles ISO strings and Date values.
+            function formatProfileDate(value) {
+                if (value === undefined || value === null || value === "") return "";
+                var date = value instanceof Date ? value : null;
+                if (!date) {
+                    var text = String(value).trim();
+                    // Access/JSON dates may arrive as yyyy-MM-ddTHH:mm:ss or yyyy-MM-dd.
+                    var iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+                    if (iso) date = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+                    else {
+                        var parsed = Date.parse(text);
+                        if (!isNaN(parsed)) date = new Date(parsed);
+                    }
+                }
+                if (!date || isNaN(date.getTime())) return String(value);
+                var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                var day = String(date.getDate()).padStart(2, "0");
+                return day + "-" + months[date.getMonth()] + "-" + date.getFullYear();
+            }
+
+            function profileField(label, value, type, fieldName, options, selectedValue) {
+                var safeValue = value === undefined || value === null ? "" : String(value);
+                var name = fieldName || label.replace(/[^a-z0-9]/gi, "");
+                var control = "";
+                if (type === "select") {
+                    var selected = selectedValue === undefined || selectedValue === null ? safeValue : String(selectedValue);
+                    var rows = (options || []).slice();
+                    if (selected !== "" && !rows.some(function (x) { return String(x.value) === selected; }))
+                        rows.unshift({ value: selected, text: safeValue || selected });
+                    control = "<select data-profile-field='" + kendo.htmlEncode(name) + "'>" +
+                        rows.map(function (x) {
+                            var v = String(x.value == null ? "" : x.value);
+                            return "<option value='" + kendo.htmlEncode(v) + "'" + (v === selected ? " selected" : "") + ">" +
+                                kendo.htmlEncode(x.text == null ? v : String(x.text)) + "</option>";
+                        }).join("") + "</select>";
+                } else {
+                    control = "<input type='text' data-profile-field='" + kendo.htmlEncode(name) + "' value='" +
+                        kendo.htmlEncode(safeValue) + "'" +
+                        (type === "date" ? " data-profile-date='true' placeholder='dd-MMM-yyyy' autocomplete='off'" : "") + " />";
+                }
+                return "<div class='employee-profile-field'><label>" + label + "</label>" + control + "</div>";
+            }
+
+            function lookupOptions(rows, idNames, titleNames) {
+                if (!Array.isArray(rows)) return [];
+                return rows.map(function (row) {
+                    var id = profileValue(row, idNames, "");
+                    var title = profileValue(row, titleNames, id);
+                    return { value: String(id), text: String(title) };
+                }).filter(function (x) { return x.value !== ""; });
+            }
+
+            function renderPersonalInformation(profile) {
+                var emp = profile.employee || {};
+                var personal = profile.personal || {};
+                var current = profile.currentAddress || {};
+                var permanent = profile.permanentAddress || {};
+                function val(obj, names) { return profileValue(obj, names, ""); }
+
+                var stateOptions = lookupOptions(profile.states, ["StateID"], ["StateTitle"]);
+                var countryOptions = lookupOptions(profile.countries, ["CountryID"], ["CountryTitle"]);
+                var bloodOptions = lookupOptions(profile.bloodGroups, ["BloodGroupID"], ["BloodGroupTitle"]);
+                // Match frmEmployeeMaster.cs: SexMas.SexID is the value and
+                // SexMas.SexTitle is the visible Gender text.
+                var genderOptions = lookupOptions(profile.genderOptions, ["SexID"], ["SexTitle"]);
+
+                var currentStateId = val(current, ["StateID"]);
+                var permanentStateId = val(permanent, ["StateID"]);
+                var currentCountryId = val(current, ["CountryID"]);
+                var permanentCountryId = val(permanent, ["CountryID"]);
+                var bloodGroupId = val(emp, ["BloodGroupID"]);
+                var bloodGroupTitle = val(emp, ["BloodGroupTitle"]);
+                if (!bloodGroupTitle && bloodGroupId) {
+                    var blood = bloodOptions.find(function (x) { return x.value === String(bloodGroupId); });
+                    bloodGroupTitle = blood ? blood.text : "";
+                }
+
+                var currentStateTitle = val(current, ["State", "StateTitle"]);
+                var permanentStateTitle = val(permanent, ["State", "StateTitle"]);
+                var currentCountryTitle = val(current, ["Country", "CountryTitle"]);
+                var permanentCountryTitle = val(permanent, ["Country", "CountryTitle"]);
+                var sameAddress = current && permanent &&
+                    ["Address1", "Address2", "Area", "City", "PIN", "StateID", "CountryID"].every(function (key) {
+                        return String(val(current, [key])) === String(val(permanent, [key]));
+                    });
+                var activeRaw = val(emp, ["IsActive"]);
+                var status = activeRaw === true || activeRaw === 1 || String(activeRaw).toLowerCase() === "true" ? "Active" : "Inactive";
+                var statusOptions = [{value:"true",text:"Active"},{value:"false",text:"Inactive"}];
+
+                return "<div class='employee-profile-panel'>" +
+                    "<div class='employee-profile-personal-grid'>" +
+                        profileField("Name", val(emp, ["EmpName"]), "text", "EmpName") +
+                        profileField("Status", status, "select", "IsActive", statusOptions, String(status === "Active")) +
+                    "</div>" +
+                    "<div class='employee-profile-subtitle'>Employee Personal Info</div>" +
+                    "<div class='employee-profile-personal-grid'>" +
+                        profileField("Date Of Birth", formatProfileDate(val(personal, ["DOB", "DateOfBirth"])), "date", "DOB") +
+                        "<div></div>" +
+                        profileField("Gender", val(personal, ["SexTitle", "GenderTitle", "Gender"]), "select", "SexID", genderOptions, val(personal, ["SexID"])) +
+                        profileField("Blood Group", bloodGroupTitle, "select", "BloodGroupID", bloodOptions, bloodGroupId) +
+                    "</div>" +
+                    "<div class='employee-profile-address-columns'>" +
+                        "<section class='employee-profile-address-group'><h6 class='employee-profile-address-heading'>Current Address Info</h6>" +
+                            "<div class='employee-profile-address-fields'>" +
+                                profileField("Address", val(current, ["Address1"]), "text", "CurrentAddress1") +
+                                profileField("Address", val(current, ["Address2"]), "text", "CurrentAddress2") +
+                                profileField("Area", val(current, ["Area"]), "text", "CurrentArea") +
+                                profileField("City", val(current, ["City"]), "text", "CurrentCity") +
+                                profileField("State", currentStateTitle, "select", "CurrentStateID", stateOptions, currentStateId) +
+                                profileField("PIN", val(current, ["PIN", "PinCode"]), "text", "CurrentPIN") +
+                                profileField("Country", currentCountryTitle, "select", "CurrentCountryID", countryOptions, currentCountryId) +
+                            "</div></section>" +
+                        "<section class='employee-profile-address-group'><h6 class='employee-profile-address-heading'>Permanent Address Info" +
+                            "<span class='employee-profile-check'><input type='checkbox' id='sameAsCurrentAddress' " + (sameAddress ? "checked" : "") + " /> Same as Current Address</span></h6>" +
+                            "<div class='employee-profile-address-fields'>" +
+                                profileField("Address", val(permanent, ["Address1"]), "text", "PermanentAddress1") +
+                                profileField("Address", val(permanent, ["Address2"]), "text", "PermanentAddress2") +
+                                profileField("Area", val(permanent, ["Area"]), "text", "PermanentArea") +
+                                profileField("City", val(permanent, ["City"]), "text", "PermanentCity") +
+                                profileField("State", permanentStateTitle, "select", "PermanentStateID", stateOptions, permanentStateId) +
+                                profileField("PIN", val(permanent, ["PIN", "PinCode"]), "text", "PermanentPIN") +
+                                profileField("Country", permanentCountryTitle, "select", "PermanentCountryID", countryOptions, permanentCountryId) +
+                            "</div></section></div>" +
+                    "<section class='employee-profile-contact-section'><div class='employee-profile-contact-grid'>" +
+                        profileField("Contact Number", val(personal, ["ContactNumber1"]), "text", "ContactNumber") +
+                        profileField("Mail ID", val(personal, ["ContactNumber2"]), "text", "ContactNumber2") +
+                    "</div></section></div>";
+            }
+
+                        function initialisePersonalInfoEditing() {
+                var $body = $("#employeeInfoBody");
+                var $save = $("#employeeInfoSave");
+                $save.prop("disabled", true);
+                $body.find("[data-profile-date='true']").each(function () {
+                    if ($.fn.kendoDatePicker) {
+                        $(this).kendoDatePicker({
+                            format: "dd-MMM-yyyy",
+                            parseFormats: ["dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss"]
+                        });
+                    }
+                });
+
+                $body.off(".employeeEdit");
+                $body.on("input.employeeEdit change.employeeEdit", "[data-profile-field], #sameAsCurrentAddress", function () {
+                    $save.prop("disabled", false);
+                });
+
+                $body.on("change.employeeEdit", "#sameAsCurrentAddress", function () {
+                    if (!this.checked) return;
+                    var pairs = [
+                        ["CurrentAddress1","PermanentAddress1"],["CurrentAddress2","PermanentAddress2"],
+                        ["CurrentArea","PermanentArea"],["CurrentCity","PermanentCity"],
+                        ["CurrentStateID","PermanentStateID"],["CurrentPIN","PermanentPIN"],
+                        ["CurrentCountryID","PermanentCountryID"]
+                    ];
+                    pairs.forEach(function (pair) {
+                        var value = $body.find("[data-profile-field='" + pair[0] + "']").val();
+                        $body.find("[data-profile-field='" + pair[1] + "']").val(value).trigger("change");
+                    });
+                });
+            }
+
+                        function renderEmployeeProfileSection(profile, section) {
+                if (section === "Personal Information") return renderPersonalInformation(profile);
+                var sectionMap = {
+                    "Professional Information": ["employee", "reportingManager", "employmentType", "shift", "taxScheme", "weeklyOff"],
+                    "Photo": ["photoBase64"],
+                    "Family Members Information": ["familyMembers"],
+                    "Previous Experience": ["previousExperience"],
+                    "Skills Information": ["skills"],
+                    "Educational Information": ["education"],
+                    "Documents Information": ["documents"],
+                    "Leaves Information": ["leaveSummary"],
+                    "Bank Account Information": ["bank"],
+                    "Statutory Information": ["statutory"],
+                    "Salary Profile": ["salaryProfile", "salaryComponents"]
+                };
+                var values = {};
+                (sectionMap[section] || []).forEach(function (key) {
+                    if (profile[key] !== undefined && profile[key] !== null) values[key] = profile[key];
+                });
+                if (section === "Photo" && profile.photoBase64) {
+                    return "<div class='text-center p-4'><img alt='Employee photo' style='max-width:260px;max-height:300px;border:1px solid #cbd5e1;border-radius:6px;' src='data:image/jpeg;base64," +
+                        profile.photoBase64 + "' /></div>";
+                }
+                if (!Object.keys(values).length) return "<div class='employee-profile-loading'>No information is available for this section.</div>";
+                return "<div class='employee-profile-panel'>" + Object.keys(values).map(function (key) {
+                    var value = values[key];
+                    if (Array.isArray(value)) {
+                        if (!value.length) return "<h6>" + kendo.htmlEncode(key) + "</h6><p class='text-muted'>No records available.</p>";
+                        var columns = Object.keys(value[0]);
+                        return "<h6>" + kendo.htmlEncode(key) + "</h6><div class='table-responsive'><table class='table table-sm table-bordered bg-white'><thead><tr>" +
+                            columns.map(function (col) { return "<th>" + kendo.htmlEncode(col) + "</th>"; }).join("") +
+                            "</tr></thead><tbody>" + value.map(function (row) {
+                                return "<tr>" + columns.map(function (col) {
+                                    return "<td>" + kendo.htmlEncode(row[col] == null ? "" : String(row[col])) + "</td>";
+                                }).join("") + "</tr>";
+                            }).join("") + "</tbody></table></div>";
+                    }
+                    if (typeof value === "object") {
+                        return "<h6>" + kendo.htmlEncode(key) + "</h6><dl class='row'>" +
+                            Object.keys(value).map(function (field) {
+                                return "<dt class='col-sm-4'>" + kendo.htmlEncode(field) + "</dt><dd class='col-sm-8'>" +
+                                    kendo.htmlEncode(value[field] == null ? "" : String(value[field])) + "</dd>";
+                            }).join("") + "</dl>";
+                    }
+                    return "<p><strong>" + kendo.htmlEncode(key) + ":</strong> " + kendo.htmlEncode(String(value)) + "</p>";
+                }).join("") + "</div>";
+            }
+
+            function showEmployeeProfile(empId, section) {
+                if (!empId) return;
+                $("#employeeInfoTitle").text(section);
+                $("#employeeInfoSubtitle").text("Employee ID: " + empId);
+                $("#employeeInfoBody").html("<div class='employee-profile-loading'>Loading employee information...</div>");
+                $("#employeeInfoModal").addClass("show").attr("aria-hidden", "false");
+
+                if (profileCache[empId]) {
+                    var cached = profileCache[empId];
+                    $("#employeeInfoSubtitle").text(
+                        profileValue(cached.employee || {}, ["EmpCode"], "") + " · " + profileValue(cached.employee || {}, ["EmpName"], "")
+                    );
+                    $("#employeeInfoBody").html(renderEmployeeProfileSection(cached, section));
+                    if (section === "Personal Information") initialisePersonalInfoEditing();
+                    return;
+                }
+
+                $.ajax({
+                    url: profileUrl,
+                    type: "GET",
+                    data: { employeeId: empId },
+                    dataType: "json",
+                    cache: false,
+                    headers: { "Accept": "application/json" }
+                }).done(function (profile) {
+                    if (!profile || profile.success !== true) {
+                        $("#employeeInfoBody").html("<div class='employee-error'>" +
+                            kendo.htmlEncode((profile && profile.message) || "Unable to load employee information.") + "</div>");
+                        return;
+                    }
+                    profileCache[empId] = profile;
+                    $("#employeeInfoSubtitle").text(
+                        profileValue(profile.employee || {}, ["EmpCode"], "") + " · " +
+                        profileValue(profile.employee || {}, ["EmpName"], "")
+                    );
+                    $("#employeeInfoBody").html(renderEmployeeProfileSection(profile, section));
+                    if (section === "Personal Information") initialisePersonalInfoEditing();
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";
+                    $("#employeeInfoBody").html("<div class='employee-error'>" + kendo.htmlEncode(message) + "</div>");
+                });
+            }
+
+            $("#employeeInfoClose, #employeeInfoCancel").on("click", closeEmployeeProfile);
+            $("#employeeInfoSave").prop("disabled", true).on("click", function () {
+                window.alert("Your changes are ready, but saving employee information requires the Employee Profile update API. No changes have been submitted.");
+            });
+            $("#employeeInfoModal").on("click", function (e) {
+                if (e.target === this) closeEmployeeProfile();
+            });
 
             function confirmEmployeeAction(operation, employee) {
                 if (!employee) return;
