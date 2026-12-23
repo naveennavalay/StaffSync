@@ -1,7 +1,7 @@
-﻿@{
-    ViewData["Title"] = "Employee Management";
-    var clientSlug = ViewBag.ClientSlug as string ?? "";
-    var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
+﻿﻿@{
+ViewData["Title"] = "Employee Management";
+var clientSlug = ViewBag.ClientSlug as string ?? "";
+var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
 }
 
 @section Styles {
@@ -372,40 +372,38 @@
                     border-color: #b8c9d8;
                     color: #29445f;
                 }
+
         @@media (max-width: 650px) {
-            #familyMemberEditModal
-
-        {
-            padding: 8px;
-        }
-
-        #familyMemberEditModal .family-member-dialog {
-            width: 98vw;
-        }
-
-        #familyMemberEditModal .family-member-field,
-        #familyMemberEditModal .family-member-field.dob-age-row {
-            grid-template-columns: 105px minmax(0,1fr);
-            row-gap: 5px;
-        }
-
-            #familyMemberEditModal .family-member-field.dob-age-row label.age-label {
-                grid-column: 1;
+            #familyMemberEditModal {
+                padding: 8px;
             }
 
-            #familyMemberEditModal .family-member-field.dob-age-row #familyMemberAge {
-                grid-column: 2;
-            }
+                #familyMemberEditModal .family-member-dialog {
+                    width: 98vw;
+                }
 
-            #familyMemberEditModal .family-member-field.dob-age-row #familyMemberDOB {
-                width: 100%;
-            }
+                #familyMemberEditModal .family-member-field,
+                #familyMemberEditModal .family-member-field.dob-age-row {
+                    grid-template-columns: 105px minmax(0,1fr);
+                    row-gap: 5px;
+                }
 
-        #familyMemberEditModal .family-member-checks {
-            grid-template-columns: 1fr;
-            justify-items: start;
-        }
+                    #familyMemberEditModal .family-member-field.dob-age-row label.age-label {
+                        grid-column: 1;
+                    }
 
+                    #familyMemberEditModal .family-member-field.dob-age-row #familyMemberAge {
+                        grid-column: 2;
+                    }
+
+                    #familyMemberEditModal .family-member-field.dob-age-row #familyMemberDOB {
+                        width: 100%;
+                    }
+
+                #familyMemberEditModal .family-member-checks {
+                    grid-template-columns: 1fr;
+                    justify-items: start;
+                }
         }
 
         #reportingManagerPicker {
@@ -1401,6 +1399,9 @@
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeePhotoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeePhoto", "EmployeeManagement", new { client = clientSlug })));
             var saveFamilyMemberUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveFamilyMember", "EmployeeManagement", new { client = clientSlug })));
+            var previousExperienceCompaniesUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("PreviousExperienceCompanies", "EmployeePreviousExperience", new { client = clientSlug })));
+            var savePreviousExperienceUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePreviousExperience", "EmployeePreviousExperience", new { client = clientSlug })));
+
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
             var grid = null;
@@ -2363,6 +2364,274 @@
                 });
             });
 
+            var previousExperienceEditor = null;
+            // Visible Add New button styling (does not depend on an icon font).
+            if (!document.getElementById("previousExperienceAddButtonStyles")) {
+                var addButtonStyle = document.createElement("style");
+                addButtonStyle.id = "previousExperienceAddButtonStyles";
+                addButtonStyle.textContent = "#addPreviousExperience{width:30px;height:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}#addPreviousExperience .pe-add-icon{display:block;font-family:Arial,sans-serif;font-size:25px;font-weight:600;line-height:25px;color:#fff;}#addPreviousExperience:hover{filter:brightness(.94);}";
+                document.head.appendChild(addButtonStyle);
+            }
+
+            // Previous Experience editor uses a self-contained overlay. This avoids
+            // depending on the optional jQuery Bootstrap .modal() plug-in.
+            function ensurePreviousExperienceEditorStyles() {
+                if (document.getElementById("previousExperienceEditorStyles")) return;
+                var style = document.createElement("style");
+                style.id = "previousExperienceEditorStyles";
+                style.textContent =
+                    ".previous-experience-overlay{display:none;position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.38);align-items:center;justify-content:center;padding:8px;}" +
+                    ".previous-experience-overlay.is-open{display:flex;}" +
+                    ".previous-experience-overlay .modal-dialog{width:min(955px,98vw);max-width:955px;margin:0;max-height:96vh;display:flex;}" +
+                    ".previous-experience-overlay .modal-content{width:100%;height:520px;max-height:96vh;display:flex;flex-direction:column;overflow:hidden;background:#d9eaf5;border:1px solid #8faabd;border-radius:9px;box-shadow:0 5px 20px rgba(0,0,0,.28);}" +
+                    ".previous-experience-overlay .modal-header{height:42px;min-height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#d9eaf5;border-bottom:1px solid rgba(255,255,255,.85);}" +
+                    ".previous-experience-overlay .modal-title{font-size:13px;font-weight:600;color:#263746;margin:0;}" +
+                    ".previous-experience-overlay .modal-header .close{border:0;background:transparent;color:#172b3a;font-size:23px;line-height:1;cursor:pointer;padding:0 2px;}" +
+                    ".previous-experience-overlay .modal-body{flex:1;min-height:0;padding:18px 28px 12px;background:#d9eaf5;overflow:auto;}" +
+                    ".previous-experience-overlay .pe-section-title{font-size:12px;font-weight:700;color:#111;margin:0 0 8px 0;}" +
+                    ".previous-experience-overlay #previousExperienceCompanyGrid{height:178px;width:100%;background:#d9eaf5;}" +
+                    ".previous-experience-overlay #previousExperienceCompanyGrid .k-grid{height:100%;border:1px solid #9db5c7;border-radius:0;background:#d9eaf5;}" +
+                    ".previous-experience-overlay #previousExperienceCompanyGrid .k-grid-header th{font-size:12px;padding:4px 5px;}" +
+                    ".previous-experience-overlay #previousExperienceCompanyGrid .k-grid-content td{font-size:12px;padding:5px;}" +
+                    ".previous-experience-overlay .pe-editor-fields{margin:8px 0 0 0;padding:0 2px;}" +
+                    ".previous-experience-overlay .pe-date-row{display:grid;grid-template-columns:300px 1fr;column-gap:0;align-items:center;margin:0 0 9px 0;}" +
+                    ".previous-experience-overlay .pe-date-group{display:flex;align-items:center;gap:8px;min-width:0;} .previous-experience-overlay .pe-date-group:first-child label{flex:0 0 95px;} .previous-experience-overlay .pe-date-group:nth-child(2) label{flex:0 0 auto;}" +
+                    ".previous-experience-overlay .pe-date-group label,.previous-experience-overlay .pe-comments-row label{font-size:13px;font-weight:700;color:#111;margin:0;white-space:nowrap;}" +
+                    ".previous-experience-overlay .pe-date-group .form-control{width:145px;height:34px;min-height:34px;padding:5px 8px;border:1px solid #ced4da;border-radius:4px;background:#fff;color:#495057;font-size:13px;font-weight:400;box-shadow:inset 0 1px 1px rgba(0,0,0,.075);}" +
+                    ".previous-experience-overlay .pe-comments-row{display:grid;grid-template-columns:95px 480px;align-items:start;gap:0;margin-top:10px;}" +
+                    ".previous-experience-overlay .pe-comments-row label{padding-top:6px;}" +
+                    ".previous-experience-overlay .pe-comments-row .form-control{width:480px;max-width:100%;height:130px;resize:both;padding:8px 10px;border:1px solid #ced4da;border-radius:4px;background:#fff;color:#495057;font-size:13px;line-height:1.5;box-shadow:inset 0 1px 1px rgba(0,0,0,.075);}" +
+                    ".previous-experience-overlay #previousExperienceEditorError{margin:5px 0 0 95px;font-size:12px;}" +
+                    ".previous-experience-overlay .modal-footer{height:65px;min-height:65px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:8px 35px;background:#d4e6f2;border-top:4px solid rgba(255,255,255,.7);}" +
+                    ".previous-experience-overlay .modal-footer .btn{min-width:105px;height:38px;padding:7px 16px;border-radius:3px;font-size:13px;font-weight:500;line-height:1.4;box-shadow:0 1px 2px rgba(0,0,0,.18);border:1px solid transparent;} .previous-experience-overlay .modal-footer .pe-close-button{background:#343a40;border-color:#2f3439;color:#fff;} .previous-experience-overlay .modal-footer .pe-close-button:hover{background:#23272b;border-color:#1d2124;color:#fff;} .previous-experience-overlay .modal-footer .pe-save-button{background:#5b9bea;border-color:#4d8edc;color:#fff;} .previous-experience-overlay .modal-footer .pe-save-button:hover{background:#4388dc;border-color:#367fd5;color:#fff;}" +
+                    ".previous-experience-overlay .modal-footer .btn:disabled{opacity:.65;}" +
+                    "@@media(max - width:700px){.previous-experience-overlay .modal-content{height:auto;max-height:96vh;}.previous-experience-overlay .pe-date-row{display:block}.previous-experience-overlay .pe-date-group{margin:7px 0}.previous-experience-overlay .pe-comments-row{grid-template-columns:1fr}.previous-experience-overlay .pe-comments-row textarea{width:100%}.previous-experience-overlay #previousExperienceEditorError{margin-left:0;}}";
+                document.head.appendChild(style);
+            }
+
+            function showPreviousExperienceEditor() {
+                var element = document.getElementById("previousExperienceEditor");
+                if (!element) return;
+                element.classList.add("is-open");
+                element.setAttribute("aria-hidden", "false");
+                document.body.style.overflow = "hidden";
+            }
+
+            function closePreviousExperienceEditor() {
+                var element = document.getElementById("previousExperienceEditor");
+                if (!element) return;
+                element.classList.remove("is-open");
+                element.setAttribute("aria-hidden", "true");
+                document.body.style.overflow = "";
+            }
+
+            function ensurePreviousExperienceEditor() {
+                ensurePreviousExperienceEditorStyles();
+                if ($("#previousExperienceEditor").length) return;
+                $("body").append(
+                    "<div class='previous-experience-overlay' id='previousExperienceEditor' role='dialog' aria-modal='true' aria-hidden='true'>" +
+                    "<div class='modal-dialog modal-lg modal-dialog-centered' role='document'><div class='modal-content'>" +
+                    "<div class='modal-header'><h5 class='modal-title'>Last Company Info</h5><button type='button' class='close' data-dismiss='modal' aria-label='Close'><span>&times;</span></button></div>" +
+                    "<div class='modal-body'>" +
+                    "<div class='pe-section-title'>Last Company Info</div><div id='previousExperienceCompanyGrid'></div>" +
+                    "<div class='pe-editor-fields'>" +
+                    "<div class='pe-date-row'><div class='pe-date-group'><label for='previousExperienceStartDate'>Start Date</label><input id='previousExperienceStartDate' class='form-control form-control-sm' type='date'/></div><div class='pe-date-group'><label for='previousExperienceEndDate'>End Date</label><input id='previousExperienceEndDate' class='form-control form-control-sm' type='date'/></div></div>" +
+                    "<div class='pe-comments-row'><label for='previousExperienceComments'>More Details</label><textarea id='previousExperienceComments' class='form-control' rows='5'></textarea></div>" +
+                    "<div id='previousExperienceEditorError' class='text-danger small'></div></div></div>" +
+                    "<div class='modal-footer'><button type='button' class='btn pe-close-button' data-dismiss='modal'>Close</button><button type='button' class='btn pe-save-button' id='acceptPreviousExperience'>Accept</button></div>" +
+                    "</div></div></div>");
+            }
+
+            function toDateInputValue(value) {
+                if (!value) return "";
+                var d = value instanceof Date ? value : new Date(value);
+                if (isNaN(d.getTime())) {
+                    var m = String(value).match(/(\\d{1,2})[-/]([A-Za-z]{3}|\\d{1,2})[-/](\\d{4})/);
+                    if (m) {
+                        var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+                        var month = isNaN(parseInt(m[2],10)) ? months.findIndex(function(x){return x.toLowerCase()===m[2].toLowerCase();})+1 : parseInt(m[2],10);
+                        if (month > 0) return m[3] + "-" + String(month).padStart(2,"0") + "-" + String(m[1]).padStart(2,"0");
+                    }
+                    return "";
+                }
+                return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+            }
+
+            function openPreviousExperienceEditor(row) {
+                ensurePreviousExperienceEditor();
+                var employeeId = Number($("#employeeInfoSubtitle").data("employee-id"));
+                var isNewRecord = !row;
+                previousExperienceEditor = row || { LastCompID: 0, EmpID: employeeId, LastCompanyInfoID: 0 };
+                $("#previousExperienceEditorError").text("");
+                var today = new Date();
+                var todayValue = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+                $("#previousExperienceStartDate").val(isNewRecord ? todayValue : toDateInputValue(previousExperienceEditor.StartDate));
+                $("#previousExperienceEndDate").val(isNewRecord ? todayValue : toDateInputValue(previousExperienceEditor.EndDate));
+                $("#previousExperienceComments").val(previousExperienceEditor.Comments || "");
+                // Keep the company grid area clean while the lookup request runs.
+                $("#previousExperienceCompanyGrid").empty();
+                showPreviousExperienceEditor();
+
+                $.getJSON(previousExperienceCompaniesUrl).done(function (result) {
+                    var companies = Array.isArray(result) ? result : (result.data || result.companies || []);
+                    $("#previousExperienceCompanyGrid").kendoGrid({
+                        dataSource: { data: companies, pageSize: 5 },
+                        height: 178, selectable: "row", scrollable: true, sortable: true,
+                        columns: [
+                            { field: "LastCompanyTitle", title: "Company Name", width: 200 },
+                            { field: "Address", title: "Company Address", width: 330 }
+                        ],
+                        change: function () {
+                            var selected = this.dataItem(this.select());
+                            if (selected) previousExperienceEditor.LastCompanyInfoID = selected.LastCompanyInfoID;
+                        },
+                        dataBound: function () {
+                            var grid = this;
+                            var match = grid.tbody.find("tr").filter(function () {
+                                return Number(grid.dataItem(this).LastCompanyInfoID) === Number(previousExperienceEditor.LastCompanyInfoID);
+                            }).first();
+                            if (match.length) grid.select(match);
+                        }
+                    });
+                }).fail(function () {
+                    $("#previousExperienceCompanyGrid").html("<div class='text-danger p-2'>Company list could not be loaded.</div>");
+                });
+            }
+
+            $(document).off("click.previousExperience", "#addPreviousExperience")
+                .on("click.previousExperience", "#addPreviousExperience", function () {
+                    openPreviousExperienceEditor(null);
+                });
+
+            $(document).off("dblclick.previousExperience", "#previousExperienceGrid tbody tr")
+                .on("dblclick.previousExperience", "#previousExperienceGrid tbody tr", function () {
+                    var grid = $("#previousExperienceGrid").data("kendoGrid");
+                    if (grid) {
+                        var row = grid.dataItem(this);
+                        if (row) openPreviousExperienceEditor(row.toJSON ? row.toJSON() : row);
+                    }
+                });
+
+            $(document).off("click.previousExperienceClose", "#previousExperienceEditor [data-dismiss='modal']")
+                .on("click.previousExperienceClose", "#previousExperienceEditor [data-dismiss='modal']", function () {
+                    closePreviousExperienceEditor();
+                });
+
+            $(document).off("click.previousExperienceBackdrop", "#previousExperienceEditor")
+                .on("click.previousExperienceBackdrop", "#previousExperienceEditor", function (event) {
+                    if (event.target === this) closePreviousExperienceEditor();
+                });
+
+            $(document).off("keydown.previousExperienceEscape")
+                .on("keydown.previousExperienceEscape", function (event) {
+                    if (event.key === "Escape") closePreviousExperienceEditor();
+                });
+
+            $(document).off("click.previousExperienceSave", "#acceptPreviousExperience")
+                .on("click.previousExperienceSave", "#acceptPreviousExperience", function () {
+                    var grid = $("#previousExperienceCompanyGrid").data("kendoGrid");
+                    var selectedCompany = grid && grid.dataItem(grid.select());
+                    if (selectedCompany) previousExperienceEditor.LastCompanyInfoID = selectedCompany.LastCompanyInfoID;
+                    var start = $("#previousExperienceStartDate").val();
+                    var end = $("#previousExperienceEndDate").val();
+                    var comments = $.trim($("#previousExperienceComments").val());
+                    var today = new Date(); today.setHours(0,0,0,0);
+                    if (!previousExperienceEditor.LastCompanyInfoID) { $("#previousExperienceEditorError").text("Please select a company."); return; }
+                    if (!start || !end) { $("#previousExperienceEditorError").text("Start Date and End Date are required."); return; }
+                    if (new Date(start+"T00:00:00") > today || new Date(end+"T00:00:00") > today) { $("#previousExperienceEditorError").text("Dates cannot be greater than today."); return; }
+                    if (end < start) { $("#previousExperienceEditorError").text("End Date cannot be earlier than Start Date."); return; }
+                    if (!comments) { $("#previousExperienceEditorError").text("More Details cannot be blank."); return; }
+
+                    var payload = {
+                        employeeId: Number($("#employeeInfoSubtitle").data("employee-id")),
+                        lastCompID: Number(previousExperienceEditor.LastCompID || 0),
+                        lastCompanyInfoID: Number(previousExperienceEditor.LastCompanyInfoID),
+                        startDate: start, endDate: end, comments: comments
+                    };
+                    var $button = $(this).prop("disabled", true).text("Saving...");
+                    $.ajax({
+                        url: savePreviousExperienceUrl, type: "POST", contentType: "application/json",
+                        headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() || "" },
+                        data: JSON.stringify(payload)
+                    }).done(function (result) {
+                        if (!result || result.success === false) {
+                            $("#previousExperienceEditorError").text((result && result.message) || "Previous experience could not be saved.");
+                            return;
+                        }
+                        closePreviousExperienceEditor();
+                        showEmployeeMessage(result.message || "Previous experience saved successfully.", true, false);
+                        var employeeId = payload.employeeId;
+                        delete profileCache[employeeId];
+                        showEmployeeProfile(employeeId, "Previous Experience");
+                    }).fail(function (xhr) {
+                        $("#previousExperienceEditorError").text((xhr.responseJSON && xhr.responseJSON.message) || "Previous experience could not be saved.");
+                    }).always(function () {
+                        $button.prop("disabled", false).text("Accept");
+                    });
+                });
+
+            function renderPreviousExperienceGrid(profile) {
+                var rows = Array.isArray(profile.previousExperience) ? profile.previousExperience.slice() : [];
+                var gridRows = rows.map(function (r) {
+                    return {
+                        LastCompID: profileValue(r, ["LastCompID", "lastCompID"], 0),
+                        EmpID: profileValue(r, ["EmpID", "empID"], 0),
+                        LastCompanyInfoID: profileValue(r, ["LastCompanyInfoID", "lastCompanyInfoID"], 0),
+                        LastCompanyTitle: profileValue(r, ["LastCompanyTitle", "lastCompanyTitle"], ""),
+                        Address: profileValue(r, ["Address", "address"], ""),
+                        StartDate: profileValue(r, ["StartDate", "startDate"], null),
+                        EndDate: profileValue(r, ["EndDate", "endDate"], null),
+                        Comments: profileValue(r, ["Comments", "comments"], "")
+                    };
+                });
+
+                var $grid = $("#previousExperienceGrid");
+                if (!$grid.length) return;
+                if ($grid.data("kendoGrid")) $grid.data("kendoGrid").destroy();
+                $grid.empty();
+
+                $grid.kendoGrid({
+                    dataSource: {
+                        data: gridRows,
+                        schema: {
+                            model: {
+                                id: "LastCompID",
+                                fields: {
+                                    LastCompID: { type: "number" },
+                                    EmpID: { type: "number" },
+                                    LastCompanyInfoID: { type: "number" },
+                                    LastCompanyTitle: { type: "string" },
+                                    Address: { type: "string" },
+                                    StartDate: { type: "date" },
+                                    EndDate: { type: "date" },
+                                    Comments: { type: "string" }
+                                }
+                            }
+                        },
+                        pageSize: 8
+                    },
+                    height: 390,
+                    scrollable: true,
+                    sortable: true,
+                    filterable: false,
+                    pageable: {
+                        refresh: false,
+                        pageSizes: [8, 15, 25],
+                        buttonCount: 5
+                    },
+                    noRecords: {
+                        template: "No previous employment records are available for this employee."
+                    },
+                    columns: [
+                        { field: "LastCompanyTitle", title: "Company", width: 190 },
+                        { field: "Address", title: "Address", width: 260 },
+                        { field: "StartDate", title: "Start Date", width: 125, format: "{0:dd-MMM-yyyy}" },
+                        { field: "EndDate", title: "End Date", width: 125, format: "{0:dd-MMM-yyyy}" },
+                        { field: "Comments", title: "More Details", width: 300 }
+                    ]
+                });
+            }
+
             function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
                 if (section === "Professional Information") return renderProfessionalInformation(profile);
@@ -2388,6 +2657,13 @@
                     return "<div class='employee-profile-panel'>" +
                         "<div class='d-flex justify-content-between align-items-center mb-2'><h6 class='mb-0'>Family Members Information</h6><span class='small text-muted'>Select a row to view or update</span></div>" +
                         "<div id='familyMembersGrid'></div></div>";
+                }
+                if (section === "Previous Experience") {
+                    return "<div class='employee-profile-panel'>" +
+                        "<div class='d-flex justify-content-between align-items-center mb-2'>" +
+                        "<h6 class='mb-0'>Previous Experience</h6>" +
+                        "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
+                        "<div id='previousExperienceGrid'></div></div>";
                 }
                 if (section === "Photo") {
                     var photoMime = profile.photoContentType || "image/jpeg";
@@ -2523,7 +2799,7 @@
 
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
-                $("#employeeInfoSave").toggle(section !== "Family Members Information");
+                $("#employeeInfoSave").toggle(section !== "Family Members Information" && section !== "Previous Experience");
                 $("#employeeInfoTitle").text(section);
                 $("#employeeInfoSubtitle").text("Employee ID: " + empId).data("employee-id", empId);
                 $("#employeeInfoBody").html("<div class='employee-profile-loading'>Loading employee information...</div>");
@@ -2539,6 +2815,7 @@
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
                     if (section === "Family Members Information") renderFamilyMembersGrid(cached);
+                    if (section === "Previous Experience") renderPreviousExperienceGrid(cached);
                     return;
                 }
 
@@ -2565,6 +2842,7 @@
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
                     if (section === "Family Members Information") renderFamilyMembersGrid(profile);
+                    if (section === "Previous Experience") renderPreviousExperienceGrid(profile);
                 }).fail(function (xhr) {
                     var message = (xhr.responseJSON && xhr.responseJSON.message) ||
                         "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";
