@@ -6,288 +6,959 @@
 
 @section Styles {
     <style>
-        .employee-management-page { max-width: 1500px; margin: 0 auto; }
-        .employee-management-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; }
-        .employee-management-heading h1 { margin:0; font-family:Manrope,sans-serif; font-size:25px; font-weight:800; color:#172033; }
-        .employee-management-heading p { margin:6px 0 0; color:#718096; font-size:13px; }
-        .employee-list-panel { background:#fff; border:1px solid #e8edf4; border-radius:14px; padding:18px; box-shadow:0 5px 18px rgba(31,45,61,.045); }
-        .employee-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
-        .employee-list-count { color:#667085; font-size:13px; }
-        .employee-list-search { width:min(320px,100%); border:1px solid #dce3ec; border-radius:8px; padding:9px 12px; outline:none; }
-        .employee-list-search:focus { border-color:#7b9ce5; box-shadow:0 0 0 3px rgba(59,110,220,.1); }
-        #employeeManagementGrid { min-width: 850px; }
-        #employeeManagementGrid .k-grid-header th { color:#64748b; font-size:11px; font-weight:700; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; }
-        #employeeManagementGrid .k-grid-content td { color:#344054; font-size:13px; vertical-align:middle; }
-        #employeeManagementGrid .employee-code { color:#344f86; font-weight:700; white-space:nowrap; cursor:pointer; }
+        .employee-management-page {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .employee-management-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+            .employee-management-heading h1 {
+                margin: 0;
+                font-family: Manrope,sans-serif;
+                font-size: 25px;
+                font-weight: 800;
+                color: #172033;
+            }
+
+            .employee-management-heading p {
+                margin: 6px 0 0;
+                color: #718096;
+                font-size: 13px;
+            }
+
+        .employee-list-panel {
+            background: #fff;
+            border: 1px solid #e8edf4;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 5px 18px rgba(31,45,61,.045);
+        }
+
+        .employee-list-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .employee-list-count {
+            color: #667085;
+            font-size: 13px;
+        }
+
+        .employee-list-search {
+            width: min(320px,100%);
+            border: 1px solid #dce3ec;
+            border-radius: 8px;
+            padding: 9px 12px;
+            outline: none;
+        }
+
+            .employee-list-search:focus {
+                border-color: #7b9ce5;
+                box-shadow: 0 0 0 3px rgba(59,110,220,.1);
+            }
+
+        #employeeManagementGrid {
+            min-width: 850px;
+        }
+
+            #employeeManagementGrid .k-grid-header th {
+                color: #64748b;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: .045em;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+
+            #employeeManagementGrid .k-grid-content td {
+                color: #344054;
+                font-size: 13px;
+                vertical-align: middle;
+            }
+
+            #employeeManagementGrid .employee-code {
+                color: #344f86;
+                font-weight: 700;
+                white-space: nowrap;
+                cursor: pointer;
+            }
         /* Employee profile modal: Bootstrap-like centered overlay, independent of Bootstrap JS. */
         #employeeInfoModal {
-            display:none; position:fixed; inset:0; z-index:19000; padding:22px;
-            align-items:center; justify-content:center; background:rgba(15,23,42,.58);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 19000;
+            padding: 22px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.58);
         }
-        #employeeInfoModal.show { display:flex; }
-        #employeeInfoModal .employee-profile-dialog {
-            width:min(1280px, 98vw); max-height:94vh; display:flex; flex-direction:column;
-            background:#dcebf6; border:1px solid #b7c9d9; border-radius:12px;
-            box-shadow:0 20px 60px rgba(0,0,0,.3); overflow:hidden;
-        }
-        #employeeInfoModal .employee-profile-header {
-            display:flex; align-items:center; justify-content:space-between; gap:16px;
-            padding:20px 25px; background:#dcebf6; border-bottom:1px solid #c5d7e6;
-        }
-        #employeeInfoModal .employee-profile-header h5 { margin:0; color:#1f2937; font-size:18px; font-weight:700; }
-        #employeeInfoModal .employee-profile-header small { display:block; margin-top:3px; color:#64748b; }
-        #employeeInfoModal .employee-profile-close { border:0; background:transparent; font-size:26px; color:#64748b; cursor:pointer; }
-        #employeeInfoModal .employee-profile-body { padding:18px 22px 14px; overflow:auto; background:#dcebf6; }
-        #employeeInfoModal .employee-profile-footer {
-            display:flex; justify-content:flex-end; align-items:center; gap:10px;
-            padding:13px 22px 18px; background:#dcebf6; border-top:1px solid #c5d7e6;
-        }
-        #employeeInfoModal .employee-profile-footer .btn { min-width:105px; padding:8px 16px; border-radius:4px; }
-        #employeeInfoModal .employee-profile-footer .btn-secondary { background:#6c757d; border-color:#6c757d; color:#fff; }
-        #employeeInfoModal .employee-profile-footer .btn-primary { background:#0d6efd; border-color:#0d6efd; color:#fff; }
+
+            #employeeInfoModal.show {
+                display: flex;
+            }
+
+            #employeeInfoModal .employee-profile-dialog {
+                width: min(1280px, 98vw);
+                max-height: 94vh;
+                display: flex;
+                flex-direction: column;
+                background: #dcebf6;
+                border: 1px solid #b7c9d9;
+                border-radius: 12px;
+                box-shadow: 0 20px 60px rgba(0,0,0,.3);
+                overflow: hidden;
+            }
+
+            #employeeInfoModal .employee-profile-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 20px 25px;
+                background: #dcebf6;
+                border-bottom: 1px solid #c5d7e6;
+            }
+
+                #employeeInfoModal .employee-profile-header h5 {
+                    margin: 0;
+                    color: #1f2937;
+                    font-size: 18px;
+                    font-weight: 700;
+                }
+
+                #employeeInfoModal .employee-profile-header small {
+                    display: block;
+                    margin-top: 3px;
+                    color: #64748b;
+                }
+
+            #employeeInfoModal .employee-profile-close {
+                border: 0;
+                background: transparent;
+                font-size: 26px;
+                color: #64748b;
+                cursor: pointer;
+            }
+
+            #employeeInfoModal .employee-profile-body {
+                padding: 18px 22px 14px;
+                overflow: auto;
+                background: #dcebf6;
+            }
+
+            #employeeInfoModal .employee-profile-footer {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                gap: 10px;
+                padding: 13px 22px 18px;
+                background: #dcebf6;
+                border-top: 1px solid #c5d7e6;
+            }
+
+                #employeeInfoModal .employee-profile-footer .btn {
+                    min-width: 105px;
+                    padding: 8px 16px;
+                    border-radius: 4px;
+                }
+
+                #employeeInfoModal .employee-profile-footer .btn-secondary {
+                    background: #6c757d;
+                    border-color: #6c757d;
+                    color: #fff;
+                }
+
+                #employeeInfoModal .employee-profile-footer .btn-primary {
+                    background: #0d6efd;
+                    border-color: #0d6efd;
+                    color: #fff;
+                }
 
         #reportingManagerPicker {
-            display:none; position:fixed; inset:0; z-index:19100; padding:22px;
-            align-items:center; justify-content:center; background:rgba(15,23,42,.62);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 19100;
+            padding: 22px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.62);
         }
-        #reportingManagerPicker.show { display:flex; }
-        #reportingManagerPicker .manager-picker-dialog {
-            width:min(1050px,96vw); max-height:88vh; display:flex; flex-direction:column;
-            background:#fff; border:1px solid #d8e0ea; border-radius:10px;
-            box-shadow:0 18px 55px rgba(0,0,0,.28); overflow:hidden;
-        }
-        #reportingManagerPicker .manager-picker-header,
-        #reportingManagerPicker .manager-picker-footer {
-            padding:14px 18px; display:flex; align-items:center; justify-content:space-between;
-            gap:12px; background:#f8fafc; border-bottom:1px solid #e5eaf0;
-        }
-        #reportingManagerPicker .manager-picker-body { padding:16px 18px; overflow:auto; }
-        #reportingManagerPicker .manager-picker-preview {
-            display:flex; align-items:center; gap:16px; padding:12px; margin-top:14px;
-            border:1px solid #e2e8f0; border-radius:8px; background:#f8fbff;
-        }
-        #reportingManagerPicker .manager-picker-preview img {
-            width:82px; height:82px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;
-        }
-        #reportingManagerPicker .manager-picker-preview .manager-preview-fields {
-            display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:6px 20px; flex:1;
-        }
-        #reportingManagerPicker .manager-picker-preview strong { color:#334155; margin-right:5px; }
-        @@media(max-width:650px) {
-            #reportingManagerPicker .manager-picker-preview .manager-preview-fields { grid-template-columns:1fr; }
-        }
-        #employeeInfoModal .employee-profile-identity { display:flex; align-items:center; gap:10px; margin-bottom:14px; color:#172033; }
-        #employeeInfoModal .employee-profile-identity strong { font-size:13px; }
-        #employeeInfoModal .employee-profile-tabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid #9fb5c8; margin:0 -18px 16px; padding:0 18px; }
-        #employeeInfoModal .employee-profile-tab {
-            flex:0 0 auto; border:1px solid #b8cbdc; border-bottom:0; border-radius:5px 5px 0 0;
-            padding:8px 14px; background:linear-gradient(#f8fbfd,#c9ddeb); color:#334155; font-size:12px;
-        }
-        #employeeInfoModal .employee-profile-tab.active { background:#fff; color:#1d4ed8; font-weight:700; }
-        #employeeInfoModal .employee-profile-panel { background:#eaf3fa; border:1px solid #c3d5e3; border-radius:5px; padding:18px; }
-        #employeeInfoModal .employee-profile-section-title { margin:0 0 12px; color:#26384b; font-size:13px; font-weight:700; }
-        #employeeInfoModal .employee-profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 34px; }
-        #employeeInfoModal .employee-profile-field { display:grid; grid-template-columns:118px minmax(0,1fr); align-items:center; gap:8px; min-width:0; }
-        #employeeInfoModal .employee-profile-field label { margin:0; text-align:right; color:#26384b; font-size:12px; font-weight:600; }
-        #employeeInfoModal .employee-profile-field input {
-            width:100%; min-width:0; height:29px; padding:4px 8px; border:1px solid #b7c9d9;
-            border-radius:4px; background:#f7f9fc; color:#315b9a; font-size:13px;
-        }
-        #employeeInfoModal .employee-profile-field input,
-        #employeeInfoModal .employee-profile-field select {
-            width:100%; min-width:0; height:29px; padding:4px 8px; border:1px solid #b7c9d9;
-            border-radius:4px; background:#f7f9fc; color:#315b9a; font-size:13px;
-        }
-        #employeeInfoModal .employee-profile-field input:focus,
-        #employeeInfoModal .employee-profile-field select:focus {
-            outline:0; border-color:#6ea8fe; box-shadow:0 0 0 2px rgba(13,110,253,.12);
-        }
-        #employeeInfoModal #employeeInfoSave:disabled {
-            opacity:.55; cursor:not-allowed; box-shadow:none;
-        }
-        #employeeInfoModal .employee-profile-subtitle { grid-column:1/-1; margin:5px 0 0; color:#26384b; font-size:12px; font-weight:700; }
-        #employeeInfoModal .employee-profile-personal-grid {
-            display:grid; grid-template-columns:1fr 1fr; gap:10px 34px; margin-bottom:14px;
-        }
-        #employeeInfoModal .employee-profile-address-columns {
-            display:grid; grid-template-columns:1fr 1fr; gap:10px;
-        }
-        #employeeInfoModal .employee-profile-address-group {
-            min-width:0; padding:10px 12px; border:1px solid #c3d5e3; background:#e5f0f9;
-        }
-        #employeeInfoModal .employee-profile-address-heading {
-            display:flex; align-items:center; justify-content:space-between; gap:8px;
-            margin:0 0 10px; color:#26384b; font-size:12px; font-weight:700;
-        }
-        #employeeInfoModal .employee-profile-address-fields {
-            display:grid; grid-template-columns:1fr; gap:9px;
-        }
-        #employeeInfoModal .employee-profile-contact-grid {
-            display:grid; grid-template-columns:1fr 1fr; gap:12px 34px; margin-top:12px;
-        }
-        #employeeInfoModal .employee-profile-contact-section {
-            margin-top:12px; padding:12px; border:1px solid #c3d5e3; background:#e5f0f9;
-        }
-        #employeeInfoModal .employee-profile-check { display:flex; align-items:center; gap:7px; color:#26384b; font-size:12px; }
-        #employeeInfoModal .employee-profile-check input { width:auto; height:auto; }
 
-        #employeeInfoModal .employee-prof-wrap { display:flex; flex-direction:column; gap:12px; }
+            #reportingManagerPicker.show {
+                display: flex;
+            }
+
+            #reportingManagerPicker .manager-picker-dialog {
+                width: min(1050px,96vw);
+                max-height: 88vh;
+                display: flex;
+                flex-direction: column;
+                background: #fff;
+                border: 1px solid #d8e0ea;
+                border-radius: 10px;
+                box-shadow: 0 18px 55px rgba(0,0,0,.28);
+                overflow: hidden;
+            }
+
+            #reportingManagerPicker .manager-picker-header,
+            #reportingManagerPicker .manager-picker-footer {
+                padding: 14px 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                background: #f8fafc;
+                border-bottom: 1px solid #e5eaf0;
+            }
+
+            #reportingManagerPicker .manager-picker-body {
+                padding: 16px 18px;
+                overflow: auto;
+            }
+
+            #reportingManagerPicker .manager-picker-preview {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                padding: 12px;
+                margin-top: 14px;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                background: #f8fbff;
+            }
+
+                #reportingManagerPicker .manager-picker-preview img {
+                    width: 82px;
+                    height: 82px;
+                    object-fit: cover;
+                    border-radius: 6px;
+                    border: 1px solid #cbd5e1;
+                }
+
+                #reportingManagerPicker .manager-picker-preview .manager-preview-fields {
+                    display: grid;
+                    grid-template-columns: repeat(2,minmax(180px,1fr));
+                    gap: 6px 20px;
+                    flex: 1;
+                }
+
+                #reportingManagerPicker .manager-picker-preview strong {
+                    color: #334155;
+                    margin-right: 5px;
+                }
+        @@media(max - width:650px) {
+            #reportingManagerPicker .manager-picker-preview .manager-preview-fields
+
+        {
+            grid-template-columns: 1fr;
+        }
+
+        }
+
+        #employeeInfoModal .employee-profile-identity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            color: #172033;
+        }
+
+            #employeeInfoModal .employee-profile-identity strong {
+                font-size: 13px;
+            }
+
+        #employeeInfoModal .employee-profile-tabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            border-bottom: 1px solid #9fb5c8;
+            margin: 0 -18px 16px;
+            padding: 0 18px;
+        }
+
+        #employeeInfoModal .employee-profile-tab {
+            flex: 0 0 auto;
+            border: 1px solid #b8cbdc;
+            border-bottom: 0;
+            border-radius: 5px 5px 0 0;
+            padding: 8px 14px;
+            background: linear-gradient(#f8fbfd,#c9ddeb);
+            color: #334155;
+            font-size: 12px;
+        }
+
+            #employeeInfoModal .employee-profile-tab.active {
+                background: #fff;
+                color: #1d4ed8;
+                font-weight: 700;
+            }
+
+        #employeeInfoModal .employee-profile-panel {
+            background: #eaf3fa;
+            border: 1px solid #c3d5e3;
+            border-radius: 5px;
+            padding: 18px;
+        }
+
+        #employeeInfoModal .employee-profile-section-title {
+            margin: 0 0 12px;
+            color: #26384b;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        #employeeInfoModal .employee-profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 34px;
+        }
+
+        #employeeInfoModal .employee-profile-field {
+            display: grid;
+            grid-template-columns: 118px minmax(0,1fr);
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+            #employeeInfoModal .employee-profile-field label {
+                margin: 0;
+                text-align: right;
+                color: #26384b;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            #employeeInfoModal .employee-profile-field input {
+                width: 100%;
+                min-width: 0;
+                height: 29px;
+                padding: 4px 8px;
+                border: 1px solid #b7c9d9;
+                border-radius: 4px;
+                background: #f7f9fc;
+                color: #315b9a;
+                font-size: 13px;
+            }
+
+            #employeeInfoModal .employee-profile-field input,
+            #employeeInfoModal .employee-profile-field select {
+                width: 100%;
+                min-width: 0;
+                height: 29px;
+                padding: 4px 8px;
+                border: 1px solid #b7c9d9;
+                border-radius: 4px;
+                background: #f7f9fc;
+                color: #315b9a;
+                font-size: 13px;
+            }
+
+                #employeeInfoModal .employee-profile-field input:focus,
+                #employeeInfoModal .employee-profile-field select:focus {
+                    outline: 0;
+                    border-color: #6ea8fe;
+                    box-shadow: 0 0 0 2px rgba(13,110,253,.12);
+                }
+
+        #employeeInfoModal #employeeInfoSave:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #employeeInfoModal .employee-profile-subtitle {
+            grid-column: 1/-1;
+            margin: 5px 0 0;
+            color: #26384b;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        #employeeInfoModal .employee-profile-personal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 34px;
+            margin-bottom: 14px;
+        }
+
+        #employeeInfoModal .employee-profile-address-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        #employeeInfoModal .employee-profile-address-group {
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid #c3d5e3;
+            background: #e5f0f9;
+        }
+
+        #employeeInfoModal .employee-profile-address-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0 0 10px;
+            color: #26384b;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        #employeeInfoModal .employee-profile-address-fields {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
+        }
+
+        #employeeInfoModal .employee-profile-contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 34px;
+            margin-top: 12px;
+        }
+
+        #employeeInfoModal .employee-profile-contact-section {
+            margin-top: 12px;
+            padding: 12px;
+            border: 1px solid #c3d5e3;
+            background: #e5f0f9;
+        }
+
+        #employeeInfoModal .employee-profile-check {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: #26384b;
+            font-size: 12px;
+        }
+
+            #employeeInfoModal .employee-profile-check input {
+                width: auto;
+                height: auto;
+            }
+
+        #employeeInfoModal .employee-prof-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
         #employeeInfoModal .employee-prof-section {
-            padding:14px 16px; border:1px solid #c3d5e3; border-radius:5px;
-            background:#eaf3fb; min-width:0;
+            padding: 14px 16px;
+            border: 1px solid #c3d5e3;
+            border-radius: 5px;
+            background: #eaf3fb;
+            min-width: 0;
         }
-        #employeeInfoModal .employee-prof-section h6 {
-            margin:0 0 12px; color:#26384b; font-size:13px; font-weight:700;
-        }
+
+            #employeeInfoModal .employee-prof-section h6 {
+                margin: 0 0 12px;
+                color: #26384b;
+                font-size: 13px;
+                font-weight: 700;
+            }
+
         #employeeInfoModal .employee-prof-grid {
-            display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 22px;
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 10px 22px;
         }
+
         #employeeInfoModal .employee-prof-field {
-            display:grid; grid-template-columns:112px minmax(0,1fr); align-items:center; gap:8px; min-width:0;
+            display: grid;
+            grid-template-columns: 112px minmax(0,1fr);
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
         }
-        #employeeInfoModal .employee-prof-field label,
-        #employeeInfoModal .employee-prof-photo label {
-            margin:0; color:#26384b; font-size:12px; font-weight:600;
+
+            #employeeInfoModal .employee-prof-field label,
+            #employeeInfoModal .employee-prof-photo label {
+                margin: 0;
+                color: #26384b;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            #employeeInfoModal .employee-prof-field input[type=text],
+            #employeeInfoModal .employee-prof-field select {
+                width: 100%;
+                min-width: 0;
+                height: 34px;
+                padding: 5px 9px;
+                border: 1px solid #bdcbd7;
+                border-radius: 4px;
+                background: #fff;
+                color: #36536e;
+                font-size: 13px;
+            }
+
+        #employeeInfoModal .employee-prof-inline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            color: #36536e;
+            font-size: 13px;
         }
-        #employeeInfoModal .employee-prof-field input[type=text],
-        #employeeInfoModal .employee-prof-field select {
-            width:100%; min-width:0; height:34px; padding:5px 9px; border:1px solid #bdcbd7;
-            border-radius:4px; background:#fff; color:#36536e; font-size:13px;
-        }
-        #employeeInfoModal .employee-prof-inline { display:flex; align-items:center; gap:8px; min-height:34px; color:#36536e; font-size:13px; }
-        #employeeInfoModal .employee-prof-inline input { width:16px; height:16px; }
+
+            #employeeInfoModal .employee-prof-inline input {
+                width: 16px;
+                height: 16px;
+            }
         /* Match the original frmEmployeeMaster Professional Info placement. */
         #employeeInfoModal .employee-prof-manager-grid {
-            display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:22px; align-items:start;
+            display: grid;
+            grid-template-columns: minmax(0,1fr) 220px;
+            gap: 22px;
+            align-items: start;
         }
+
         #employeeInfoModal .employee-prof-manager-fields {
-            display:grid; grid-template-columns:minmax(0,1fr); gap:9px; align-content:start;
-            max-width:575px;
+            display: grid;
+            grid-template-columns: minmax(0,1fr);
+            gap: 9px;
+            align-content: start;
+            max-width: 575px;
         }
-        #employeeInfoModal .employee-prof-manager-fields .employee-prof-field {
-            grid-template-columns:124px minmax(0,1fr);
+
+            #employeeInfoModal .employee-prof-manager-fields .employee-prof-field {
+                grid-template-columns: 124px minmax(0,1fr);
+            }
+
+        #employeeInfoModal .employee-prof-photo {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
         }
-        #employeeInfoModal .employee-prof-photo { display:flex; flex-direction:column; gap:7px; }
+
         #employeeInfoModal .employee-prof-photo-box {
-            width:200px; height:142px; border:1px solid #bdcbd7; border-radius:4px;
-            background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden;
+            width: 200px;
+            height: 142px;
+            border: 1px solid #bdcbd7;
+            border-radius: 4px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
         }
+
         #employeeInfoModal .employee-prof-contact-layout {
-            display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 34px;
+            display: grid;
+            grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+            gap: 8px 34px;
         }
-        #employeeInfoModal .employee-prof-contact-left { display:grid; grid-template-columns:1fr; gap:9px; }
-        #employeeInfoModal .employee-prof-contact-right { display:flex; align-items:end; padding-bottom:0; }
-        #employeeInfoModal .employee-prof-contact-right .employee-prof-field { width:100%; }
-        #employeeInfoModal .employee-prof-photo-empty { color:#718096; font-size:12px; }
+
+        #employeeInfoModal .employee-prof-contact-left {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
+        }
+
+        #employeeInfoModal .employee-prof-contact-right {
+            display: flex;
+            align-items: end;
+            padding-bottom: 0;
+        }
+
+            #employeeInfoModal .employee-prof-contact-right .employee-prof-field {
+                width: 100%;
+            }
+
+        #employeeInfoModal .employee-prof-photo-empty {
+            color: #718096;
+            font-size: 12px;
+        }
+
         @@media(max-width:900px) {
-            #employeeInfoModal .employee-prof-grid { grid-template-columns:1fr 1fr; }
-            #employeeInfoModal .employee-prof-manager-grid { grid-template-columns:1fr; }
+            #employeeInfoModal .employee-prof-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            #employeeInfoModal .employee-prof-manager-grid {
+                grid-template-columns: 1fr;
+            }
         }
+
         @@media(max-width:900px) {
-            #employeeInfoModal .employee-prof-contact-layout { grid-template-columns:1fr; }
-            #employeeInfoModal .employee-prof-contact-right { padding-top:2px; }
+            #employeeInfoModal .employee-prof-contact-layout {
+                grid-template-columns: 1fr;
+            }
+
+            #employeeInfoModal .employee-prof-contact-right {
+                padding-top: 2px;
+            }
         }
+
         @@media(max-width:650px) {
             #employeeInfoModal .employee-prof-grid,
-            #employeeInfoModal .employee-prof-manager-fields { grid-template-columns:1fr; }
-            #employeeInfoModal .employee-prof-field { grid-template-columns:115px minmax(0,1fr); }
+            #employeeInfoModal .employee-prof-manager-fields {
+                grid-template-columns: 1fr;
+            }
+
+            #employeeInfoModal .employee-prof-field {
+                grid-template-columns: 115px minmax(0,1fr);
+            }
         }
-        #employeeInfoModal .employee-profile-loading { padding:55px 15px; text-align:center; color:#64748b; }
+
+        #employeeInfoModal .employee-profile-loading {
+            padding: 55px 15px;
+            text-align: center;
+            color: #64748b;
+        }
+
         @@media(max-width:760px) {
-            #employeeInfoModal { padding:8px; }
-            #employeeInfoModal .employee-profile-grid,
-            #employeeInfoModal .employee-profile-personal-grid,
-            #employeeInfoModal .employee-profile-address-columns,
-            #employeeInfoModal .employee-profile-contact-grid { grid-template-columns:1fr; }
-            #employeeInfoModal .employee-profile-field { grid-template-columns:110px minmax(0,1fr); }
+            #employeeInfoModal {
+                padding: 8px;
+            }
+
+                #employeeInfoModal .employee-profile-grid,
+                #employeeInfoModal .employee-profile-personal-grid,
+                #employeeInfoModal .employee-profile-address-columns,
+                #employeeInfoModal .employee-profile-contact-grid {
+                    grid-template-columns: 1fr;
+                }
+
+                #employeeInfoModal .employee-profile-field {
+                    grid-template-columns: 110px minmax(0,1fr);
+                }
         }
         /* Bootstrap-style result messagebox. It is intentionally above the employee profile popup. */
         #employeeMessageModal {
-            display:none; position:fixed; inset:0; z-index:21000; padding:18px;
-            align-items:center; justify-content:center; background:rgba(15,23,42,.58);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 21000;
+            padding: 18px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.58);
         }
-        #employeeMessageModal.show { display:flex; }
-        #employeeMessageModal .employee-message-dialog {
-            width:100%; max-width:390px; background:#fff; border:1px solid rgba(0,0,0,.12);
-            border-radius:10px; box-shadow:0 18px 55px rgba(15,23,42,.30); overflow:hidden;
-            animation:employeeConfirmIn .16s ease-out;
-        }
-        #employeeMessageModal .employee-message-body { padding:25px 24px 20px; text-align:center; }
-        #employeeMessageModal .employee-message-icon { margin-bottom:12px; font-size:42px; line-height:1; }
-        #employeeMessageModal .employee-message-title { margin:0 0 9px; color:#263238; font-size:19px; font-weight:650; }
-        #employeeMessageModal .employee-message-text { margin:0; color:#667085; font-size:14px; line-height:1.5; }
-        #employeeMessageModal .employee-message-footer {
-            display:flex; justify-content:center; padding:0 20px 20px;
-        }
-        #employeeMessageModal .employee-message-footer .btn { min-width:92px; border-radius:5px; }
+
+            #employeeMessageModal.show {
+                display: flex;
+            }
+
+            #employeeMessageModal .employee-message-dialog {
+                width: 100%;
+                max-width: 390px;
+                background: #fff;
+                border: 1px solid rgba(0,0,0,.12);
+                border-radius: 10px;
+                box-shadow: 0 18px 55px rgba(15,23,42,.30);
+                overflow: hidden;
+                animation: employeeConfirmIn .16s ease-out;
+            }
+
+            #employeeMessageModal .employee-message-body {
+                padding: 25px 24px 20px;
+                text-align: center;
+            }
+
+            #employeeMessageModal .employee-message-icon {
+                margin-bottom: 12px;
+                font-size: 42px;
+                line-height: 1;
+            }
+
+            #employeeMessageModal .employee-message-title {
+                margin: 0 0 9px;
+                color: #263238;
+                font-size: 19px;
+                font-weight: 650;
+            }
+
+            #employeeMessageModal .employee-message-text {
+                margin: 0;
+                color: #667085;
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+            #employeeMessageModal .employee-message-footer {
+                display: flex;
+                justify-content: center;
+                padding: 0 20px 20px;
+            }
+
+                #employeeMessageModal .employee-message-footer .btn {
+                    min-width: 92px;
+                    border-radius: 5px;
+                }
+
         #employeeConfirmModal {
-            display:none; position:fixed; inset:0; z-index:20000; padding:20px;
-            align-items:center; justify-content:center; background:rgba(15,23,42,.48);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            padding: 20px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.48);
         }
-        #employeeConfirmModal.show { display:flex; }
-        #employeeConfirmModal .employee-confirm-dialog {
-            width:100%; max-width:500px; background:#fff; border:1px solid #e5e7eb;
-            border-radius:5px; box-shadow:0 18px 55px rgba(15,23,42,.28); overflow:hidden;
-            animation:employeeConfirmIn .16s ease-out;
-        }
-        #employeeConfirmModal .employee-confirm-header {
-            display:flex; align-items:center; justify-content:space-between; gap:12px;
-            padding:19px 18px; border-bottom:1px solid #e5e7eb;
-        }
-        #employeeConfirmModal .employee-confirm-header h5 { margin:0; color:#343a40; font-size:20px; font-weight:500; }
-        #employeeConfirmModal .employee-confirm-close {
-            border:0; background:transparent; color:#667085; font-size:23px; line-height:1; cursor:pointer;
-        }
-        #employeeConfirmModal .employee-confirm-body { min-height:96px; padding:22px 18px; color:#495057; font-size:15px; line-height:1.6; }
-        #employeeConfirmModal .employee-confirm-question { margin:0 0 14px; color:#343a40; font-size:15px; }
-        #employeeConfirmModal .employee-confirm-details {
-            padding:12px 14px; margin:0 0 14px; background:#f8f9fa;
-            border:1px solid #e9ecef; border-radius:5px;
-        }
-        #employeeConfirmModal .employee-confirm-details > div {
-            display:flex; gap:12px; padding:4px 0; align-items:flex-start;
-        }
-        #employeeConfirmModal .employee-confirm-details span {
-            flex:0 0 125px; color:#667085; font-size:13px;
-        }
-        #employeeConfirmModal .employee-confirm-details strong {
-            flex:1; color:#344054; font-size:13px; font-weight:600; overflow-wrap:anywhere;
-        }
-        #employeeConfirmModal .employee-confirm-note,
-        #employeeConfirmModal .employee-confirm-warning { margin:0; font-size:13px; line-height:1.5; }
-        #employeeConfirmModal .employee-confirm-note { color:#667085; }
-        #employeeConfirmModal .employee-confirm-warning { color:#b42318; font-weight:500; }
+
+            #employeeConfirmModal.show {
+                display: flex;
+            }
+
+            #employeeConfirmModal .employee-confirm-dialog {
+                width: 100%;
+                max-width: 500px;
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 5px;
+                box-shadow: 0 18px 55px rgba(15,23,42,.28);
+                overflow: hidden;
+                animation: employeeConfirmIn .16s ease-out;
+            }
+
+            #employeeConfirmModal .employee-confirm-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 19px 18px;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+                #employeeConfirmModal .employee-confirm-header h5 {
+                    margin: 0;
+                    color: #343a40;
+                    font-size: 20px;
+                    font-weight: 500;
+                }
+
+            #employeeConfirmModal .employee-confirm-close {
+                border: 0;
+                background: transparent;
+                color: #667085;
+                font-size: 23px;
+                line-height: 1;
+                cursor: pointer;
+            }
+
+            #employeeConfirmModal .employee-confirm-body {
+                min-height: 96px;
+                padding: 22px 18px;
+                color: #495057;
+                font-size: 15px;
+                line-height: 1.6;
+            }
+
+            #employeeConfirmModal .employee-confirm-question {
+                margin: 0 0 14px;
+                color: #343a40;
+                font-size: 15px;
+            }
+
+            #employeeConfirmModal .employee-confirm-details {
+                padding: 12px 14px;
+                margin: 0 0 14px;
+                background: #f8f9fa;
+                border: 1px solid #e9ecef;
+                border-radius: 5px;
+            }
+
+                #employeeConfirmModal .employee-confirm-details > div {
+                    display: flex;
+                    gap: 12px;
+                    padding: 4px 0;
+                    align-items: flex-start;
+                }
+
+                #employeeConfirmModal .employee-confirm-details span {
+                    flex: 0 0 125px;
+                    color: #667085;
+                    font-size: 13px;
+                }
+
+                #employeeConfirmModal .employee-confirm-details strong {
+                    flex: 1;
+                    color: #344054;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow-wrap: anywhere;
+                }
+
+            #employeeConfirmModal .employee-confirm-note,
+            #employeeConfirmModal .employee-confirm-warning {
+                margin: 0;
+                font-size: 13px;
+                line-height: 1.5;
+            }
+
+            #employeeConfirmModal .employee-confirm-note {
+                color: #667085;
+            }
+
+            #employeeConfirmModal .employee-confirm-warning {
+                color: #b42318;
+                font-weight: 500;
+            }
+
         @@media(max-width:520px) {
-            #employeeConfirmModal .employee-confirm-details > div { display:block; }
-            #employeeConfirmModal .employee-confirm-details span { display:block; }
+            #employeeConfirmModal .employee-confirm-details > div {
+                display: block;
+            }
+
+            #employeeConfirmModal .employee-confirm-details span {
+                display: block;
+            }
         }
+
         #employeeConfirmModal .employee-confirm-footer {
-            display:flex; justify-content:flex-end; align-items:center; gap:9px;
-            padding:15px 16px 16px; border-top:1px solid #e5e7eb;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 9px;
+            padding: 15px 16px 16px;
+            border-top: 1px solid #e5e7eb;
         }
-        #employeeConfirmModal .employee-confirm-footer .btn { min-width:64px; border-radius:4px; padding:8px 14px; font-size:14px; }
-        #employeeConfirmModal #employeeConfirmNo { color:#fff; background:#6c757d; border:1px solid #6c757d; }
-        #employeeConfirmModal #employeeConfirmYes { color:#fff; background:#0d6efd; border:1px solid #0d6efd; }
-        #employeeConfirmModal #employeeConfirmYes:hover { background:#0b5ed7; border-color:#0a58ca; }
-        @@keyframes employeeConfirmIn { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+            #employeeConfirmModal .employee-confirm-footer .btn {
+                min-width: 64px;
+                border-radius: 4px;
+                padding: 8px 14px;
+                font-size: 14px;
+            }
+
+        #employeeConfirmModal #employeeConfirmNo {
+            color: #fff;
+            background: #6c757d;
+            border: 1px solid #6c757d;
+        }
+
+        #employeeConfirmModal #employeeConfirmYes {
+            color: #fff;
+            background: #0d6efd;
+            border: 1px solid #0d6efd;
+        }
+
+            #employeeConfirmModal #employeeConfirmYes:hover {
+                background: #0b5ed7;
+                border-color: #0a58ca;
+            }
+
+        @@keyframes employeeConfirmIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
         /* Kendo row context menu */
-        #employeeRowContextMenu { min-width:245px; max-height:360px; overflow-y:auto; }
-        #employeeRowContextMenu .k-item { font-size:13px; line-height:1.35; }
-        #employeeRowContextMenu .employee-menu-icon {
-            display:inline-flex; width:23px; margin-right:7px; align-items:center;
-            justify-content:center; color:#64748b; font-size:14px; font-weight:700;
+        #employeeRowContextMenu {
+            min-width: 245px;
+            max-height: 360px;
+            overflow-y: auto;
         }
-        #employeeRowContextMenu .employee-menu-warning { color:#b7791f; }
-        #employeeRowContextMenu .employee-menu-danger { color:#c0392b; }
-        #employeeRowContextMenu .k-item:hover .employee-menu-icon { color:#245a9b; }
-        #employeeManagementGrid .k-grid-content tr { cursor:context-menu; }
-        #employeeManagementGrid .k-grid-content tr:hover { background-color:#f4f7fc; }
-        #employeeManagementGrid .employee-name { color:#1d2939; font-weight:700; }
-        #employeeManagementGrid .employee-status { display:inline-flex; align-items:center; gap:6px; color:#16834a; background:#ecfdf3; border-radius:20px; padding:4px 9px; font-size:11px; font-weight:700; }
-        #employeeManagementGrid .employee-status:before { content:""; width:6px; height:6px; border-radius:50%; background:#22c55e; }
-        .employee-grid-state { padding:28px 12px; text-align:center; color:#7b8798; font-size:13px; }
-        .employee-error { color:#b42318; background:#fff4f2; border:1px solid #fecdca; border-radius:9px; padding:12px 14px; }
-        @@media(max-width:700px) { .employee-management-heading { align-items:flex-start; flex-direction:column; } .employee-list-panel { padding:12px; } }
+
+            #employeeRowContextMenu .k-item {
+                font-size: 13px;
+                line-height: 1.35;
+            }
+
+            #employeeRowContextMenu .employee-menu-icon {
+                display: inline-flex;
+                width: 23px;
+                margin-right: 7px;
+                align-items: center;
+                justify-content: center;
+                color: #64748b;
+                font-size: 14px;
+                font-weight: 700;
+            }
+
+            #employeeRowContextMenu .employee-menu-warning {
+                color: #b7791f;
+            }
+
+            #employeeRowContextMenu .employee-menu-danger {
+                color: #c0392b;
+            }
+
+            #employeeRowContextMenu .k-item:hover .employee-menu-icon {
+                color: #245a9b;
+            }
+
+        #employeeManagementGrid .k-grid-content tr {
+            cursor: context-menu;
+        }
+
+            #employeeManagementGrid .k-grid-content tr:hover {
+                background-color: #f4f7fc;
+            }
+
+        #employeeManagementGrid .employee-name {
+            color: #1d2939;
+            font-weight: 700;
+        }
+
+        #employeeManagementGrid .employee-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #16834a;
+            background: #ecfdf3;
+            border-radius: 20px;
+            padding: 4px 9px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+            #employeeManagementGrid .employee-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #22c55e;
+            }
+
+        .employee-grid-state {
+            padding: 28px 12px;
+            text-align: center;
+            color: #7b8798;
+            font-size: 13px;
+        }
+
+        .employee-error {
+            color: #b42318;
+            background: #fff4f2;
+            border: 1px solid #fecdca;
+            border-radius: 9px;
+            padding: 12px 14px;
+        }
+
+        @@media(max-width:700px) {
+            .employee-management-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .employee-list-panel {
+                padding: 12px;
+            }
+        }
     </style>
 }
 
@@ -308,23 +979,23 @@
         </div>
         <div id="employeeManagementGrid"></div>
 
-<ul id="employeeRowContextMenu" style="display:none;">
-    <li data-section="Personal Information"><span class="employee-menu-icon">●</span>Personal Information</li>
-    <li data-section="Professional Information"><span class="employee-menu-icon">◆</span>Professional Information</li>
-    <li data-section="Photo"><span class="employee-menu-icon">▣</span>Photo</li>
-    <li data-section="Family Members Information"><span class="employee-menu-icon">♟</span>Family Members Information</li>
-    <li data-section="Previous Experience"><span class="employee-menu-icon">◷</span>Previous Experience</li>
-    <li data-section="Skills Information"><span class="employee-menu-icon">✦</span>Skills Information</li>
-    <li data-section="Educational Information"><span class="employee-menu-icon">▤</span>Educational Information</li>
-    <li data-section="Documents Information"><span class="employee-menu-icon">▧</span>Documents Information</li>
-    <li data-section="Leaves Information"><span class="employee-menu-icon">▦</span>Leaves Information</li>
-    <li data-section="Bank Account Information"><span class="employee-menu-icon">▣</span>Bank Account Information</li>
-    <li data-section="Statutory Information"><span class="employee-menu-icon">⚑</span>Statutory Information</li>
-    <li data-section="Salary Profile"><span class="employee-menu-icon">₹</span>Salary Profile</li>
-    <li class="k-separator"></li>
-    <li data-operation="disable"><span class="employee-menu-icon employee-menu-warning">⏻</span>Disable</li>
-    <li data-operation="delete"><span class="employee-menu-icon employee-menu-danger">✕</span>Delete</li>
-</ul>
+        <ul id="employeeRowContextMenu" style="display:none;">
+            <li data-section="Personal Information"><span class="employee-menu-icon">●</span>Personal Information</li>
+            <li data-section="Professional Information"><span class="employee-menu-icon">◆</span>Professional Information</li>
+            <li data-section="Photo"><span class="employee-menu-icon">▣</span>Photo</li>
+            <li data-section="Family Members Information"><span class="employee-menu-icon">♟</span>Family Members Information</li>
+            <li data-section="Previous Experience"><span class="employee-menu-icon">◷</span>Previous Experience</li>
+            <li data-section="Skills Information"><span class="employee-menu-icon">✦</span>Skills Information</li>
+            <li data-section="Educational Information"><span class="employee-menu-icon">▤</span>Educational Information</li>
+            <li data-section="Documents Information"><span class="employee-menu-icon">▧</span>Documents Information</li>
+            <li data-section="Leaves Information"><span class="employee-menu-icon">▦</span>Leaves Information</li>
+            <li data-section="Bank Account Information"><span class="employee-menu-icon">▣</span>Bank Account Information</li>
+            <li data-section="Statutory Information"><span class="employee-menu-icon">⚑</span>Statutory Information</li>
+            <li data-section="Salary Profile"><span class="employee-menu-icon">₹</span>Salary Profile</li>
+            <li class="k-separator"></li>
+            <li data-operation="disable"><span class="employee-menu-icon employee-menu-warning">⏻</span>Disable</li>
+            <li data-operation="delete"><span class="employee-menu-icon employee-menu-danger">✕</span>Delete</li>
+        </ul>
     </section>
 </div>
 
@@ -350,8 +1021,10 @@
 <div id="reportingManagerPicker" aria-hidden="true">
     <div class="manager-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="reportingManagerPickerTitle">
         <div class="manager-picker-header">
-            <div><h5 id="reportingManagerPickerTitle" style="margin:0;font-size:17px;">Select Reporting Manager</h5>
-                <small class="text-muted">Select an active employee from your organisation.</small></div>
+            <div>
+                <h5 id="reportingManagerPickerTitle" style="margin:0;font-size:17px;">Select Reporting Manager</h5>
+                <small class="text-muted">Select an active employee from your organisation.</small>
+            </div>
             <button type="button" class="btn btn-sm btn-light" id="closeReportingManagerPicker" aria-label="Close">&times;</button>
         </div>
         <div class="manager-picker-body">
@@ -369,8 +1042,10 @@
         </div>
         <div class="manager-picker-footer">
             <span class="text-muted small" id="reportingManagerPickerStatus">Choose an employee from the grid.</span>
-            <div><button type="button" class="btn btn-secondary btn-sm" id="cancelReportingManagerPicker">Cancel</button>
-            <button type="button" class="btn btn-primary btn-sm" id="confirmReportingManager" disabled>Select Employee</button></div>
+            <div>
+                <button type="button" class="btn btn-secondary btn-sm" id="cancelReportingManagerPicker">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" id="confirmReportingManager" disabled>Select Employee</button>
+            </div>
         </div>
     </div>
 </div>
@@ -423,6 +1098,7 @@
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
+            var saveEmployeePhotoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeePhoto", "EmployeeManagement", new { client = clientSlug })));
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
             var grid = null;
@@ -816,7 +1492,7 @@
                 });
             }
 
-            
+
             function renderProfessionalInformation(profile) {
                 var emp = profile.employee || {};
                 var personal = profile.personal || {};
@@ -1164,9 +1840,19 @@
                 (sectionMap[section] || []).forEach(function (key) {
                     if (profile[key] !== undefined && profile[key] !== null) values[key] = profile[key];
                 });
-                if (section === "Photo" && profile.photoBase64) {
-                    return "<div class='text-center p-4'><img alt='Employee photo' style='max-width:260px;max-height:300px;border:1px solid #cbd5e1;border-radius:6px;' src='data:image/jpeg;base64," +
-                        profile.photoBase64 + "' /></div>";
+                if (section === "Photo") {
+                    var photoMime = profile.photoContentType || "image/jpeg";
+                    var photoMarkup = profile.photoBase64
+                        ? "<img id='employeePhotoPreview' alt='Employee photo' style='max-width:260px;max-height:300px;object-fit:contain;border:1px solid #cbd5e1;border-radius:6px;background:#fff;padding:4px;' src='data:" + photoMime + ";base64," + profile.photoBase64 + "' />"
+                        : "<div id='employeePhotoPreviewEmpty' class='text-muted p-4'>No employee photo is available.</div>";
+                    return "<div class='text-center p-4'>" +
+                        "<div class='mb-3'>" + photoMarkup + "</div>" +
+                        "<input type='file' id='employeePhotoFile' accept='.jpg,.jpeg,.png,image/jpeg,image/png' style='display:none;' />" +
+                        "<button type='button' class='btn btn-outline-primary' id='employeePhotoBrowse'><i class='fas fa-folder-open mr-1'></i> Browse Photo</button>" +
+                        "<div class='small text-muted mt-2'>Supported formats: JPG, JPEG and PNG. Maximum size: 5 MB.</div>" +
+                        "<div id='employeePhotoFileName' class='small text-muted mt-1'></div>" +
+                        "<div id='employeePhotoValidation' class='text-danger small mt-2' role='alert'></div>" +
+                        "</div>";
                 }
                 if (!Object.keys(values).length) return "<div class='employee-profile-loading'>No information is available for this section.</div>";
                 return "<div class='employee-profile-panel'>" + Object.keys(values).map(function (key) {
@@ -1193,6 +1879,99 @@
                 }).join("") + "</div>";
             }
 
+
+            var selectedEmployeePhoto = null;
+
+            function initialiseEmployeePhotoControls() {
+                selectedEmployeePhoto = null;
+                var $file = $("#employeePhotoFile");
+                $("#employeePhotoBrowse").off("click.employeePhoto").on("click.employeePhoto", function () {
+                    $file.trigger("click");
+                });
+                $file.off("change.employeePhoto").on("change.employeePhoto", function () {
+                    var file = this.files && this.files.length ? this.files[0] : null;
+                    selectedEmployeePhoto = null;
+                    $("#employeePhotoValidation").text("");
+                    $("#employeePhotoFileName").text("");
+                    $("#employeeInfoSave").prop("disabled", true);
+                    if (!file) return;
+
+                    if (["image/jpeg", "image/png"].indexOf((file.type || "").toLowerCase()) < 0 ||
+                        !/\.(jpe?g|png)$/i.test(file.name || "")) {
+                        $("#employeePhotoValidation").text("Please select a JPG, JPEG or PNG image.");
+                        this.value = "";
+                        return;
+                    }
+                    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+                        $("#employeePhotoValidation").text("The selected photo must be greater than 0 bytes and no larger than 5 MB.");
+                        this.value = "";
+                        return;
+                    }
+
+                    var reader = new FileReader();
+                    reader.onload = function (event) {
+                        var dataUrl = String(event.target.result || "");
+                        var comma = dataUrl.indexOf(",");
+                        if (comma < 0) {
+                            $("#employeePhotoValidation").text("The selected photo could not be read.");
+                            return;
+                        }
+                        selectedEmployeePhoto = { base64: dataUrl.substring(comma + 1), contentType: file.type.toLowerCase() };
+                        $("#employeePhotoPreviewEmpty").remove();
+                        var $preview = $("#employeePhotoPreview");
+                        if (!$preview.length) {
+                            $preview = $("<img>", {
+                                id: "employeePhotoPreview",
+                                alt: "Employee photo",
+                                css: { maxWidth: "260px", maxHeight: "300px", objectFit: "contain",
+                                    border: "1px solid #cbd5e1", borderRadius: "6px", background: "#fff", padding: "4px" }
+                            }).prependTo($("#employeePhotoBrowse").parent().children().first());
+                        }
+                        $preview.attr("src", dataUrl);
+                        $("#employeePhotoFileName").text(file.name);
+                        $("#employeeInfoSave").prop("disabled", false);
+                    };
+                    reader.onerror = function () {
+                        $("#employeePhotoValidation").text("The selected photo could not be read.");
+                        selectedEmployeePhoto = null;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function saveEmployeePhoto(empId, $save) {
+                if (!selectedEmployeePhoto || !selectedEmployeePhoto.base64) {
+                    showEmployeeMessage("Please browse and select an employee photo before saving.", false, false);
+                    return;
+                }
+                var token = $("input[name='__RequestVerificationToken']").val();
+                $save.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: saveEmployeePhotoUrl, type: "POST",
+                    data: JSON.stringify({ employeeId: empId, photoBase64: selectedEmployeePhoto.base64,
+                        contentType: selectedEmployeePhoto.contentType }),
+                    contentType: "application/json; charset=utf-8", dataType: "json",
+                    headers: { "RequestVerificationToken": token, "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage((result && result.message) || "Employee photo could not be saved.", false, false);
+                        $save.text("Save Changes").prop("disabled", false);
+                        return;
+                    }
+                    if (profileCache[empId]) {
+                        profileCache[empId].photoBase64 = selectedEmployeePhoto.base64;
+                        profileCache[empId].photoContentType = selectedEmployeePhoto.contentType;
+                    }
+                    selectedEmployeePhoto = null;
+                    $save.text("Save Changes").prop("disabled", true);
+                    showEmployeeMessage(result.message || "Employee photo saved successfully.", true, true);
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) || "Unable to save the employee photo. Please try again.";
+                    showEmployeeMessage(message, false, false);
+                    $save.text("Save Changes").prop("disabled", false);
+                });
+            }
+
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
                 $("#employeeInfoTitle").text(section);
@@ -1208,6 +1987,7 @@
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(cached, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
+                    if (section === "Photo") initialiseEmployeePhotoControls();
                     return;
                 }
 
@@ -1232,6 +2012,7 @@
                     $("#employeeInfoBody").html(renderEmployeeProfileSection(profile, section));
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
+                    if (section === "Photo") initialiseEmployeePhotoControls();
                 }).fail(function (xhr) {
                     var message = (xhr.responseJSON && xhr.responseJSON.message) ||
                         "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";
@@ -1244,6 +2025,11 @@
                 var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
                 if ($("#employeeInfoTitle").text().trim() === "Professional Information") {
                     if (empId > 0) saveProfessionalInformation(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
+                    return;
+                }
+                if ($("#employeeInfoTitle").text().trim() === "Photo") {
+                    if (empId > 0) saveEmployeePhoto(empId, $(this));
                     else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
                     return;
                 }
