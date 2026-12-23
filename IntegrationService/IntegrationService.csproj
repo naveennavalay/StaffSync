@@ -162,6 +162,7 @@
     <Compile Include="Controllers\EmployeeAssetController.cs" />
     <Compile Include="Controllers\EmployeeAttendanceController.cs" />
     <Compile Include="Controllers\EmployeeDashboardHighlightsController.cs" />
+    <Compile Include="Controllers\EmployeeDocumentsController.Api.cs" />
     <Compile Include="Controllers\EmployeeEducationController.IntegrationService.cs" />
     <Compile Include="Controllers\EmployeeFamilyMembersController.cs" />
     <Compile Include="Controllers\EmployeeLeavesController.cs" />

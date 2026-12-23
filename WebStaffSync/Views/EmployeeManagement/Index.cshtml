@@ -1397,6 +1397,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
+            var employeeDocumentUploadUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Upload", "EmployeeDocuments", new { client = clientSlug })));
             var saveEmployeePhotoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeePhoto", "EmployeeManagement", new { client = clientSlug })));
             var saveFamilyMemberUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveFamilyMember", "EmployeeManagement", new { client = clientSlug })));
             var previousExperienceCompaniesUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("PreviousExperienceCompanies", "EmployeePreviousExperience", new { client = clientSlug })));
@@ -2636,6 +2637,137 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 });
             }
 
+            function initialiseEmployeeDocuments(profile) {
+                var rows = Array.isArray(profile.documents) ? profile.documents : [];
+                var $grid = $("#employeeDocumentsGrid");
+                if (!$grid.length) return;
+                if ($grid.data("kendoGrid")) $grid.data("kendoGrid").destroy();
+                $grid.empty();
+                $grid.kendoGrid({
+                    dataSource: { data: rows, pageSize: 10 },
+                    height: 330,
+                    scrollable: true,
+                    sortable: true,
+                    pageable: { pageSizes: [10, 20, 50], buttonCount: 5 },
+                    noRecords: { template: "No documents have been uploaded for this employee." },
+                    columns: [
+                        { field: "DocCode", title: "Document Code", width: 130 },
+                        { field: "DocName", title: "Document Name", width: 420 },
+                        { field: "DocType", title: "Document Type", width: 130 },
+                        { field: "DocUploadDate", title: "Upload Date", width: 150,
+                          template: function (item) {
+                              var raw = profileValue(item, ["DocUploadDate", "docUploadDate"], "");
+                              var d = raw ? kendo.parseDate(raw) : null;
+                              return d ? kendo.toString(d, "dd-MMM-yyyy") : kendo.htmlEncode(String(raw || ""));
+                          } }
+                    ]
+                });
+                // Keep the native file input hidden and expose the Bootstrap upload button.
+                $("#employeeDocumentBrowse").off("click.employeeDocuments").on("click.employeeDocuments", function () {
+                    $("#employeeDocumentFile").trigger("click");
+                });
+                $("#employeeDocumentFile").off("change.employeeDocuments").on("change.employeeDocuments", function () {
+                    var file = this.files && this.files.length ? this.files[0] : null;
+                    $("#employeeDocumentFileName").text(file ? file.name : "");
+                    $("#employeeDocumentsMessage").text("");
+                    $("#employeeInfoSave").prop("disabled", !file);
+                });
+                $("#employeeInfoSave").prop("disabled", true);
+            }
+
+            function saveEmployeeDocument(empId, $saveButton) {
+                var input = document.getElementById("employeeDocumentFile");
+                var file = input && input.files && input.files.length ? input.files[0] : null;
+                if (!file) {
+                    showEmployeeMessage("Please select a document to upload.", false, false);
+                    return;
+                }
+                if (file.size <= 0) {
+                    showEmployeeMessage("The selected document is empty.", false, false);
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    showEmployeeMessage("The selected document exceeds the 10 MB limit.", false, false);
+                    return;
+                }
+
+                var formData = new FormData();
+                // Names must match the WebStaffSync Upload action parameters.
+                formData.append("employeeId", String(empId));
+                formData.append("document", file, file.name);
+                var token = $("input[name='__RequestVerificationToken']").first().val();
+                var originalText = $saveButton.text();
+                $saveButton.prop("disabled", true).text("Saving...");
+                $("#employeeDocumentsMessage").removeClass("text-danger text-success").text("Uploading document...");
+
+                $.ajax({
+                    url: employeeDocumentUploadUrl,
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    dataType: "json",
+                    timeout: 90000,
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "Accept": "application/json"
+                    }
+                }).done(function (result) {
+                    if (typeof result === "string") {
+                        try { result = JSON.parse(result); } catch (_) { result = null; }
+                    }
+                    if (!result || result.success !== true) {
+                        var failure = (result && result.message) || "The server did not confirm that the document was saved.";
+                        $("#employeeDocumentsMessage").addClass("text-danger").text(failure);
+                        showEmployeeMessage(failure, false, false);
+                        return;
+                    }
+
+                    // Re-read the authoritative profile so the grid reflects the
+                    // document row inserted by InsertDocumentUpload in IntegrationService.
+                    $.ajax({
+                        url: profileUrl,
+                        type: "GET",
+                        data: { employeeId: empId, _: new Date().getTime() },
+                        dataType: "json",
+                        cache: false,
+                        headers: { "Accept": "application/json" },
+                        timeout: 60000
+                    }).done(function (freshProfile) {
+                        if (freshProfile && freshProfile.success === true) {
+                            profileCache[empId] = freshProfile;
+                            initialiseEmployeeDocuments(freshProfile);
+                            // Reinitialise the file-picker handlers after the grid refresh.
+                            $("#employeeDocumentFile").val("");
+                            $("#employeeDocumentFileName").text("");
+                            $saveButton.prop("disabled", true).text("Save Changes");
+                            $("#employeeDocumentsMessage").addClass("text-success").text("Document uploaded and saved successfully.");
+                            showEmployeeMessage("Document uploaded and saved successfully.", true, false);
+                        } else {
+                            delete profileCache[empId];
+                            $("#employeeDocumentsMessage").addClass("text-success").text("Document saved. Reopen the popup to refresh the document list.");
+                            showEmployeeMessage("The document was saved, but the document list could not be refreshed. Please reopen the popup.", true, false);
+                        }
+                    }).fail(function () {
+                        delete profileCache[empId];
+                        $("#employeeDocumentsMessage").addClass("text-success").text("Document saved. Reopen the popup to refresh the document list.");
+                        showEmployeeMessage("The document was saved, but the document list could not be refreshed. Please reopen the popup.", true, false);
+                    });
+                }).fail(function (xhr, status) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        (status === "timeout" ? "The document upload timed out. Please check the IntegrationService upload logs before retrying." :
+                        (xhr.responseText && xhr.responseText.length < 500 ? xhr.responseText : "Unable to save the document. Please check the IntegrationService response/log."));
+                    $("#employeeDocumentsMessage").addClass("text-danger").text(message);
+                    showEmployeeMessage(message, false, false);
+                }).always(function () {
+                    if ($saveButton.text() === "Saving...")
+                        $saveButton.text("Save Changes");
+                    // Keep Save enabled only when a file is still selected.
+                    if ($saveButton.text() === "Save Changes")
+                        $saveButton.prop("disabled", !(input && input.files && input.files.length));
+                });
+            }
+
             function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
                 if (section === "Professional Information") return renderProfessionalInformation(profile);
@@ -2668,6 +2800,16 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         "<h6 class='mb-0'>Previous Experience</h6>" +
                         "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
                         "<div id='previousExperienceGrid'></div></div>";
+                }
+                if (section === "Documents Information") {
+                    return "<div class='employee-profile-panel'>" +
+                        "<div class='d-flex align-items-center flex-wrap mb-3' style='gap:12px;'>" +
+                        "<label class='font-weight-bold mb-0'>Upload Document</label>" +
+                        "<input type='file' id='employeeDocumentFile' accept='.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt' style='display:none;' />" +
+                        "<button type='button' id='employeeDocumentBrowse' class='btn btn-outline-primary' style='min-width:300px;'><i class='fas fa-cloud-upload-alt mr-2'></i>Upload</button>" +
+                        "<span id='employeeDocumentFileName' class='small text-muted'></span>" +
+                        "</div><div id='employeeDocumentsGrid'></div>" +
+                        "<div id='employeeDocumentsMessage' class='small mt-2' role='status'></div></div>";
                 }
                 if (section === "Educational Information") {
                     return "<div class='employee-profile-panel'>" +
@@ -3006,6 +3148,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
+                    if (section === "Documents Information") initialiseEmployeeDocuments(cached);
                     if (section === "Family Members Information") renderFamilyMembersGrid(cached);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(cached);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, cached);
@@ -3034,6 +3177,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
+                    if (section === "Documents Information") initialiseEmployeeDocuments(profile);
                     if (section === "Family Members Information") renderFamilyMembersGrid(profile);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(profile);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, profile);
@@ -3065,6 +3209,11 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Photo") {
                     if (empId > 0) saveEmployeePhoto(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
+                    return;
+                }
+                if ($("#employeeInfoTitle").text().trim() === "Documents Information") {
+                    if (empId > 0) saveEmployeeDocument(empId, $(this));
                     else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
                     return;
                 }
