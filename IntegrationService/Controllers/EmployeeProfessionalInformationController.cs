@@ -10,7 +10,8 @@ namespace IntegrationService.Controllers
 {
     /// <summary>
     /// Saves only the editable fields shown in the WebStaffSync Professional Information popup.
-    /// Reporting Manager and photo are display-only and are deliberately not accepted here.
+    /// Reporting Manager selection is accepted as an employee ID and validated against the
+    /// authenticated administrator's tenant before updating EmpMas.EmpRepManID. Photo remains read-only.
     /// </summary>
     [RoutePrefix("api/employee-professional-information")]
     public sealed class EmployeeProfessionalInformationController : ApiController
@@ -51,11 +52,25 @@ namespace IntegrationService.Controllers
                     model.ContactRelationshipId <= 0 || model.NomineeRelationshipId <= 0)
                     return BadRequest("Please select valid values for all required dropdowns.");
 
-                // Match the desktop frmEmployeeMaster Save workflow. Preserve employee fields
-                // that are not editable in this popup, including code, name, manager, status and blood group.
+                // Preserve the existing reporting manager unless the user selected another
+                // active employee from the same tenant in the Reporting Manager picker.
+                int reportingManagerId = employee.EmpRepManID;
+                if (model.ReportingManagerId > 0)
+                {
+                    if (model.ReportingManagerId == model.EmployeeId ||
+                        employeeDal.GetEmployeeClientID(model.ReportingManagerId) != clientId)
+                        return BadRequest("Please select a different active employee from the same organisation as Reporting Manager.");
+                    var managerInfo = employeeDal.GetSelectedEmployeeInfo(model.ReportingManagerId);
+                    if (managerInfo == null || !managerInfo.IsActive)
+                        return BadRequest("The selected Reporting Manager is not active or is no longer available.");
+                    reportingManagerId = model.ReportingManagerId;
+                }
+
+                // Match the desktop frmEmployeeMaster Save workflow. Preserve all employee
+                // fields outside this popup and update only the selected Reporting Manager ID.
                 int employeeResult = employeeDal.UpdateEmployeeMaster(
                     model.EmployeeId, employee.EmpCode, employee.EmpName,
-                    model.DesignationId, employee.EmpRepManID, model.DepartmentId,
+                    model.DesignationId, reportingManagerId, model.DepartmentId,
                     employee.BloodGroupID, employee.IsActive, false, clientId);
                 if (employeeResult <= 0)
                     return Content(HttpStatusCode.Conflict, new { success = false, message = "Employee department/designation could not be updated." });
@@ -147,6 +162,7 @@ namespace IntegrationService.Controllers
     public sealed class ProfessionalInformationSaveRequest
     {
         public int EmployeeId { get; set; }
+        public int ReportingManagerId { get; set; }
         public string DateOfJoining { get; set; }
         public string LastProbationDate { get; set; }
         public string ConfirmationDate { get; set; }
