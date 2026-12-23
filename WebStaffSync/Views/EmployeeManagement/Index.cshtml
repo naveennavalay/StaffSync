@@ -1,7 +1,7 @@
-﻿﻿﻿@{
-ViewData["Title"] = "Employee Management";
-var clientSlug = ViewBag.ClientSlug as string ?? "";
-var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
+﻿@{
+    ViewData["Title"] = "Employee Management";
+    var clientSlug = ViewBag.ClientSlug as string ?? "";
+    var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
 }
 
 @section Styles {
@@ -170,21 +170,38 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
 
                 #employeeInfoModal .employee-profile-footer .btn {
                     min-width: 105px;
-                    padding: 8px 16px;
-                    border-radius: 4px;
+                    height: 38px;
+                    padding: 7px 16px;
+                    border-radius: 3px;
+                    font-size: 13px;
+                    font-weight: 500;
+                    line-height: 1.4;
+                    box-shadow: 0 1px 2px rgba(0,0,0,.18);
                 }
 
                 #employeeInfoModal .employee-profile-footer .btn-secondary {
-                    background: #6c757d;
-                    border-color: #6c757d;
+                    background: #343a40;
+                    border-color: #2f3439;
                     color: #fff;
                 }
 
+                    #employeeInfoModal .employee-profile-footer .btn-secondary:hover {
+                        background: #23272b;
+                        border-color: #1d2124;
+                        color: #fff;
+                    }
+
                 #employeeInfoModal .employee-profile-footer .btn-primary {
-                    background: #0d6efd;
-                    border-color: #0d6efd;
+                    background: #5b9bea;
+                    border-color: #4d8edc;
                     color: #fff;
                 }
+
+                    #employeeInfoModal .employee-profile-footer .btn-primary:hover {
+                        background: #4388dc;
+                        border-color: #367fd5;
+                        color: #fff;
+                    }
 
 
         /* Family Members Kendo grid: keep all visible rows uniform and prevent wrapped cells. */
@@ -529,6 +546,41 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             border: 1px solid #c3d5e3;
             border-radius: 5px;
             padding: 18px;
+        }
+
+        #employeeInfoModal .employee-bank-panel .form-control {
+            border: 1px solid #ced4da;
+            border-radius: .25rem;
+            background-color: #fff;
+            min-height: 31px;
+        }
+
+        #employeeInfoModal .employee-bank-panel .col-form-label {
+            font-size: 13px;
+            padding-top: calc(.25rem + 1px);
+            padding-bottom: calc(.25rem + 1px);
+        }
+
+        #employeeInfoModal .employee-bank-grid-wrap {
+            width: 100%;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-radius: .25rem;
+            overflow: hidden;
+        }
+
+        #employeeInfoModal #employeeBankGrid .k-grid-header th,
+        #employeeInfoModal #employeeBankGrid .k-grid-content td {
+            font-size: 12px;
+        }
+
+        #employeeInfoModal #employeeBankGrid .k-grid-content tr.k-state-selected > td {
+            background-color: #cfe2ff;
+            color: #183b66;
+        }
+
+        #employeeInfoModal #employeeBankGrid .k-grid-pager {
+            font-size: 12px;
         }
 
         #employeeInfoModal .employee-profile-section-title {
@@ -1406,6 +1458,8 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             var saveEmployeeSkillsUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeSkills", "EmployeeSkills", new { client = clientSlug })));
             var employeeEducationUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeEducation", "EmployeeEducation", new { client = clientSlug })));
             var saveEmployeeEducationUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeEducation", "EmployeeEducation", new { client = clientSlug })));
+            var employeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
+            var saveEmployeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
 
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
@@ -2801,6 +2855,17 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
                         "<div id='previousExperienceGrid'></div></div>";
                 }
+                if (section === "Bank Account Information") {
+                    return "<div class='employee-profile-panel employee-bank-panel'>" +
+                        "<div class='form-group row align-items-center mb-3'>" +
+                        "<label for='employeeBankAccountNumber' class='col-sm-2 col-form-label font-weight-bold'>Account Number <span class='text-danger'>*</span></label>" +
+                        "<div class='col-sm-4'><input type='text' class='form-control form-control-sm' id='employeeBankAccountNumber' maxlength='40' autocomplete='off' placeholder='Enter account number' /></div>" +
+                        "</div>" +
+                        "<div class='employee-bank-grid-wrap'><div id='employeeBankGrid'></div></div>" +
+                        "<div id='employeeBankSelection' class='d-none' aria-hidden='true'></div>" +
+                        "<div id='employeeBankMessage' class='d-none' role='status' aria-live='polite'></div>" +
+                        "<button type='button' id='saveEmployeeBankAccount' style='display:none!important' disabled aria-hidden='true' tabindex='-1'>Save Changes</button></div>";
+                }
                 if (section === "Documents Information") {
                     return "<div class='employee-profile-panel'>" +
                         "<div class='d-flex align-items-center flex-wrap mb-3' style='gap:12px;'>" +
@@ -3131,6 +3196,123 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 });
             }
 
+            function initialiseEmployeeBankAccount(empId) {
+                var $grid = $("#employeeBankGrid");
+                var $account = $("#employeeBankAccountNumber");
+                var $save = $("#saveEmployeeBankAccount");
+                var $footerSave = $("#employeeInfoSave");
+                function setBankSaveEnabled(enabled) { $save.prop("disabled", !enabled); $footerSave.prop("disabled", !enabled); }
+                if (!$grid.length || !$account.length || !$save.length) return;
+                var selectedBankId = 0;
+                setBankSaveEnabled(false);
+                $("#employeeBankMessage").removeClass("text-success text-danger").text("Loading bank information...");
+                $.getJSON(employeeBankAccountUrl, { employeeId: empId }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        $("#employeeBankMessage").addClass("text-danger").text((result && result.message) || "Bank information could not be loaded.");
+                        return;
+                    }
+                    var sourceBanks = Array.isArray(result.banks) ? result.banks : [];
+                    var banks = sourceBanks.map(function (bank) {
+                        return {
+                            BankID: parseInt(profileValue(bank, ["BankID", "bankID"], 0), 10) || 0,
+                            BankCode: profileValue(bank, ["BankCode", "bankCode"], ""),
+                            BankName: profileValue(bank, ["BankName", "bankName"], ""),
+                            BankAddress: profileValue(bank, ["BankAddress", "bankAddress"], ""),
+                            IFSCCode: profileValue(bank, ["IFSCCode", "ifscCode"], "")
+                        };
+                    });
+                    var current = result.employeeBank || {};
+                    var existingBankId = parseInt(profileValue(current, ["BankID", "bankID"], 0), 10) || 0;
+                    $account.val(profileValue(current, ["EmpACNumber", "empACNumber"], ""));
+                    function updateSelectionMessage(bank) {
+                        if (!bank) {
+                            $("#employeeBankSelection").removeClass("text-primary").addClass("text-muted").text("Select a bank from the grid.");
+                            return;
+                        }
+                        var bankName = profileValue(bank, ["BankName", "bankName"], "");
+                        var bankCode = profileValue(bank, ["BankCode", "bankCode"], "");
+                        $("#employeeBankSelection").removeClass("text-muted").addClass("text-primary")
+                            .text("Selected Bank: " + (bankCode ? bankCode + " - " : "") + bankName + " | Bank ID: " + profileValue(bank, ["BankID", "bankID"], ""));
+                    }
+                    var existingGrid = $grid.data("kendoGrid");
+                    if (existingGrid) existingGrid.destroy();
+                    $grid.empty().kendoGrid({
+                        dataSource: { data: banks, pageSize: 15 },
+                        height: 385,
+                        pageable: { refresh: false, pageSizes: [15, 25, 50], buttonCount: 5 },
+                        sortable: true,
+                        filterable: true,
+                        scrollable: true,
+                        selectable: "row",
+                        noRecords: { template: "No bank information is available." },
+                        columns: [
+                            { field: "BankCode", title: "Bank Code", width: 125 },
+                            { field: "BankName", title: "Bank Name", width: 220 },
+                            { field: "BankAddress", title: "Bank Address", width: 440 },
+                            { field: "IFSCCode", title: "IFSC Code", width: 155 }
+                        ],
+                        change: function () {
+                            var bank = this.dataItem(this.select());
+                            selectedBankId = bank ? (parseInt(profileValue(bank, ["BankID", "bankID"], 0), 10) || 0) : 0;
+                            updateSelectionMessage(bank);
+                            setBankSaveEnabled(selectedBankId > 0 && $.trim($account.val()).length > 0);
+                        },
+                        dataBound: function () {
+                            if (existingBankId > 0) {
+                                var grid = this;
+                                var match = grid.tbody.find("tr").filter(function () {
+                                    var row = grid.dataItem(this);
+                                    return row && (parseInt(profileValue(row, ["BankID", "bankID"], 0), 10) || 0) === existingBankId;
+                                }).first();
+                                if (match.length) {
+                                    grid.select(match);
+                                    var bank = grid.dataItem(match);
+                                    selectedBankId = existingBankId;
+                                    updateSelectionMessage(bank);
+                                }
+                            }
+                            setBankSaveEnabled(selectedBankId > 0 && $.trim($account.val()).length > 0);
+                        }
+                    });
+                    $account.off("input.bank").on("input.bank", function () {
+                        setBankSaveEnabled(selectedBankId > 0 && $.trim($account.val()).length > 0);
+                    });
+                    $("#employeeBankMessage").removeClass("text-danger text-success").text("");
+                    $save.off("click.bank").on("click.bank", function () {
+                        var accountNumber = $.trim($account.val());
+                        if (!accountNumber || accountNumber.length > 40 || selectedBankId <= 0) {
+                            $("#employeeBankMessage").removeClass("text-success").addClass("text-danger").text("Enter a valid account number and select a bank from the grid.");
+                            return;
+                        }
+                        $save.prop("disabled", true).text("Saving..."); $footerSave.prop("disabled", true).text("Saving...");
+                        $("#employeeBankMessage").removeClass("text-success text-danger").text("Saving bank account information...");
+                        $.ajax({
+                            url: saveEmployeeBankAccountUrl,
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify({ employeeId: empId, accountNumber: accountNumber, bankId: selectedBankId }),
+                            headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() }
+                        }).done(function (saved) {
+                            if (!saved || saved.success !== true) {
+                                $("#employeeBankMessage").removeClass("text-success").addClass("text-danger").text((saved && saved.message) || "Bank account could not be saved.");
+                                return;
+                            }
+                            var successMessage = saved.message || "Bank account information saved successfully.";
+                            $("#employeeBankMessage").removeClass("text-danger").addClass("text-success").text(successMessage);
+                            if (profileCache[empId]) profileCache[empId].bank = [{ BankID: selectedBankId, EmpACNumber: accountNumber }];
+                            // Display the same Bootstrap-styled success dialog used by the other employee profile sections.
+                            showEmployeeMessage(successMessage, true, true);
+                        }).fail(function (xhr) {
+                            $("#employeeBankMessage").removeClass("text-success").addClass("text-danger").text((xhr.responseJSON && xhr.responseJSON.message) || "Bank account could not be saved.");
+                        }).always(function () {
+                            setBankSaveEnabled(selectedBankId > 0 && $.trim($account.val()).length > 0); $save.text("Save Changes"); $footerSave.text("Save Changes");
+                        });
+                    });
+                }).fail(function (xhr) {
+                    $("#employeeBankMessage").addClass("text-danger").text((xhr.responseJSON && xhr.responseJSON.message) || "Bank information could not be loaded.");
+                });
+            }
+
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
                 $("#employeeInfoSave").toggle(section !== "Family Members Information" && section !== "Previous Experience");
@@ -3151,6 +3333,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     if (section === "Documents Information") initialiseEmployeeDocuments(cached);
                     if (section === "Family Members Information") renderFamilyMembersGrid(cached);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(cached);
+                    if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, cached);
                     return;
                 }
@@ -3180,6 +3363,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     if (section === "Documents Information") initialiseEmployeeDocuments(profile);
                     if (section === "Family Members Information") renderFamilyMembersGrid(profile);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(profile);
+                    if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, profile);
                 if (section === "Educational Information") initialiseEmployeeEducation(empId, profile);
                 }).fail(function (xhr) {
@@ -3192,6 +3376,10 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             $("#employeeInfoClose, #employeeInfoCancel").on("click", closeEmployeeProfile);
             $("#employeeInfoSave").prop("disabled", true).on("click", function () {
                 var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
+                if ($("#employeeInfoTitle").text().trim() === "Bank Account Information") {
+                    $("#saveEmployeeBankAccount").trigger("click");
+                    return;
+                }
                 if ($("#employeeInfoTitle").text().trim() === "Educational Information") {
                     if (empId > 0) saveEmployeeEducation(empId, $(this));
                     else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
