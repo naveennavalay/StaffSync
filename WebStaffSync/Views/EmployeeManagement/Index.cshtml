@@ -1400,6 +1400,102 @@
             font-size: 13px;
         }
 
+        .employee-salary-profile-panel {
+            background: #eaf3fb;
+            border: 1px solid #cbd9e6;
+            border-radius: 5px;
+            padding: 18px 20px 16px;
+        }
+        .employee-salary-profile-top {
+            display: flex;
+            align-items: center;
+            gap: 36px;
+            flex-wrap: wrap;
+            margin: 0 0 12px;
+        }
+        .employee-salary-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .employee-salary-field label {
+            margin: 0;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .employee-salary-field .k-dropdownlist,
+        .employee-salary-field input {
+            min-width: 150px;
+            max-width: 300px;
+        }
+        .employee-salary-effective input {
+            width: 130px;
+        }
+        .employee-salary-grid-title {
+            font-weight: 700;
+            margin: 8px 0 8px;
+            color: #263746;
+        }
+        #employeeSalaryProfileGrid {
+            border: 1px solid #b9cbdc;
+            background: #dceaf7;
+        }
+        #employeeSalaryProfileGrid .k-grid-header th {
+            font-weight: 700;
+            white-space: normal;
+            vertical-align: middle;
+        }
+        #employeeSalaryProfileGrid .k-grid-content {
+            min-height: 150px;
+        }
+        .employee-salary-totals {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(130px, 150px));
+            gap: 0;
+            align-items: center;
+            margin: 9px 0 8px;
+        }
+        .employee-salary-total-label {
+            text-align: right;
+            font-weight: 700;
+            padding-right: 10px;
+        }
+        .employee-salary-total-value,
+        .employee-salary-net-value {
+            background: #f5f9fd;
+            border: 1px solid #c4d3e1;
+            color: #273cbb;
+            padding: 6px 9px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            min-height: 32px;
+        }
+        .employee-salary-net-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .employee-salary-net-row strong {
+            text-align: right;
+        }
+        .employee-salary-net-value {
+            width: 150px;
+        }
+        @@media (max-width: 760px) {
+            .employee-salary-totals {
+                grid-template-columns: 1fr repeat(3, minmax(80px, 1fr));
+            }
+            .employee-salary-net-row {
+                align-items: stretch;
+                flex-direction: column;
+            }
+            .employee-salary-net-value {
+                width: 100%;
+            }
+        }
+
         .employee-error {
             color: #b42318;
             background: #fff4f2;
@@ -3140,6 +3236,213 @@
                 });
             }
 
+            function initialiseEmployeeSalaryProfile(profile) {
+                profile = profile || {};
+                var taxSchemeInfo = profile.taxSchemeInfo || {};
+                var taxSchemes = Array.isArray(profile.taxSchemes) ? profile.taxSchemes : [];
+                var selectedTaxSchemeId = profileValue(taxSchemeInfo, ["TaxSchemeID"], "");
+
+                // Tax Scheme is editable, using the same lookup list as frmEmployeeMaster.
+                var $taxScheme = $("#employeeSalaryTaxScheme");
+                if ($taxScheme.length) {
+                    var existingTaxScheme = $taxScheme.data("kendoDropDownList");
+                    if (existingTaxScheme) existingTaxScheme.destroy();
+
+                    $taxScheme.kendoDropDownList({
+                        dataTextField: "TaxTitle",
+                        dataValueField: "TaxSchemeID",
+                        dataSource: taxSchemes,
+                        value: selectedTaxSchemeId === null ? "" : String(selectedTaxSchemeId),
+                        optionLabel: taxSchemes.length ? "Select Tax Scheme" : "No tax schemes available",
+                        enable: true
+                    });
+                }
+
+                // Use Kendo DatePicker with the required display format.
+                var $effectiveFrom = $("#employeeSalaryEffectiveFrom");
+                var existingDatePicker = $effectiveFrom.data("kendoDatePicker");
+                if (existingDatePicker) existingDatePicker.destroy();
+
+                var effectiveFromValue = profileValue(taxSchemeInfo, ["EffectiveDate"], "");
+                var effectiveFromDate = null;
+                if (effectiveFromValue instanceof Date) {
+                    effectiveFromDate = isNaN(effectiveFromValue.getTime()) ? null : effectiveFromValue;
+                } else if (effectiveFromValue) {
+                    // Reuse the existing, tested formatProfileDate helper.
+                    // The previous revision called an undefined parseProfileDate()
+                    // and stopped initialising the grid before it could bind rows.
+                    var formattedEffectiveDate = formatProfileDate(effectiveFromValue);
+                    var dateParts = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(formattedEffectiveDate);
+                    if (dateParts) {
+                        var monthIndex = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                            .map(function (month) { return month.toLowerCase(); })
+                            .indexOf(dateParts[2].toLowerCase());
+                        if (monthIndex >= 0) {
+                            effectiveFromDate = new Date(
+                                Number(dateParts[3]),
+                                monthIndex,
+                                Number(dateParts[1])
+                            );
+                        }
+                    }
+                }
+
+                $effectiveFrom.kendoDatePicker({
+                    format: "dd-MMM-yyyy",
+                    parseFormats: ["dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss"],
+                    value: effectiveFromDate,
+                    dateInput: false
+                });
+
+                var sourceRows = Array.isArray(profile.salaryComponents)
+                    ? profile.salaryComponents.map(function (row) {
+                        var copy = $.extend({}, row);
+                        copy.AllowanceAmount = Number(String(profileValue(row, ["AllowanceAmount"], 0) || 0).replace(/,/g, "")) || 0;
+                        copy.DeductionAmount = Number(String(profileValue(row, ["DeductionAmount"], 0) || 0).replace(/,/g, "")) || 0;
+                        copy.ReimbursmentAmount = Number(String(profileValue(row, ["ReimbursmentAmount", "ReimbursementAmount"], 0) || 0).replace(/,/g, "")) || 0;
+                        return copy;
+                    })
+                    : [];
+
+                function amount(value) {
+                    var number = Number(value);
+                    return isFinite(number) ? number : 0;
+                }
+
+                function currency(value) {
+                    return "₹ " + kendo.toString(amount(value), "n2");
+                }
+
+                function headerType(row) {
+                    return String(profileValue(row, ["HeaderType"], "")).trim().toLowerCase();
+                }
+
+                function canEditAmount(row, field) {
+                    var type = headerType(row);
+                    if (field === "AllowanceAmount") return type === "allowences" || type === "allowances";
+                    if (field === "DeductionAmount") return type === "deductions";
+                    if (field === "ReimbursmentAmount") return type === "reimbursement" || type === "reimbursements";
+                    return false;
+                }
+
+                function salaryAmountEditor(container, options) {
+                    $('<input name="' + options.field + '" />')
+                        .appendTo(container)
+                        .kendoNumericTextBox({
+                            min: 0,
+                            decimals: 2,
+                            format: "n2",
+                            spinners: false
+                        });
+                }
+
+                function updateSalaryNetPayable(grid) {
+                    if (!grid || !grid.dataSource) return;
+                    var aggregates = grid.dataSource.aggregates() || {};
+                    var allowance = aggregates.AllowanceAmount ? amount(aggregates.AllowanceAmount.sum) : 0;
+                    var deduction = aggregates.DeductionAmount ? amount(aggregates.DeductionAmount.sum) : 0;
+                    var reimbursement = aggregates.ReimbursmentAmount ? amount(aggregates.ReimbursmentAmount.sum) : 0;
+                    $("#employeeSalaryNetPayable").text(currency(allowance + reimbursement - deduction));
+                }
+
+                var $grid = $("#employeeSalaryProfileGrid");
+                if ($grid.length) {
+                    var existingGrid = $grid.data("kendoGrid");
+                    if (existingGrid) existingGrid.destroy();
+                    $grid.empty().kendoGrid({
+                        dataSource: {
+                            data: sourceRows,
+                            pageSize: 100,
+                            aggregate: [
+                                { field: "AllowanceAmount", aggregate: "sum" },
+                                { field: "DeductionAmount", aggregate: "sum" },
+                                { field: "ReimbursmentAmount", aggregate: "sum" }
+                            ],
+                            schema: {
+                                model: {
+                                    id: "EmpSalDetID",
+                                    fields: {
+                                        EmpSalDetID: { editable: false, nullable: true },
+                                        HeaderTitle: { editable: false },
+                                        HeaderType: { editable: false },
+                                        AllowanceAmount: { type: "number", editable: true },
+                                        DeductionAmount: { type: "number", editable: true },
+                                        ReimbursmentAmount: { type: "number", editable: true }
+                                    }
+                                }
+                            }
+                        },
+                        height: 305,
+                        scrollable: true,
+                        sortable: false,
+                        pageable: false,
+                        filterable: false,
+                        editable: "incell",
+                        columns: [
+                            {
+                                field: "HeaderTitle",
+                                title: "Salary Header",
+                                width: 350,
+                                editable: function () { return false; }
+                            },
+                            {
+                                field: "HeaderType",
+                                title: "Type",
+                                width: 150,
+                                editable: function () { return false; },
+                                footerTemplate: "<div class='text-right font-weight-bold'>Total</div>"
+                            },
+                            {
+                                field: "AllowanceAmount",
+                                title: "Allowance Amount",
+                                width: 150,
+                                editor: salaryAmountEditor,
+                                editable: function (row) { return canEditAmount(row, "AllowanceAmount"); },
+                                attributes: { "class": "text-right" },
+                                template: function (row) { return "<span class='d-block text-right'>" + currency(row.AllowanceAmount) + "</span>"; },
+                                footerTemplate: function (data) {
+                                    return "<div class='text-right font-weight-bold'>" + currency(data.AllowanceAmount ? data.AllowanceAmount.sum : 0) + "</div>";
+                                }
+                            },
+                            {
+                                field: "DeductionAmount",
+                                title: "Deduction Amount",
+                                width: 150,
+                                editor: salaryAmountEditor,
+                                editable: function (row) { return canEditAmount(row, "DeductionAmount"); },
+                                attributes: { "class": "text-right" },
+                                template: function (row) { return "<span class='d-block text-right'>" + currency(row.DeductionAmount) + "</span>"; },
+                                footerTemplate: function (data) {
+                                    return "<div class='text-right font-weight-bold'>" + currency(data.DeductionAmount ? data.DeductionAmount.sum : 0) + "</div>";
+                                }
+                            },
+                            {
+                                field: "ReimbursmentAmount",
+                                title: "Reimbursement Amount",
+                                width: 160,
+                                editor: salaryAmountEditor,
+                                editable: function (row) { return canEditAmount(row, "ReimbursmentAmount"); },
+                                attributes: { "class": "text-right" },
+                                template: function (row) { return "<span class='d-block text-right'>" + currency(row.ReimbursmentAmount) + "</span>"; },
+                                footerTemplate: function (data) {
+                                    return "<div class='text-right font-weight-bold'>" + currency(data.ReimbursmentAmount ? data.ReimbursmentAmount.sum : 0) + "</div>";
+                                }
+                            }
+                        ],
+                        dataBound: function (e) {
+                            updateSalaryNetPayable(e.sender);
+                        },
+                        save: function (e) {
+                            // Kendo recalculates aggregates after the edited value is committed.
+                            window.setTimeout(function () {
+                                updateSalaryNetPayable(e.sender);
+                            }, 0);
+                        },
+                        noRecords: { template: "No salary profile details are available." }
+                    });
+                }
+            }
+
             function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
                 if (section === "Professional Information") return renderProfessionalInformation(profile);
@@ -3214,6 +3517,18 @@
                         statutoryCheckField("National Pension Scheme (NPS) Applicable", "NPSApplicable", profile.statutory) +
                         statutoryTextField("National Pension Scheme Number", "NPSNumber", profile.statutory) +
                         "</div><div id='employeeStatutoryMessage' class='small mt-3' role='status'></div></div>";
+                }
+                if (section === "Salary Profile") {
+                    return "<div class='employee-profile-panel employee-salary-profile-panel'>" +
+                        "<div class='employee-salary-profile-top'>" +
+                        "<div class='employee-salary-field'><label for='employeeSalaryTaxScheme'>Tax Scheme</label><input id='employeeSalaryTaxScheme' /></div>" +
+                        "<div class='employee-salary-field employee-salary-effective'><label for='employeeSalaryEffectiveFrom'>Effective From</label><input id='employeeSalaryEffectiveFrom' class='form-control form-control-sm' type='text' /></div>" +
+                        "</div>" +
+                        "<div class='employee-salary-grid-title'>Salary Profile Details</div>" +
+                        "<div id='employeeSalaryProfileGrid'></div>" +
+                        "<div class='employee-salary-net-row'><strong>Net Payable For the Month (Total Earnings - Total Deductions + Reimbursement)</strong>" +
+                        "<div class='employee-salary-net-value' id='employeeSalaryNetPayable'>₹ 0.00</div></div>" +
+                        "</div>";
                 }
                 if (section === "Bank Account Information") {
                     return "<div class='employee-profile-panel employee-bank-panel'>" +
@@ -3806,6 +4121,7 @@
                     if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
                     if (section === "Leaves Information") renderEmployeeLeaves(cached);
                     if (section === "Statutory Information") initialiseEmployeeStatutoryControls();
+                    if (section === "Salary Profile") initialiseEmployeeSalaryProfile(cached);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, cached);
                     return;
                 }
@@ -3838,6 +4154,7 @@
                     if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
                     if (section === "Leaves Information") renderEmployeeLeaves(profile);
                     if (section === "Statutory Information") initialiseEmployeeStatutoryControls();
+                    if (section === "Salary Profile") initialiseEmployeeSalaryProfile(profile);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, profile);
                 if (section === "Educational Information") initialiseEmployeeEducation(empId, profile);
                 }).fail(function (xhr) {

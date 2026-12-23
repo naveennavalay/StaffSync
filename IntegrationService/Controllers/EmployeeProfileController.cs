@@ -126,6 +126,8 @@ namespace IntegrationService.Controllers
                 var bloodGroups = bloodGroupDal.GetBloodGroupList();
                 var states = stateDal.GetStateList();
                 var countries = countryDal.GetCountryList();
+                // Same master list bound to cmbEmpTaxScheme in frmEmployeeMaster.
+                var taxSchemes = taxDal.GetTaxList();
 
                 // Keep metadata available even when personal information
                 // has not been configured for the employee.
@@ -147,6 +149,7 @@ namespace IntegrationService.Controllers
                         bloodGroups = bloodGroups,
                         states = states,
                         countries = countries,
+                        taxSchemes = taxSchemes,
                         salaryComponentsGridColumns = salaryComponentsGridColumns,
                         familyMembersGridColumns = familyMembersGridColumns,
                         documentsGridColumns = documentsGridColumns
@@ -292,7 +295,12 @@ namespace IntegrationService.Controllers
                     previousExperience = experience,
                     employmentType = employment,
                     shift = shift,
-                    taxScheme = taxScheme.TaxTitle,
+                    // Keep the existing string property for Professional Information.
+                    taxScheme = taxScheme == null ? "" : taxScheme.TaxTitle,
+                    // Full employee-specific tax scheme record supplies TaxSchemeID and EffectiveDate.
+                    taxSchemeInfo = taxScheme,
+                    // Full master list supplies TaxSchemeID / TaxTitle dropdown options.
+                    taxSchemes = taxSchemes,
                     weeklyOff = weeklyOff,
                     weeklyOffHistory = weeklyOffHistory,
 
