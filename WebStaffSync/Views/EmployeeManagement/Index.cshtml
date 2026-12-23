@@ -204,6 +204,195 @@
                     }
 
 
+
+            /* Statutory Information editor - Bootstrap controls and two-column desktop layout. */
+            #employeeInfoModal .employee-statutory-panel {
+                background: #eaf3fa;
+                border: 1px solid #c3d5e3;
+                border-radius: 5px;
+                padding: 18px;
+            }
+
+            #employeeInfoModal .employee-statutory-grid {
+                display: grid;
+                grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+                column-gap: 42px;
+                row-gap: 10px;
+            }
+
+            #employeeInfoModal .statutory-field {
+                display: grid;
+                grid-template-columns: minmax(145px, 38%) minmax(0,1fr);
+                align-items: center;
+                gap: 10px;
+                min-width: 0;
+            }
+
+                #employeeInfoModal .statutory-field label {
+                    margin: 0;
+                    color: #29445e;
+                    font-size: 12px;
+                    font-weight: 600;
+                    text-align: right;
+                }
+
+                #employeeInfoModal .statutory-field .form-control {
+                    height: 30px;
+                    min-height: 30px;
+                    padding: 4px 8px;
+                    border: 1px solid #b7c9d9;
+                    border-radius: 3px;
+                    background: #f8fbfe;
+                    color: #315b9a;
+                    font-size: 12px;
+                    box-shadow: none;
+                }
+
+            #employeeInfoModal .statutory-check {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                min-height: 30px;
+                padding-left: 8px;
+                color: #263b50;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+                #employeeInfoModal .statutory-check input {
+                    width: 14px;
+                    height: 14px;
+                    margin: 0;
+                }
+
+            #employeeInfoModal .statutory-section-title {
+                grid-column: 1 / -1;
+                margin: 12px 0 2px;
+                padding: 7px 10px;
+                border-bottom: 1px solid #c4d6e5;
+                color: #29445e;
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+            #employeeInfoModal .statutory-check-field {
+                grid-column: 1 / -1;
+            }
+
+        @@media (max-width: 767px) {
+            #employeeInfoModal .employee-statutory-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #employeeInfoModal .statutory-section-title {
+                grid-column: 1;
+            }
+
+            #employeeInfoModal .statutory-check-field {
+                grid-column: 1;
+            }
+
+            #employeeInfoModal .statutory-field {
+                grid-template-columns: minmax(120px, 38%) minmax(0,1fr);
+            }
+        }
+
+        /* Leaves Information: align summary, grid and totals to the desktop reference. */
+        #employeeInfoModal .employee-leaves-panel .form-control {
+            background: #f7f9fc;
+            border: 1px solid #b7c9d9;
+            border-radius: 3px;
+            color: #315b9a;
+            min-height: 29px;
+            font-size: 12px;
+        }
+
+        #employeeInfoModal .employee-leaves-panel label,
+        #employeeInfoModal .employee-leaves-panel strong {
+            color: #172033;
+            font-size: 12px;
+        }
+
+        #employeeInfoModal .employee-leaves-top {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: center;
+            margin: 0 0 18px;
+        }
+
+            #employeeInfoModal .employee-leaves-top .leave-summary-field {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                white-space: nowrap;
+            }
+
+            #employeeInfoModal .employee-leaves-top input {
+                width: 110px;
+            }
+
+        #employeeInfoModal .employee-weekly-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 10px 22px;
+        }
+
+            #employeeInfoModal .employee-weekly-row select {
+                width: 540px;
+                max-width: calc(100% - 100px);
+            }
+
+        #employeeInfoModal #employeeLeavesGrid .k-grid-header th,
+        #employeeInfoModal #employeeLeavesGrid .k-grid-content td {
+            font-size: 12px;
+        }
+
+        #employeeInfoModal .employee-leaves-totals {
+            display: grid;
+            grid-template-columns: 350px 135px 135px 135px;
+            align-items: center;
+            gap: 0;
+            margin-top: 8px;
+        }
+
+            #employeeInfoModal .employee-leaves-totals .leave-total-label {
+                text-align: right;
+                padding-right: 12px;
+            }
+
+            #employeeInfoModal .employee-leaves-totals input {
+                width: 100%;
+                min-width: 0;
+                text-align: right;
+                color: #315b9a;
+                border-radius: 0;
+            }
+
+                #employeeInfoModal .employee-leaves-totals input + input {
+                    border-left: 0;
+                }
+
+                #employeeInfoModal .employee-leaves-totals input[readonly] {
+                    background: #f7f9fc;
+                }
+
+        @@media (max-width: 900px) {
+            #employeeInfoModal .employee-leaves-top {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            #employeeInfoModal .employee-weekly-row {
+                margin-left: 0;
+            }
+
+            #employeeInfoModal .employee-leaves-totals {
+                grid-template-columns: minmax(90px,1fr) repeat(3,minmax(70px,105px));
+            }
+        }
+
         /* Family Members Kendo grid: keep all visible rows uniform and prevent wrapped cells. */
         #familyMembersGrid .k-grid-content tr {
             height: 40px !important;
@@ -1460,6 +1649,7 @@
             var saveEmployeeEducationUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeEducation", "EmployeeEducation", new { client = clientSlug })));
             var employeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
+            var saveEmployeeStatutoryUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeStatutoryInformation", "EmployeeManagement", new { client = clientSlug })));
 
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
@@ -2822,6 +3012,134 @@
                 });
             }
 
+            function statutoryValue(data, field) {
+                if (!data) return "";
+
+                // Map the popup field names to the actual DAL/model property names.
+                // The UI uses ESIDispensaryName and NPSNumber, while the returned
+                // EmpPersonalIDInfo object exposes ESIDispensary and NPSAccNumber.
+                var propertyMap = {
+                    ESIDispensaryName: "ESIDispensary",
+                    NPSNumber: "NPSAccNumber"
+                };
+
+                var propertyName = propertyMap[field] || field;
+                return data[propertyName] == null ? "" : data[propertyName];
+            }
+            function statutoryTextField(label, field, data) {
+                var id = "statutory_" + field;
+                return "<div class='statutory-field'><label for='" + id + "'>" + kendo.htmlEncode(label) + "</label>" +
+                    "<input type='text' class='form-control form-control-sm statutory-input' id='" + id + "' data-field='" + field + "' value='" + kendo.htmlEncode(String(statutoryValue(data, field))) + "' /></div>";
+            }
+            function statutoryDateField(label, field, data) {
+                var raw = statutoryValue(data, field), value = "";
+                if (raw) {
+                    var date = kendo.parseDate(raw);
+                    if (!date) date = new Date(raw);
+                    if (!isNaN(date.getTime())) {
+                        var month = String(date.getMonth() + 1).padStart(2, "0");
+                        var day = String(date.getDate()).padStart(2, "0");
+                        value = date.getFullYear() + "-" + month + "-" + day;
+                    }
+                }
+                var id = "statutory_" + field;
+                return "<div class='statutory-field'><label for='" + id + "'>" + kendo.htmlEncode(label) + "</label>" +
+                    "<input type='date' class='form-control form-control-sm statutory-input' id='" + id + "' data-field='" + field + "' value='" + kendo.htmlEncode(value) + "' /></div>";
+            }
+            function statutoryCheckField(label, field, data) {
+                var checked = statutoryValue(data, field) === true || String(statutoryValue(data, field)).toLowerCase() === "true" || String(statutoryValue(data, field)) === "1";
+                return "<div class='statutory-check-field'><label class='statutory-check'><input type='checkbox' class='statutory-input' data-field='" + field + "' " + (checked ? "checked" : "") + " />" +
+                    kendo.htmlEncode(label) + " : <span class='statutory-yes-no'>" + (checked ? "Yes" : "No") + "</span></label></div>";
+            }
+            function initialiseEmployeeStatutoryControls() {
+                var $save = $("#employeeInfoSave");
+                $save.prop("disabled", true);
+                $("#employeeInfoBody").off("input.statutory change.statutory", ".statutory-input").on("input.statutory change.statutory", ".statutory-input", function () {
+                    if (this.type === "checkbox") {
+                        $(this).closest("label").find(".statutory-yes-no").text(this.checked ? "Yes" : "No");
+                        var prefix = this.getAttribute("data-field");
+                        var fieldMap = {
+                            PFApplicable: ["PFAccNumber", "PFJoiningDate", "PFRelievingDate"],
+                            PTApplicable: ["PTAccNumber"],
+                            ESIApplicable: ["ESIAccNumber", "ESIDispensaryName"],
+                            NPSApplicable: ["NPSNumber"]
+                        };
+                        (fieldMap[prefix] || []).forEach(function (name) {
+                            var $field = $("#statutory_" + name);
+                            $field.prop("disabled", !this.checked);
+                            if (!this.checked) $field.val("");
+                        }, this);
+                    }
+                    $save.prop("disabled", false);
+                });
+                ["PFApplicable", "PTApplicable", "ESIApplicable", "NPSApplicable"].forEach(function (name) {
+                    var checked = $("#employeeInfoBody .statutory-input[data-field='" + name + "']").prop("checked");
+                    var map = { PFApplicable:["PFAccNumber","PFJoiningDate","PFRelievingDate"], PTApplicable:["PTAccNumber"], ESIApplicable:["ESIAccNumber","ESIDispensaryName"], NPSApplicable:["NPSNumber"] };
+                    (map[name] || []).forEach(function (field) { $("#statutory_" + field).prop("disabled", !checked); });
+                });
+            }
+
+            function saveEmployeeStatutory(employeeId, $button) {
+                var value = function (field) { return ($("#statutory_" + field).val() || "").trim(); };
+                var checked = function (field) { return $("#employeeInfoBody .statutory-input[data-field='" + field + "']").prop("checked") === true; };
+                var required = [
+                    ["PassportNumber", "Passport Number"], ["IssueDate", "Passport Issue Date"],
+                    ["RenewalDate", "Passport Renewal Date"], ["AadhaarCardNumber", "Aadhaar Number"],
+                    ["VoterCardNumber", "Voter Card Number"], ["PANNumber", "Permanent Account Number"],
+                    ["ID1", "Universal Account Number"]
+                ];
+                for (var i = 0; i < required.length; i++) {
+                    if (!value(required[i][0])) { showEmployeeMessage(required[i][1] + " is required.", false, false); $("#statutory_" + required[i][0]).trigger("focus"); return; }
+                }
+                if (checked("PFApplicable")) {
+                    if (!value("PFAccNumber") || !value("PFJoiningDate")) { showEmployeeMessage("PF Account Number and PF Joining Date are required when PF is applicable.", false, false); return; }
+                }
+                if (checked("PTApplicable") && !value("PTAccNumber")) { showEmployeeMessage("Professional Tax Number is required when PT is applicable.", false, false); return; }
+                if (checked("ESIApplicable") && (!value("ESIAccNumber") || !value("ESIDispensaryName"))) { showEmployeeMessage("ESI Account Number and Dispensary Name are required when ESI is applicable.", false, false); return; }
+                if (checked("NPSApplicable") && !value("NPSNumber")) { showEmployeeMessage("NPS Number is required when NPS is applicable.", false, false); return; }
+                var issue = new Date(value("IssueDate")), renewal = new Date(value("RenewalDate"));
+                if (isNaN(issue.getTime()) || isNaN(renewal.getTime()) || renewal < issue) { showEmployeeMessage("Enter valid Passport Issue and Renewal dates. Renewal Date cannot be earlier than Issue Date.", false, false); return; }
+                var joining = value("PFJoiningDate") ? new Date(value("PFJoiningDate")) : null;
+                var relieving = value("PFRelievingDate") ? new Date(value("PFRelievingDate")) : null;
+                var today = new Date(); today.setHours(0,0,0,0);
+                if (joining && joining > today) { showEmployeeMessage("PF Joining Date cannot be a future date.", false, false); return; }
+                if (relieving && (!joining || relieving < joining || relieving > today)) { showEmployeeMessage("PF Relieving Date must be on or after PF Joining Date and cannot be a future date.", false, false); return; }
+
+                var payload = {
+                    employeeId: employeeId,
+                    passportNumber: value("PassportNumber"), issueDate: value("IssueDate"), renewalDate: value("RenewalDate"),
+                    aadhaarCardNumber: value("AadhaarCardNumber"), voterCardNumber: value("VoterCardNumber"),
+                    panNumber: value("PANNumber"), id1: value("ID1"),
+                    id2: value("ID2"), id3: value("ID3"), id4: value("ID4"), id5: value("ID5"),
+                    pfApplicable: checked("PFApplicable"), pfAccNumber: value("PFAccNumber"),
+                    pfJoiningDate: value("PFJoiningDate"), pfRelievingDate: value("PFRelievingDate") || null,
+                    ptApplicable: checked("PTApplicable"), ptAccNumber: value("PTAccNumber"),
+                    esiApplicable: checked("ESIApplicable"), esiAccNumber: value("ESIAccNumber"),
+                    esiDispensary: value("ESIDispensaryName"), npsApplicable: checked("NPSApplicable"), npsAccNumber: value("NPSNumber")
+                };
+                var token = $("input[name='__RequestVerificationToken']").first().val();
+                $button.prop("disabled", true);
+                $.ajax({
+                    url: saveEmployeeStatutoryUrl, type: "POST", contentType: "application/json",
+                    headers: token ? { "RequestVerificationToken": token } : {},
+                    data: JSON.stringify(payload)
+                }).done(function (result) {
+                    if (result && result.success) {
+                        // Invalidate only this employee's cached profile so the next popup
+                        // opening retrieves the latest statutory values from the profile API.
+                        delete profileCache[employeeId];
+                        showEmployeeMessage(result.message || "Statutory information saved successfully.", true, true);
+                    } else {
+                        showEmployeeMessage((result && result.message) || "Statutory information could not be saved.", false, false);
+                        $button.prop("disabled", false);
+                    }
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) || "Statutory information could not be saved.";
+                    showEmployeeMessage(message, false, false);
+                    $button.prop("disabled", false);
+                });
+            }
+
             function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
                 if (section === "Professional Information") return renderProfessionalInformation(profile);
@@ -2854,6 +3172,48 @@
                         "<h6 class='mb-0'>Previous Experience</h6>" +
                         "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
                         "<div id='previousExperienceGrid'></div></div>";
+                }
+                if (section === "Leaves Information") {
+                    return "<div class='employee-profile-panel employee-leaves-panel'>" +
+                        "<div class='employee-leaves-top'>" +
+                        "<div class='leave-summary-field'><label class='font-weight-bold mb-0'>No. Of Leaves</label><input id='employeeLeavesAllotted' class='form-control form-control-sm' readonly /><strong>allotted</strong></div>" +
+                        "<div class='leave-summary-field'><label class='font-weight-bold mb-0'>No. Of Leaves</label><input id='employeeLeavesAvailable' class='form-control form-control-sm' readonly /><strong>available</strong></div>" +
+                        "</div>" +
+                        "<div class='employee-weekly-row'><label for='employeeWeeklyOff' class='font-weight-bold mb-0'>Weekly Off</label><select id='employeeWeeklyOff' class='form-control form-control-sm'></select></div>" +
+                        "<div id='employeeLeavesGrid'></div>" +
+                        "<div id='employeeLeavesTotals' class='employee-leaves-totals'>" +
+                        "<strong class='leave-total-label'>Total Leaves</strong>" +
+                        "<input id='employeeLeavesTotalAllotted' class='form-control form-control-sm' type='number' min='0' step='0.01' />" +
+                        "<input id='employeeLeavesTotalAvailable' class='form-control form-control-sm' type='number' min='0' step='0.01' />" +
+                        "<input id='employeeLeavesTotalUtilised' class='form-control form-control-sm' type='number' min='0' step='0.01' readonly />" +
+                        "</div></div>";
+                }
+                if (section === "Statutory Information") {
+                    return "<div class='employee-statutory-panel'><div class='employee-statutory-grid'>" +
+                        "<div class='statutory-section-title'>Statutory Information</div>" +
+                        statutoryTextField("Passport Number", "PassportNumber", profile.statutory) +
+                        statutoryTextField("Aadhaar Number", "AadhaarCardNumber", profile.statutory) +
+                        statutoryDateField("Issue Date", "IssueDate", profile.statutory) +
+                        statutoryDateField("Renewal Date", "RenewalDate", profile.statutory) +
+                        statutoryTextField("Voter Card Number", "VoterCardNumber", profile.statutory) +
+                        statutoryTextField("Permanent Account Number", "PANNumber", profile.statutory) +
+                        statutoryTextField("Universal Account Number", "ID1", profile.statutory) +
+                        "<div class='statutory-section-title'>Provident Fund (PF)</div>" +
+                        statutoryCheckField("Provident Fund (PF) Applicable", "PFApplicable", profile.statutory) +
+                        statutoryTextField("Provident Fund A/C Number", "PFAccNumber", profile.statutory) +
+                        statutoryDateField("PF Joining Date", "PFJoiningDate", profile.statutory) +
+                        statutoryDateField("PF Relieving Date", "PFRelievingDate", profile.statutory) +
+                        "<div class='statutory-section-title'>Professional Tax (PT)</div>" +
+                        statutoryCheckField("Professional Tax (PT) Applicable", "PTApplicable", profile.statutory) +
+                        statutoryTextField("Professional Tax Number", "PTAccNumber", profile.statutory) +
+                        "<div class='statutory-section-title'>Employee State Insurance (ESI)</div>" +
+                        statutoryCheckField("Employee State Insurance (ESI) Applicable", "ESIApplicable", profile.statutory) +
+                        statutoryTextField("ESI A/C Number", "ESIAccNumber", profile.statutory) +
+                        statutoryTextField("ESI Dispensary Name", "ESIDispensaryName", profile.statutory) +
+                        "<div class='statutory-section-title'>National Pension Scheme (NPS)</div>" +
+                        statutoryCheckField("National Pension Scheme (NPS) Applicable", "NPSApplicable", profile.statutory) +
+                        statutoryTextField("National Pension Scheme Number", "NPSNumber", profile.statutory) +
+                        "</div><div id='employeeStatutoryMessage' class='small mt-3' role='status'></div></div>";
                 }
                 if (section === "Bank Account Information") {
                     return "<div class='employee-profile-panel employee-bank-panel'>" +
@@ -3313,6 +3673,116 @@
                 });
             }
 
+            function leaveRead(obj, names, fallback) {
+                if (obj === null || obj === undefined) return fallback;
+                for (var i = 0; i < names.length; i++) {
+                    var wanted = String(names[i]).toLowerCase();
+                    var key = Object.keys(obj).find(function (k) { return k.toLowerCase() === wanted; });
+                    if (key !== undefined && obj[key] !== null && obj[key] !== undefined && obj[key] !== "") return obj[key];
+                }
+                return fallback;
+            }
+
+            function renderEmployeeLeaves(profile) {
+                var summary = profile.leaveSummary || {};
+                var rows = leaveRead(summary, ["leaveEntitlements", "LeaveEntitlements"], []);
+                if (!Array.isArray(rows)) rows = [];
+                var mapped = rows.map(function (r) {
+                    var allotted = Number(leaveRead(r, ["TotalLeaves"], 0)) || 0;
+                    var available = Number(leaveRead(r, ["BalanceLeaves"], 0)) || 0;
+                    var usedValue = leaveRead(r, ["UsedLeaves"], null);
+                    var utilised = usedValue === null ? Math.max(0, allotted - available) : (Number(usedValue) || 0);
+                    return { LeaveType: leaveRead(r, ["LeaveTypeTitle"], ""), TotalLeavesAllotted: allotted,
+                        TotalLeavesAvailable: available, TotalUtilisedLeaves: utilised };
+                });
+                var totalAllotted = mapped.reduce(function (sum, r) { return sum + r.TotalLeavesAllotted; }, 0);
+                var totalAvailable = mapped.reduce(function (sum, r) { return sum + r.TotalLeavesAvailable; }, 0);
+                var totalUtilised = mapped.reduce(function (sum, r) { return sum + r.TotalUtilisedLeaves; }, 0);
+
+                $("#employeeLeavesAllotted").val(totalAllotted.toFixed(2));
+                $("#employeeLeavesAvailable").val(totalAvailable.toFixed(2));
+                $("#employeeLeavesTotalAllotted").val(totalAllotted.toFixed(2));
+                $("#employeeLeavesTotalAvailable").val(totalAvailable.toFixed(2));
+                $("#employeeLeavesTotalUtilised").val(totalUtilised.toFixed(2));
+
+                // Weekly-off master lookup. The desktop form binds the dropdown to
+                // getWklyOffProfileMasInfoList("") using WklyOffTitle/WklyOffMasID.
+                // Prefer a master collection when the profile payload supplies it;
+                // retain history/current assignment as a fallback for older API payloads.
+                var weeklyRows = Array.isArray(profile.weeklyOffHistory) ? profile.weeklyOffHistory : [];
+                var currentWeekly = profile.weeklyOff || {};
+                var currentWeeklyId = Number(leaveRead(currentWeekly, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
+                var currentWeeklyTitle = typeof currentWeekly === "string" ? currentWeekly : leaveRead(currentWeekly, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
+                var masterRows = [];
+                [profile.weeklyOffProfiles, profile.weeklyOffMaster, profile.weeklyOffMasterList, profile.wklyOffProfiles, profile.weeklyOffOptions].forEach(function (list) {
+                    if (Array.isArray(list)) masterRows = masterRows.concat(list);
+                });
+                var options = [];
+                masterRows.forEach(function (w) {
+                    var id = Number(leaveRead(w, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
+                    var title = leaveRead(w, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
+                    if (id > 0 && title && !options.some(function (o) { return o.id === id; })) options.push({ id:id, title:title });
+                });
+                weeklyRows.forEach(function (w) {
+                    var id = Number(leaveRead(w, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
+                    var title = leaveRead(w, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
+                    if (id > 0 && title && !options.some(function (o) { return o.id === id; })) options.push({ id:id, title:title });
+                });
+                if (currentWeeklyId > 0 && currentWeeklyTitle && !options.some(function (o) { return o.id === currentWeeklyId; })) options.push({ id:currentWeeklyId, title:currentWeeklyTitle });
+                options.sort(function (a, b) { return a.title.localeCompare(b.title); });
+                var $weekly = $("#employeeWeeklyOff").empty();
+                if (!options.length) {
+                    $("<option>").val("").text("Weekly Off master list is not included in the employee profile response").appendTo($weekly);
+                    $weekly.prop("disabled", true);
+                } else {
+                    $weekly.prop("disabled", false);
+                    $("<option>").val("").text("Select Weekly Off").appendTo($weekly);
+                    options.forEach(function (o) { $("<option>").val(String(o.id)).text(o.title).appendTo($weekly); });
+                    if (currentWeeklyId > 0) $weekly.val(String(currentWeeklyId));
+                }
+
+                var $grid = $("#employeeLeavesGrid");
+                var oldGrid = $grid.data("kendoGrid");
+                if (oldGrid) oldGrid.destroy();
+                $grid.empty().kendoGrid({
+                    dataSource: { data: mapped, pageSize: 15 }, height: 305, scrollable: true, sortable: true, pageable: false,
+                    noRecords: { template: "No leave information available for this employee." },
+                    columns: [
+                        { field:"LeaveType", title:"Leave Type", width:350 },
+                        { field:"TotalLeavesAllotted", title:"Total Leaves Allotted", width:135, format:"{0:n2}", attributes:{"class":"text-right"} },
+                        { field:"TotalLeavesAvailable", title:"Total Leaves Available", width:135, format:"{0:n2}", attributes:{"class":"text-right"} },
+                        { field:"TotalUtilisedLeaves", title:"Total Utilised Leaves", width:135, format:"{0:n2}", attributes:{"class":"text-right"} }
+                    ]
+                });
+
+                // Match each total textbox to the live rendered width of its Kendo column.
+                // Kendo may expand columns to fill the available grid width, so fixed CSS
+                // widths alone do not guarantee pixel-perfect alignment at runtime.
+                function alignLeaveTotalsToGridColumns() {
+                    var gridWidget = $grid.data("kendoGrid");
+                    if (!gridWidget) return;
+                    var widths = [];
+                    gridWidget.thead.find("th").each(function () { widths.push(Math.round($(this).outerWidth())); });
+                    if (widths.length >= 4 && widths.every(function (w) { return w > 0; })) {
+                        $("#employeeLeavesTotals").css("grid-template-columns", widths.slice(0, 4).map(function (w) { return w + "px"; }).join(" "));
+                    }
+                }
+                alignLeaveTotalsToGridColumns();
+                setTimeout(alignLeaveTotalsToGridColumns, 0);
+                $(window).off("resize.employeeLeavesTotals").on("resize.employeeLeavesTotals", function () {
+                    setTimeout(alignLeaveTotalsToGridColumns, 50);
+                });
+
+                // Footer totals sit directly beneath their matching Kendo grid columns.
+                // When allotted is positive, only allotted is editable; otherwise, if available is positive, only available is editable.
+                var $allotted = $("#employeeLeavesTotalAllotted");
+                var $available = $("#employeeLeavesTotalAvailable");
+                var $utilised = $("#employeeLeavesTotalUtilised");
+                if (totalAllotted > 0) { $allotted.prop("readonly", false); $available.prop("readonly", true); $utilised.prop("readonly", true); }
+                else if (totalAvailable > 0) { $allotted.prop("readonly", true); $available.prop("readonly", false); $utilised.prop("readonly", true); }
+                else { $allotted.prop("readonly", false); $available.prop("readonly", false); $utilised.prop("readonly", true); }
+            }
+
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
                 $("#employeeInfoSave").toggle(section !== "Family Members Information" && section !== "Previous Experience");
@@ -3334,6 +3804,8 @@
                     if (section === "Family Members Information") renderFamilyMembersGrid(cached);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(cached);
                     if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
+                    if (section === "Leaves Information") renderEmployeeLeaves(cached);
+                    if (section === "Statutory Information") initialiseEmployeeStatutoryControls();
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, cached);
                     return;
                 }
@@ -3364,6 +3836,8 @@
                     if (section === "Family Members Information") renderFamilyMembersGrid(profile);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(profile);
                     if (section === "Bank Account Information") initialiseEmployeeBankAccount(empId);
+                    if (section === "Leaves Information") renderEmployeeLeaves(profile);
+                    if (section === "Statutory Information") initialiseEmployeeStatutoryControls();
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, profile);
                 if (section === "Educational Information") initialiseEmployeeEducation(empId, profile);
                 }).fail(function (xhr) {
@@ -3378,6 +3852,15 @@
                 var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
                 if ($("#employeeInfoTitle").text().trim() === "Bank Account Information") {
                     $("#saveEmployeeBankAccount").trigger("click");
+                    return;
+                }
+                if ($("#employeeInfoTitle").text().trim() === "Leaves Information") {
+                    showEmployeeMessage("Leave summary and weekly-off values are displayed from the existing profile API. A leave update endpoint is not currently connected, so no database changes have been made.", false, false);
+                    return;
+                }
+                if ($("#employeeInfoTitle").text().trim() === "Statutory Information") {
+                    if (empId > 0) saveEmployeeStatutory(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
                     return;
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Educational Information") {

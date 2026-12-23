@@ -16,7 +16,8 @@ namespace dbStaffSync
         DataSet dtDataset;
         clsGenFunc objGenFunc = new clsGenFunc();
 
-        public clsEmployeePersonalIDInfo() { 
+        public clsEmployeePersonalIDInfo()
+        {
 
         }
 
@@ -95,9 +96,9 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO EmpGovtIDInfo (EmpGovtID, PersonalInfoID, AadhaarCardNumber, VoterCardNumber, PANNumber, PassportNumber, IssueDate, RenewalDate, ID1, ID2, ID3, ID4, ID5, PFApplicable, PFAccNumber, PFJoiningDate, PFRelievingDate, PTApplicable, PTAccNumber, ESIApplicable, ESIAccNumber, ESIDispensary, NPSApplicable, NPSAccNumber) VALUES " +
-                 "(" + maxRowCount.Data + "," + txtPersonalInfoID + ",'" + txtAadhaarCardNumber + "','" + txtVoterCardNumber + "','" + txtPANNumber + "','" + txtPassportNumber + "','" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "','" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "','" + txtID1 + "','" + txtID2 +"','" + txtID3 + "','" + txtID4 + "','" + txtID5 + "'," + 
+                 "(" + maxRowCount.Data + "," + txtPersonalInfoID + ",'" + txtAadhaarCardNumber + "','" + txtVoterCardNumber + "','" + txtPANNumber + "','" + txtPassportNumber + "','" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "','" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "','" + txtID1 + "','" + txtID2 + "','" + txtID3 + "','" + txtID4 + "','" + txtID5 + "'," +
                  "" + PFApplicable + ", '" + PFAccNumber + "','" + PFJoiningDate.ToString("dd-MMM-yyyy") + "','" + PFRelievingDate + "'," + PTApplicable + ",'" + PTAccNumber + "'," + ESIApplicable + ",'" + ESIAccNumber + "','" + ESIDispensary + "'," + NPSApplicable + ",'" + NPSAccNumber + "')";
-                if(PFRelievingDate != null)
+                if (PFRelievingDate != null)
                 {
                     strQuery = "INSERT INTO EmpGovtIDInfo (EmpGovtID, PersonalInfoID, AadhaarCardNumber, VoterCardNumber, PANNumber, PassportNumber, IssueDate, RenewalDate, ID1, ID2, ID3, ID4, ID5, PFApplicable, PFAccNumber, PFJoiningDate, PFRelievingDate, PTApplicable, PTAccNumber, ESIApplicable, ESIAccNumber, ESIDispensary, NPSApplicable, NPSAccNumber) VALUES " +
                                 "(" + maxRowCount.Data + "," + txtPersonalInfoID + ",'" + txtAadhaarCardNumber + "','" + txtVoterCardNumber + "','" + txtPANNumber + "','" + txtPassportNumber + "','" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "','" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "','" + txtID1 + "','" + txtID2 + "','" + txtID3 + "','" + txtID4 + "','" + txtID5 + "'," +
@@ -141,15 +142,15 @@ namespace dbStaffSync
                 string strQuery = "";
                 if (PFRelievingDate != null)
                 {
-                     strQuery = "UPDATE EmpGovtIDInfo SET " +
-                                "PersonalInfoID = " + txtPersonalIDInfoID + ", AadhaarCardNumber = '" + txtAadhaarCardNumber + "', VoterCardNumber = '" + txtVoterCardNumber + "', PANNumber = '" + txtPANNumber + "', PassportNumber = '" + txtPassportNumber + "', IssueDate = '" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "', RenewalDate = '" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "', ID1 = '" + txtID1 + "', ID2 = '" + txtID2 + "', ID3 = '" + txtID3 + "', ID4 = '" + txtID4 + "', ID5 = '" + txtID5 + "'," +
-                                "PFApplicable = " + PFApplicable + ", PFAccNumber = '" + PFAccNumber + "', PFJoiningDate = '" + PFJoiningDate.ToString("dd-MMM-yyyy") + "', PFRelievingDate = '" + PFRelievingDate + "', PTApplicable = " + PTApplicable + ", PTAccNumber = '" + PTAccNumber + "', ESIApplicable = " + ESIApplicable + ", ESIAccNumber = '" + ESIAccNumber + "', ESIDispensary = '" + ESIDispensary + "', NPSApplicable = " + NPSApplicable + ", NPSAccNumber = '" + NPSAccNumber + "'" +
-                                " WHERE EmpGovtID = " + txtPersonalIDInfoID;
+                    strQuery = "UPDATE EmpGovtIDInfo SET " +
+                               "PersonalInfoID = " + txtPersonalInfoID + ", AadhaarCardNumber = '" + txtAadhaarCardNumber + "', VoterCardNumber = '" + txtVoterCardNumber + "', PANNumber = '" + txtPANNumber + "', PassportNumber = '" + txtPassportNumber + "', IssueDate = '" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "', RenewalDate = '" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "', ID1 = '" + txtID1 + "', ID2 = '" + txtID2 + "', ID3 = '" + txtID3 + "', ID4 = '" + txtID4 + "', ID5 = '" + txtID5 + "'," +
+                               "PFApplicable = " + PFApplicable + ", PFAccNumber = '" + PFAccNumber + "', PFJoiningDate = '" + PFJoiningDate.ToString("dd-MMM-yyyy") + "', PFRelievingDate = '" + PFRelievingDate + "', PTApplicable = " + PTApplicable + ", PTAccNumber = '" + PTAccNumber + "', ESIApplicable = " + ESIApplicable + ", ESIAccNumber = '" + ESIAccNumber + "', ESIDispensary = '" + ESIDispensary + "', NPSApplicable = " + NPSApplicable + ", NPSAccNumber = '" + NPSAccNumber + "'" +
+                               " WHERE EmpGovtID = " + txtPersonalIDInfoID;
                 }
                 else
                 {
                     strQuery = "UPDATE EmpGovtIDInfo SET " +
-                               "PersonalInfoID = " + txtPersonalIDInfoID + ", AadhaarCardNumber = '" + txtAadhaarCardNumber + "', VoterCardNumber = '" + txtVoterCardNumber + "', PANNumber = '" + txtPANNumber + "', PassportNumber = '" + txtPassportNumber + "', IssueDate = '" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "', RenewalDate = '" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "', ID1 = '" + txtID1 + "', ID2 = '" + txtID2 + "', ID3 = '" + txtID3 + "', ID4 = '" + txtID4 + "', ID5 = '" + txtID5 + "'," +
+                               "PersonalInfoID = " + txtPersonalInfoID + ", AadhaarCardNumber = '" + txtAadhaarCardNumber + "', VoterCardNumber = '" + txtVoterCardNumber + "', PANNumber = '" + txtPANNumber + "', PassportNumber = '" + txtPassportNumber + "', IssueDate = '" + txtPassportIssueDate.ToString("dd-MMM-yyyy") + "', RenewalDate = '" + txtPassportRenewalDate.ToString("dd-MMM-yyyy") + "', ID1 = '" + txtID1 + "', ID2 = '" + txtID2 + "', ID3 = '" + txtID3 + "', ID4 = '" + txtID4 + "', ID5 = '" + txtID5 + "'," +
                                "PFApplicable = " + PFApplicable + ", PFAccNumber = '" + PFAccNumber + "', PFJoiningDate = '" + PFJoiningDate.ToString("dd-MMM-yyyy") + "', PTApplicable = " + PTApplicable + ", PTAccNumber = '" + PTAccNumber + "', ESIApplicable = " + ESIApplicable + ", ESIAccNumber = '" + ESIAccNumber + "', ESIDispensary = '" + ESIDispensary + "', NPSApplicable = " + NPSApplicable + ", NPSAccNumber = '" + NPSAccNumber + "'" +
                                " WHERE EmpGovtID = " + txtPersonalIDInfoID;
                 }
