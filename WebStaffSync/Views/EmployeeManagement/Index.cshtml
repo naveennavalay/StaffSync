@@ -186,6 +186,228 @@
                     color: #fff;
                 }
 
+
+        /* Family Members Kendo grid: keep all visible rows uniform and prevent wrapped cells. */
+        #familyMembersGrid .k-grid-content tr {
+            height: 40px !important;
+        }
+
+        #familyMembersGrid .k-grid-content td {
+            height: 40px !important;
+            line-height: 20px !important;
+            padding-top: 9px !important;
+            padding-bottom: 9px !important;
+            white-space: nowrap !important;
+            vertical-align: middle !important;
+        }
+
+        #familyMembersGrid .k-grid-header th {
+            white-space: nowrap !important;
+        }
+
+        /* Family-member editor: match the desktop Family Members Info field order and alignment. */
+        #familyMemberEditModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 19200;
+            padding: 16px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.58);
+        }
+
+            #familyMemberEditModal.show {
+                display: flex !important;
+            }
+
+            #familyMemberEditModal .family-member-dialog {
+                width: min(720px, 96vw);
+                max-height: 96vh;
+                display: flex;
+                flex-direction: column;
+                background: #d7e7f4;
+                border: 1px solid #b7c9d9;
+                border-radius: 12px;
+                box-shadow: 0 20px 60px rgba(0,0,0,.3);
+                overflow: hidden;
+            }
+
+            #familyMemberEditModal .family-member-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 8px 14px;
+                min-height: 42px;
+                background: #d7e7f4;
+                border-bottom: 1px solid #c5d7e6;
+            }
+
+                #familyMemberEditModal .family-member-header h5 {
+                    margin: 0;
+                    color: #253746;
+                    font-size: 14px;
+                    font-weight: 600;
+                }
+
+            #familyMemberEditModal .family-member-body {
+                padding: 16px 22px 12px;
+                overflow: auto;
+                background: #d7e7f4;
+            }
+
+            #familyMemberEditModal .family-member-form-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+            }
+
+            #familyMemberEditModal .family-member-field {
+                display: grid;
+                grid-template-columns: 118px minmax(0, 1fr);
+                align-items: center;
+                column-gap: 8px;
+                min-width: 0;
+                margin: 0;
+            }
+
+                #familyMemberEditModal .family-member-field label {
+                    margin: 0;
+                    color: #111827;
+                    font-size: 13px;
+                    font-weight: 600;
+                    text-align: right;
+                    white-space: nowrap;
+                }
+
+                #familyMemberEditModal .family-member-field input:not([type=checkbox]),
+                #familyMemberEditModal .family-member-field select {
+                    width: 100%;
+                    min-width: 0;
+                    height: 29px;
+                    padding: 3px 7px;
+                    color: #1f3f68;
+                    background: #eaf2fb;
+                    border: 1px solid #b8c9d8;
+                    border-radius: 2px;
+                    box-shadow: inset 0 1px 2px rgba(15,23,42,.04);
+                    font-size: 13px;
+                }
+
+                #familyMemberEditModal .family-member-field input[readonly] {
+                    background: #eaf2fb;
+                    color: #1f3f68;
+                }
+
+                #familyMemberEditModal .family-member-field.dob-age-row {
+                    display: grid;
+                    grid-template-columns: 118px 142px 76px minmax(0, 1fr);
+                    column-gap: 8px;
+                }
+
+                    #familyMemberEditModal .family-member-field.dob-age-row #familyMemberDOB {
+                        width: 142px;
+                    }
+
+                    #familyMemberEditModal .family-member-field.dob-age-row #familyMemberAge {
+                        width: 100%;
+                    }
+
+                    #familyMemberEditModal .family-member-field.dob-age-row label.age-label {
+                        text-align: right;
+                    }
+
+            #familyMemberEditModal .family-member-checks {
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                align-items: center;
+                gap: 12px;
+                padding: 3px 0 0 0;
+            }
+
+                #familyMemberEditModal .family-member-checks label {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    margin: 0;
+                    color: #111827;
+                    font-size: 13px;
+                    font-weight: 600;
+                    white-space: nowrap;
+                }
+
+                #familyMemberEditModal .family-member-checks input {
+                    width: 14px;
+                    height: 14px;
+                    margin: 0;
+                }
+
+            #familyMemberEditModal .family-member-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 9px 14px;
+                background: #d7e7f4;
+                border-top: 1px solid #c5d7e6;
+            }
+
+                #familyMemberEditModal .family-member-footer .btn {
+                    min-width: 124px;
+                    padding: 7px 14px;
+                    border-radius: 3px;
+                    font-size: 12px;
+                }
+
+                #familyMemberEditModal .family-member-footer .btn-secondary {
+                    background: #f4f8fc;
+                    border-color: #b8c9d8;
+                    color: #29445f;
+                }
+
+                #familyMemberEditModal .family-member-footer .btn-primary {
+                    background: #eaf2fb;
+                    border-color: #b8c9d8;
+                    color: #29445f;
+                }
+        @@media (max-width: 650px) {
+            #familyMemberEditModal
+
+        {
+            padding: 8px;
+        }
+
+        #familyMemberEditModal .family-member-dialog {
+            width: 98vw;
+        }
+
+        #familyMemberEditModal .family-member-field,
+        #familyMemberEditModal .family-member-field.dob-age-row {
+            grid-template-columns: 105px minmax(0,1fr);
+            row-gap: 5px;
+        }
+
+            #familyMemberEditModal .family-member-field.dob-age-row label.age-label {
+                grid-column: 1;
+            }
+
+            #familyMemberEditModal .family-member-field.dob-age-row #familyMemberAge {
+                grid-column: 2;
+            }
+
+            #familyMemberEditModal .family-member-field.dob-age-row #familyMemberDOB {
+                width: 100%;
+            }
+
+        #familyMemberEditModal .family-member-checks {
+            grid-template-columns: 1fr;
+            justify-items: start;
+        }
+
+        }
+
         #reportingManagerPicker {
             display: none;
             position: fixed;
@@ -259,13 +481,11 @@
                     color: #334155;
                     margin-right: 5px;
                 }
+
         @@media(max - width:650px) {
-            #reportingManagerPicker .manager-picker-preview .manager-preview-fields
-
-        {
-            grid-template-columns: 1fr;
-        }
-
+            #reportingManagerPicker .manager-picker-preview .manager-preview-fields {
+                grid-template-columns: 1fr;
+            }
         }
 
         #employeeInfoModal .employee-profile-identity {
@@ -1018,6 +1238,87 @@
     </div>
 </div>
 
+<div id="familyMemberEditModal" role="dialog" aria-modal="true" aria-labelledby="familyMemberTitle" aria-hidden="true">
+    <div class="family-member-dialog">
+        <div class="family-member-header">
+            <div>
+                <h5 id="familyMemberTitle">Family Members Info</h5>
+                <small id="familyMemberSubtitle">Employee family member details</small>
+            </div>
+            <button type="button" class="employee-profile-close" id="familyMemberClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="family-member-body">
+            <input type="hidden" id="familyMemberRecordId" />
+            <div class="family-member-form-grid">
+                <div class="family-member-field">
+                    <label for="familyMemberName">Member Name</label>
+                    <input id="familyMemberName" maxlength="150" />
+                </div>
+                <div class="family-member-field dob-age-row">
+                    <label for="familyMemberDOB">Date Of Birth</label>
+                    <input id="familyMemberDOB" />
+                    <label class="age-label" for="familyMemberAge">Age</label>
+                    <input id="familyMemberAge" readonly />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberRelationship">Relationship</label>
+                    <select id="familyMemberRelationship"></select>
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberAddress1">Address 1</label>
+                    <input id="familyMemberAddress1" maxlength="255" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberAddress2">Address 2</label>
+                    <input id="familyMemberAddress2" maxlength="255" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberArea">Area</label>
+                    <input id="familyMemberArea" maxlength="150" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberCity">City</label>
+                    <select id="familyMemberCity"></select>
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberState">State</label>
+                    <input id="familyMemberState" maxlength="100" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberPIN">PIN</label>
+                    <input id="familyMemberPIN" maxlength="20" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberCountry">Country</label>
+                    <select id="familyMemberCountry"></select>
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberContactNumber">Contact Number</label>
+                    <input id="familyMemberContactNumber" maxlength="30" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberMailID">Mail ID</label>
+                    <input id="familyMemberMailID" type="email" maxlength="150" />
+                </div>
+                <div class="family-member-field">
+                    <label for="familyMemberBloodGroup">Blood Group</label>
+                    <select id="familyMemberBloodGroup"></select>
+                </div>
+                <div class="family-member-checks">
+                    <label for="familyMemberInsurance"><input type="checkbox" id="familyMemberInsurance" />Insurance Enrolled</label>
+                    <label for="familyMemberContactPerson"><input type="checkbox" id="familyMemberContactPerson" />Contact Person</label>
+                    <label for="familyMemberNominee"><input type="checkbox" id="familyMemberNominee" />Nominee</label>
+                </div>
+            </div>
+            <div id="familyMemberValidation" class="text-danger small mt-2" role="alert"></div>
+        </div>
+        <div class="family-member-footer">
+            <button type="button" class="btn btn-secondary" id="familyMemberCancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="familyMemberSave">Update</button>
+        </div>
+    </div>
+</div>
+
 <div id="reportingManagerPicker" aria-hidden="true">
     <div class="manager-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="reportingManagerPickerTitle">
         <div class="manager-picker-header">
@@ -1099,6 +1400,7 @@
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeePhotoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeePhoto", "EmployeeManagement", new { client = clientSlug })));
+            var saveFamilyMemberUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveFamilyMember", "EmployeeManagement", new { client = clientSlug })));
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
             var grid = null;
@@ -1820,6 +2122,247 @@
                 closeReportingManagerPicker();
             });
 
+
+            var currentFamilyEmployeeId = 0;
+            var currentFamilyPersonalInfoId = 0;
+            var currentFamilyRows = [];
+            var currentFamilyCountryOptions = [];
+            var currentFamilyRelationshipOptions = [];
+            var currentFamilyCityOptions = [];
+            var currentFamilyBloodGroupOptions = [];
+
+            function familyValue(row, names, fallback) {
+                return profileValue(row || {}, names, fallback == null ? "" : fallback);
+            }
+
+            function renderFamilyMembersGrid(profile) {
+                currentFamilyRows = Array.isArray(profile.familyMembers) ? profile.familyMembers.slice() : [];
+                currentFamilyCountryOptions = lookupOptions(profile.countries, ["CountryID"], ["CountryTitle"]);
+                currentFamilyRelationshipOptions = lookupOptions(profile.relationships, ["RelationShipID", "RelationshipID"], ["RelationShipTitle", "RelationshipTitle"]);
+                currentFamilyBloodGroupOptions = lookupOptions(profile.bloodGroups, ["BloodGroupID"], ["BloodGroupTitle"]);
+                currentFamilyCityOptions = lookupOptions(profile.cities, ["CityID"], ["CityTitle"]);
+                currentFamilyEmployeeId = parseInt(profile.employeeId || (profile.employee || {}).EmpID, 10) || 0;
+                currentFamilyPersonalInfoId = parseInt(profileValue(profile.personal || {}, ["PersonalInfoID"], 0), 10) || 0;
+
+                var rows = currentFamilyRows.map(function (r) {
+                    return {
+                        EmpPerFamInfoID: familyValue(r, ["EmpPerFamInfoID", "empPerFamInfoID"], 0),
+                        PersonalInfoID: familyValue(r, ["PersonalInfoID", "personalInfoID"], currentFamilyPersonalInfoId),
+                        FamMemName: familyValue(r, ["FamMemName", "famMemName"]),
+                        FamMemDOB: familyValue(r, ["FamMemDOB", "famMemDOB"]),
+                        FamMemAge: familyValue(r, ["FamMemAge", "famMemAge"]),
+                        FamMemRelationship: familyValue(r, ["FamMemRelationship", "famMemRelationship"]),
+                        FamMemAddr1: familyValue(r, ["FamMemAddr1", "famMemAddr1"]),
+                        FamMemAddr2: familyValue(r, ["FamMemAddr2", "famMemAddr2"]),
+                        FamMemArea: familyValue(r, ["FamMemArea", "famMemArea"]),
+                        FamMemCity: familyValue(r, ["FamMemCity", "famMemCity"]),
+                        FamMemState: familyValue(r, ["FamMemState", "famMemState"]),
+                        FamMemPIN: familyValue(r, ["FamMemPIN", "famMemPIN"]),
+                        FamMemCountry: familyValue(r, ["FamMemCountry", "famMemCountry"]),
+                        FamMemContactNumber: familyValue(r, ["FamMemContactNumber", "famMemContactNumber"]),
+                        FamMemMailID: familyValue(r, ["FamMemMailID", "famMemMailID"]),
+                        FamMemBloodGroup: familyValue(r, ["FamMemBloodGroup", "famMemBloodGroup"]),
+                        FamMemInsuranceEnrolled: !!familyValue(r, ["FamMemInsuranceEnrolled", "famMemInsuranceEnrolled"], false),
+                        FamMemContactPerson: !!familyValue(r, ["FamMemContactPerson", "famMemContactPerson", "IsContactPerson"], false),
+                        FamMemNominee: !!familyValue(r, ["FamMemNominee", "famMemNominee", "IsNominee"], false)
+                    };
+                });
+
+                var $grid = $("#familyMembersGrid");
+                if ($grid.data("kendoGrid")) $grid.data("kendoGrid").destroy();
+                $grid.empty().kendoGrid({
+                    dataSource: {
+                        data: rows,
+                        pageSize: 10,
+                        schema: { model: { id: "EmpPerFamInfoID" } }
+                    },
+                    pageable: { refresh: false, pageSizes: false, buttonCount: 5 },
+                    height: 470,
+                    scrollable: true,
+                    sortable: true,
+                    selectable: "row",
+                    noRecords: { template: "No family member records available." },
+                    columns: [
+                        { field: "FamMemName", title: "Member Name", width: 250 },
+                        { field: "FamMemDOB", title: "DOB", width: 100, template: function (d) { return formatProfileDate(d.FamMemDOB); } },
+                        { field: "FamMemAge", title: "Age", width: 75 },
+                        { field: "FamMemRelationship", title: "Relationship", width: 100 },
+                        { field: "FamMemAddr1", title: "Address 1", width: 250 },
+                        { field: "FamMemAddr2", title: "Address 2", width: 250 },
+                        { field: "FamMemArea", title: "Area", width: 150 }
+                    ],
+                    change: function () {
+                        // Single click only selects/highlights the row.
+                    }
+                });
+                $grid.off("dblclick.familyMemberEdit").on("dblclick.familyMemberEdit", "tbody tr", function () {
+                    var grid = $grid.data("kendoGrid");
+                    var dataItem = grid.dataItem($(this));
+                    if (dataItem) openFamilyMemberEditor(dataItem.toJSON ? dataItem.toJSON() : dataItem);
+                });
+            }
+
+            function formatProfileDate(value) {
+                if (!value) return "";
+                var date = kendo.parseDate(value, ["yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd", "dd-MMM-yyyy", "dd-MM-yyyy", "M/d/yyyy"]);
+                return date ? kendo.toString(date, "dd-MMM-yyyy") : String(value);
+            }
+
+            function calculateFamilyAge() {
+                var picker = $("#familyMemberDOB").data("kendoDatePicker");
+                var dob = picker ? picker.value() : kendo.parseDate($("#familyMemberDOB").val());
+                if (!dob || isNaN(dob.getTime())) { $("#familyMemberAge").val(""); return; }
+                var today = new Date(), age = today.getFullYear() - dob.getFullYear();
+                if (today.getMonth() < dob.getMonth() ||
+                    (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
+                $("#familyMemberAge").val(Math.max(0, age));
+            }
+
+            function populateFamilyTitleDropdown(selector, options, selectedText, placeholder) {
+                var $select = $(selector);
+                var selected = String(selectedText || "");
+                $select.empty().append($("<option>", { value: "", text: placeholder || "Select" }));
+                (options || []).forEach(function (item) {
+                    var title = String(item.text == null ? "" : item.text);
+                    if (!title) return;
+                    $select.append($("<option>", { value: title, text: title }));
+                });
+                if (selected && !$select.find("option").filter(function () {
+                    return String($(this).val()).toLowerCase() === selected.toLowerCase();
+                }).length) {
+                    $select.append($("<option>", { value: selected, text: selected }));
+                }
+                $select.val(selected);
+            }
+
+            function openFamilyMemberEditor(row) {
+                var employee = (profileCache[currentFamilyEmployeeId] || {}).employee || {};
+                var employeeCode = profileValue(employee, ["EmpCode", "EmployeeCode"], "");
+                var employeeName = profileValue(employee, ["EmpName", "EmployeeName"], "");
+                $("#familyMemberSubtitle").text((employeeCode ? employeeCode + " · " : "") + employeeName);
+                $("#familyMemberRecordId").val(row.EmpPerFamInfoID || 0);
+                $("#familyMemberName").val(row.FamMemName || "");
+                populateFamilyTitleDropdown("#familyMemberRelationship", currentFamilyRelationshipOptions, row.FamMemRelationship, "Select Relationship");
+                $("#familyMemberAddress1").val(row.FamMemAddr1 || "");
+                $("#familyMemberAddress2").val(row.FamMemAddr2 || "");
+                $("#familyMemberArea").val(row.FamMemArea || "");
+                var cityOptions = currentFamilyCityOptions.slice();
+                // If the profile API does not expose a city master list, offer existing family-member cities.
+                if (!cityOptions.length) {
+                    var seenCities = {};
+                    currentFamilyRows.forEach(function (member) {
+                        var cityName = String(familyValue(member, ["FamMemCity", "famMemCity"], "") || "").trim();
+                        if (cityName && !seenCities[cityName.toLowerCase()]) {
+                            seenCities[cityName.toLowerCase()] = true;
+                            cityOptions.push({ value: cityName, text: cityName });
+                        }
+                    });
+                }
+                populateFamilyTitleDropdown("#familyMemberCity", cityOptions, row.FamMemCity, "Select City");
+                $("#familyMemberState").val(row.FamMemState || "");
+                $("#familyMemberPIN").val(row.FamMemPIN || "");
+                var $country = $("#familyMemberCountry");
+                $country.empty().append($("<option>", { value: "", text: "Select Country" }));
+                currentFamilyCountryOptions.forEach(function (item) {
+                    $country.append($("<option>", { value: item.text, text: item.text }));
+                });
+                var savedCountry = String(row.FamMemCountry || "");
+                if (savedCountry && !$country.find("option").filter(function () {
+                    return $(this).val().toLowerCase() === savedCountry.toLowerCase();
+                }).length) {
+                    $country.append($("<option>", { value: savedCountry, text: savedCountry }));
+                }
+                $country.val(savedCountry);
+                $("#familyMemberContactNumber").val(row.FamMemContactNumber || "");
+                $("#familyMemberMailID").val(row.FamMemMailID || "");
+                populateFamilyTitleDropdown("#familyMemberBloodGroup", currentFamilyBloodGroupOptions, row.FamMemBloodGroup, "Select Blood Group");
+                $("#familyMemberInsurance").prop("checked", !!row.FamMemInsuranceEnrolled);
+                $("#familyMemberContactPerson").prop("checked", !!row.FamMemContactPerson);
+                $("#familyMemberNominee").prop("checked", !!row.FamMemNominee);
+                var dob = kendo.parseDate(row.FamMemDOB, ["yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd", "dd-MMM-yyyy", "dd-MM-yyyy", "M/d/yyyy"]);
+                if (!$("#familyMemberDOB").data("kendoDatePicker")) {
+                    $("#familyMemberDOB").kendoDatePicker({ format: "dd-MMM-yyyy", parseFormats: ["dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd"] });
+                    $("#familyMemberDOB").data("kendoDatePicker").bind("change", calculateFamilyAge);
+                }
+                $("#familyMemberDOB").data("kendoDatePicker").value(dob);
+                calculateFamilyAge();
+                $("#familyMemberValidation").text("");
+                $("#familyMemberSave").prop("disabled", false).text("Update");
+                $("#familyMemberEditModal").addClass("show").attr("aria-hidden", "false");
+            }
+
+            function closeFamilyMemberEditor() {
+                $("#familyMemberEditModal").removeClass("show").attr("aria-hidden", "true");
+            }
+            $("#familyMemberClose, #familyMemberCancel").off("click.familyClose").on("click.familyClose", closeFamilyMemberEditor);
+            $("#familyMemberEditModal").off("click.familyBackdrop").on("click.familyBackdrop", function (e) {
+                if (e.target === this) closeFamilyMemberEditor();
+            });
+            $(document).off("keydown.familyMemberEscape").on("keydown.familyMemberEscape", function (e) {
+                if (e.key === "Escape" && $("#familyMemberEditModal").hasClass("show")) closeFamilyMemberEditor();
+            });
+
+            $("#familyMemberSave").off("click.familySave").on("click.familySave", function () {
+                var dobPicker = $("#familyMemberDOB").data("kendoDatePicker");
+                var dob = dobPicker ? dobPicker.value() : null;
+                var payload = {
+                    employeeId: currentFamilyEmployeeId,
+                    personalInfoId: currentFamilyPersonalInfoId,
+                    empPerFamInfoId: parseInt($("#familyMemberRecordId").val(), 10) || 0,
+                    famMemName: $.trim($("#familyMemberName").val()),
+                    famMemDOB: dob ? kendo.toString(dob, "yyyy-MM-dd") : "",
+                    famMemAge: parseInt($("#familyMemberAge").val(), 10) || 0,
+                    famMemRelationship: $.trim($("#familyMemberRelationship").val()),
+                    famMemAddr1: $.trim($("#familyMemberAddress1").val()),
+                    famMemAddr2: $.trim($("#familyMemberAddress2").val()),
+                    famMemArea: $.trim($("#familyMemberArea").val()),
+                    famMemCity: $.trim($("#familyMemberCity").val()),
+                    famMemState: $.trim($("#familyMemberState").val()),
+                    famMemPIN: $.trim($("#familyMemberPIN").val()),
+                    famMemCountry: $.trim($("#familyMemberCountry").val()),
+                    famMemContactNumber: $.trim($("#familyMemberContactNumber").val()),
+                    famMemMailID: $.trim($("#familyMemberMailID").val()),
+                    famMemBloodGroup: $.trim($("#familyMemberBloodGroup").val()),
+                    famMemInsuranceEnrolled: $("#familyMemberInsurance").is(":checked"),
+                    famMemContactPerson: $("#familyMemberContactPerson").is(":checked"),
+                    famMemNominee: $("#familyMemberNominee").is(":checked")
+                };
+                if (!payload.famMemName || !payload.famMemDOB || !payload.famMemRelationship) {
+                    $("#familyMemberValidation").text("Please enter Member Name, Date Of Birth and Relationship.");
+                    return;
+                }
+                if (payload.employeeId <= 0 || payload.personalInfoId <= 0) {
+                    $("#familyMemberValidation").text("Employee personal information is not available.");
+                    return;
+                }
+                var token = $("input[name='__RequestVerificationToken']").val();
+                var $button = $(this);
+                $button.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: saveFamilyMemberUrl, type: "POST", data: JSON.stringify(payload),
+                    contentType: "application/json; charset=utf-8", dataType: "json",
+                    headers: { "RequestVerificationToken": token, "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        $("#familyMemberValidation").text((result && result.message) || "Family member information could not be saved.");
+                        $button.prop("disabled", false).text("Update");
+                        return;
+                    }
+                    var savedEmployeeId = currentFamilyEmployeeId;
+                    delete profileCache[savedEmployeeId];
+                    closeFamilyMemberEditor();
+                    showEmployeeMessage(
+                        result.message || "Family member information saved successfully.",
+                        true,
+                        false
+                    );
+                    showEmployeeProfile(savedEmployeeId, "Family Members Information");
+                }).fail(function (xhr) {
+                    $("#familyMemberValidation").text((xhr.responseJSON && xhr.responseJSON.message) || "Family member information could not be saved.");
+                    $button.prop("disabled", false).text("Update");
+                });
+            });
+
             function renderEmployeeProfileSection(profile, section) {
                 if (section === "Personal Information") return renderPersonalInformation(profile);
                 if (section === "Professional Information") return renderProfessionalInformation(profile);
@@ -1840,6 +2383,12 @@
                 (sectionMap[section] || []).forEach(function (key) {
                     if (profile[key] !== undefined && profile[key] !== null) values[key] = profile[key];
                 });
+                if (section === "Family Members Information") {
+                    var familyRows = Array.isArray(profile.familyMembers) ? profile.familyMembers : [];
+                    return "<div class='employee-profile-panel'>" +
+                        "<div class='d-flex justify-content-between align-items-center mb-2'><h6 class='mb-0'>Family Members Information</h6><span class='small text-muted'>Select a row to view or update</span></div>" +
+                        "<div id='familyMembersGrid'></div></div>";
+                }
                 if (section === "Photo") {
                     var photoMime = profile.photoContentType || "image/jpeg";
                     var photoMarkup = profile.photoBase64
@@ -1974,6 +2523,7 @@
 
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
+                $("#employeeInfoSave").toggle(section !== "Family Members Information");
                 $("#employeeInfoTitle").text(section);
                 $("#employeeInfoSubtitle").text("Employee ID: " + empId).data("employee-id", empId);
                 $("#employeeInfoBody").html("<div class='employee-profile-loading'>Loading employee information...</div>");
@@ -1988,6 +2538,7 @@
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
+                    if (section === "Family Members Information") renderFamilyMembersGrid(cached);
                     return;
                 }
 
@@ -2013,6 +2564,7 @@
                     if (section === "Personal Information") initialisePersonalInfoEditing();
                     if (section === "Professional Information") initialiseProfessionalInformationControls();
                     if (section === "Photo") initialiseEmployeePhotoControls();
+                    if (section === "Family Members Information") renderFamilyMembersGrid(profile);
                 }).fail(function (xhr) {
                     var message = (xhr.responseJSON && xhr.responseJSON.message) ||
                         "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";

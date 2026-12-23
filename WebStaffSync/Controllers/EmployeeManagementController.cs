@@ -322,5 +322,54 @@ namespace WebStaffSync.Controllers
             }
         }
 
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveFamilyMember(
+            string? client, [FromBody] JsonElement input, CancellationToken cancellationToken)
+        {
+            if (TenantRouteHelper.GetConfiguredSlug(_configuration) is null)
+                return StatusCode(500, new { success = false, message = "Tenant configuration is missing or invalid." });
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out _, out var redirect))
+                return NotFound();
+            if (redirect)
+                return BadRequest(new { success = false, message = "Use the canonical tenant URL and retry." });
+
+            var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idText, out int adminEmployeeId) || adminEmployeeId <= 0)
+                return Challenge();
+            if (input.ValueKind != JsonValueKind.Object ||
+                !input.TryGetProperty("employeeId", out var employeeIdElement) ||
+                !employeeIdElement.TryGetInt32(out int employeeId) || employeeId <= 0)
+                return BadRequest(new { success = false, message = "A valid employee is required." });
+
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "IntegrationService:ProfileApiKey is not configured." });
+            try
+            {
+                var api = _httpClientFactory.CreateClient("IntegrationService");
+                using var request = new HttpRequestMessage(HttpMethod.Post,
+                    $"api/employee-family-members/save/{adminEmployeeId}");
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+                request.Content = new StringContent(input.GetRawText(), Encoding.UTF8, "application/json");
+                using var response = await api.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    ContentType = "application/json; charset=utf-8",
+                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
+                };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unable to save family member information for employee {EmployeeId}.", employeeId);
+                return StatusCode((int)HttpStatusCode.BadGateway,
+                    new { success = false, message = "Family member information could not be saved because the profile service is unavailable." });
+            }
+        }
+
     }
 }
