@@ -1,4 +1,4 @@
-﻿﻿@{
+﻿﻿﻿@{
 ViewData["Title"] = "Employee Management";
 var clientSlug = ViewBag.ClientSlug as string ?? "";
 var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
@@ -1403,6 +1403,8 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             var savePreviousExperienceUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePreviousExperience", "EmployeePreviousExperience", new { client = clientSlug })));
             var employeeSkillsUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeSkills", "EmployeeSkills", new { client = clientSlug })));
             var saveEmployeeSkillsUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeSkills", "EmployeeSkills", new { client = clientSlug })));
+            var employeeEducationUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeEducation", "EmployeeEducation", new { client = clientSlug })));
+            var saveEmployeeEducationUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeEducation", "EmployeeEducation", new { client = clientSlug })));
 
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
@@ -2667,6 +2669,12 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
                         "<div id='previousExperienceGrid'></div></div>";
                 }
+                if (section === "Educational Information") {
+                    return "<div class='employee-profile-panel'>" +
+                        "<div class='d-flex justify-content-between align-items-center mb-3'><h6 class='mb-0'>Education Qualifications</h6><span class='small text-muted'>Select or unselect the qualifications applicable to this employee.</span></div>" +
+                        "<div id='employeeEducationList' class='employee-skills-list'><div class='text-muted small'>Loading education qualifications...</div></div>" +
+                        "<div id='employeeEducationMessage' class='small mt-2' role='status'></div></div>";
+                }
                 if (section === "Skills Information") {
                     return "<div class='employee-profile-panel'>" +
                         "<div class='d-flex justify-content-between align-items-center mb-3'><h6 class='mb-0'>Skills</h6><span class='small text-muted'>Select or unselect the skills applicable to this employee.</span></div>" +
@@ -2808,7 +2816,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             if (!document.getElementById("employeeSkillsStyles")) {
                 var employeeSkillsStyle = document.createElement("style");
                 employeeSkillsStyle.id = "employeeSkillsStyles";
-                employeeSkillsStyle.textContent = "#employeeSkillsList{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:48px;padding:4px 0}.employee-skill-chip{border-radius:18px;padding:6px 13px;font-size:13px;line-height:1.35}.employee-skill-chip.is-selected{background-color:#198754!important;border-color:#198754!important;color:#fff!important;box-shadow:0 0 0 2px rgba(25,135,84,.16)}.employee-skill-chip:not(.is-selected){background-color:#f8f9fa!important;border-color:#ced4da!important;color:#212529!important}";
+                employeeSkillsStyle.textContent = "#employeeSkillsList,#employeeEducationList{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start;min-height:48px;padding:8px 6px}.employee-skill-chip{display:inline-flex;align-items:center;justify-content:center;margin:2px;border-radius:18px;padding:7px 14px;font-size:13px;line-height:1.4;white-space:normal;max-width:100%}.employee-skill-chip.is-selected{background-color:#198754!important;border-color:#198754!important;color:#fff!important;box-shadow:0 0 0 2px rgba(25,135,84,.16)}.employee-skill-chip:not(.is-selected){background-color:#f8f9fa!important;border-color:#ced4da!important;color:#212529!important}";
                 document.head.appendChild(employeeSkillsStyle);
             }
 
@@ -2898,6 +2906,89 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 });
             }
 
+            var employeeEducationState = { employeeId: 0, items: [] };
+
+            function initialiseEmployeeEducation(empId, profile) {
+                employeeEducationState = { employeeId: empId, items: [] };
+                var existing = Array.isArray(profile.education) ? profile.education : [];
+                var existingById = {};
+                existing.forEach(function (item) {
+                    var id = parseInt(profileValue(item, ["EduQualID", "eduQualID"], 0), 10);
+                    if (id > 0) existingById[id] = item;
+                });
+                $("#employeeEducationList").html("<div class='text-muted small'>Loading education qualifications...</div>");
+                $.ajax({
+                    url: employeeEducationUrl, type: "GET", data: { employeeId: empId },
+                    dataType: "json", cache: false, headers: { "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true || !Array.isArray(result.items)) {
+                        $("#employeeEducationList").html("<div class='text-danger small'>" +
+                            kendo.htmlEncode((result && result.message) || "Unable to load the education qualification list.") + "</div>");
+                        $("#employeeInfoSave").prop("disabled", true);
+                        return;
+                    }
+                    employeeEducationState.items = result.items.map(function (item) {
+                        var id = parseInt(profileValue(item, ["EduQualID", "eduQualID"], 0), 10);
+                        return {
+                            educationId: id,
+                            title: String(profileValue(item, ["EduQualTitle", "eduQualTitle"], "")),
+                            selected: !!existingById[id]
+                        };
+                    }).filter(function (x) { return x.educationId > 0 && x.title; });
+                    renderEmployeeEducation();
+                    $("#employeeInfoSave").prop("disabled", false);
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) || "Unable to load the education qualification list.";
+                    $("#employeeEducationList").html("<div class='text-danger small'>" + kendo.htmlEncode(message) + "</div>");
+                    $("#employeeInfoSave").prop("disabled", true);
+                });
+            }
+
+            function renderEmployeeEducation() {
+                var html = employeeEducationState.items.map(function (item) {
+                    return "<button type='button' class='btn btn-sm employee-skill-chip " +
+                        (item.selected ? "btn-success is-selected" : "btn-light border") +
+                        "' data-education-id='" + item.educationId + "' aria-pressed='" + (item.selected ? "true" : "false") + "'>" +
+                        kendo.htmlEncode(item.title) + "</button>";
+                }).join("");
+                $("#employeeEducationList").html(html || "<div class='text-muted small'>No active education qualifications are configured.</div>");
+                $("#employeeEducationList .employee-skill-chip").off("click.employeeEducation").on("click.employeeEducation", function () {
+                    var id = parseInt($(this).attr("data-education-id"), 10);
+                    var item = employeeEducationState.items.find(function (x) { return x.educationId === id; });
+                    if (!item) return;
+                    item.selected = !item.selected;
+                    $(this).toggleClass("btn-success is-selected", item.selected)
+                        .toggleClass("btn-light border", !item.selected)
+                        .attr("aria-pressed", item.selected ? "true" : "false");
+                });
+            }
+
+            function saveEmployeeEducation(empId, $save) {
+                var selected = employeeEducationState.items.filter(function (x) { return x.selected; })
+                    .map(function (x) { return { educationId: x.educationId, expertiseLevel: 5 }; });
+                var token = $("input[name='__RequestVerificationToken']").val();
+                $save.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: saveEmployeeEducationUrl, type: "POST",
+                    data: JSON.stringify({ employeeId: empId, selectedEducation: selected }),
+                    contentType: "application/json; charset=utf-8", dataType: "json",
+                    headers: { "RequestVerificationToken": token, "Accept": "application/json" }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage((result && result.message) || "Employee education information could not be saved.", false, false);
+                        $save.text("Save Changes").prop("disabled", false);
+                        return;
+                    }
+                    delete profileCache[empId];
+                    $save.text("Save Changes").prop("disabled", true);
+                    showEmployeeMessage(result.message || "Education information saved successfully.", true, true);
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) || "Unable to save education information. Please try again.";
+                    showEmployeeMessage(message, false, false);
+                    $save.text("Save Changes").prop("disabled", false);
+                });
+            }
+
             function showEmployeeProfile(empId, section) {
                 if (!empId) return;
                 $("#employeeInfoSave").toggle(section !== "Family Members Information" && section !== "Previous Experience");
@@ -2946,6 +3037,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     if (section === "Family Members Information") renderFamilyMembersGrid(profile);
                     if (section === "Previous Experience") renderPreviousExperienceGrid(profile);
                     if (section === "Skills Information") initialiseEmployeeSkills(empId, profile);
+                if (section === "Educational Information") initialiseEmployeeEducation(empId, profile);
                 }).fail(function (xhr) {
                     var message = (xhr.responseJSON && xhr.responseJSON.message) ||
                         "Employee information could not be loaded. Please verify the EmployeeProfile MVC endpoint.";
@@ -2956,6 +3048,11 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             $("#employeeInfoClose, #employeeInfoCancel").on("click", closeEmployeeProfile);
             $("#employeeInfoSave").prop("disabled", true).on("click", function () {
                 var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
+                if ($("#employeeInfoTitle").text().trim() === "Educational Information") {
+                    if (empId > 0) saveEmployeeEducation(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
+                    return;
+                }
                 if ($("#employeeInfoTitle").text().trim() === "Skills Information") {
                     if (empId > 0) saveEmployeeSkills(empId, $(this));
                     else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
