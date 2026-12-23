@@ -170,6 +170,7 @@
     <Compile Include="Controllers\EmployeePreviousExperienceController.Api.cs" />
     <Compile Include="Controllers\EmployeeProfessionalInformationController.cs" />
     <Compile Include="Controllers\EmployeeReimbursementController.cs" />
+    <Compile Include="Controllers\EmployeeSkillsController.Api.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\AuthenticationController.cs" />
     <Compile Include="Controllers\EmployeeProfileController.cs" />
