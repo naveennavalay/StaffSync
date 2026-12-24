@@ -1436,6 +1436,36 @@
             margin: 8px 0 8px;
             color: #263746;
         }
+        .employee-salary-cycle-note {
+            margin-top: 12px;
+            padding: 8px 11px;
+            border: 1px solid #cbd9e6;
+            border-radius: 4px;
+            background: #f5f9fd;
+            color: #43566a;
+            font-size: 12px;
+        }
+        .employee-salary-yearly-link {
+            margin-left: auto;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .employee-salary-yearly-panel {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            border: 1px solid #cbd9e6;
+            border-radius: 5px;
+            background: #f5f9fd;
+        }
+        .employee-salary-yearly-panel.show { display: block; }
+        .employee-salary-yearly-panel .employee-salary-yearly-note {
+            color: #526477;
+            font-size: 12px;
+            margin-top: 8px;
+        }
         #employeeSalaryProfileGrid {
             border: 1px solid #b9cbdc;
             background: #dceaf7;
@@ -1447,6 +1477,25 @@
         }
         #employeeSalaryProfileGrid .k-grid-content {
             min-height: 150px;
+        }
+        #employeeSalaryProfileGrid td.employee-salary-amount-cell,
+        #employeeSalaryProfileGrid td.employee-salary-amount-cell .k-input,
+        #employeeSalaryProfileGrid .k-numerictextbox input {
+            text-align: right !important;
+        }
+        #employeeSalaryProfileGrid .employee-salary-total-input {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            height: 30px;
+            padding: 4px 8px;
+            text-align: right;
+            font-size: 12px;
+            color: #273cbb;
+            background: #f5f9fd;
+            border: 1px solid #c4d3e1;
+            border-radius: 2px;
         }
         .employee-salary-totals {
             display: grid;
@@ -1746,6 +1795,7 @@
             var employeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeeStatutoryUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeStatutoryInformation", "EmployeeManagement", new { client = clientSlug })));
+            var saveEmployeeSalaryProfileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeSalaryProfile", "EmployeeManagement", new { client = clientSlug })));
 
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
@@ -3236,6 +3286,93 @@
                 });
             }
 
+            function saveEmployeeSalaryProfile(employeeId, $button) {
+                var grid = $("#employeeSalaryProfileGrid").data("kendoGrid");
+                var taxScheme = $("#employeeSalaryTaxScheme").data("kendoDropDownList");
+                var effectiveFrom = $("#employeeSalaryEffectiveFrom").data("kendoDatePicker");
+
+                if (!grid || !taxScheme || !effectiveFrom) {
+                    showEmployeeMessage("Salary Profile controls are not ready. Please close and reopen the popup.", false, false);
+                    return;
+                }
+
+                var taxSchemeId = parseInt(taxScheme.value(), 10) || 0;
+                var effectiveDate = effectiveFrom.value();
+                var salaryProfileId = parseInt($("#employeeSalaryProfileGrid").data("salary-profile-id"), 10) || 0;
+
+                if (taxSchemeId <= 0) {
+                    showEmployeeMessage("Please select a valid Tax Scheme.", false, false);
+                    return;
+                }
+                if (!effectiveDate || isNaN(effectiveDate.getTime())) {
+                    showEmployeeMessage("Please enter a valid Effective From date.", false, false);
+                    return;
+                }
+                if (salaryProfileId <= 0) {
+                    showEmployeeMessage("The employee's Salary Profile ID could not be resolved. Please verify the profile data before saving.", false, false);
+                    return;
+                }
+
+                var components = grid.dataSource.data().map(function (item, index) {
+                    return {
+                        SalProDetID: parseInt(profileValue(item, ["SalProDetID"], 0), 10) || 0,
+                        HeaderID: parseInt(profileValue(item, ["HeaderID"], 0), 10) || 0,
+                        HeaderTitle: String(profileValue(item, ["HeaderTitle"], "") || ""),
+                        HeaderType: String(profileValue(item, ["HeaderType"], "") || ""),
+                        CalcFormula: String(profileValue(item, ["CalcFormula"], "") || ""),
+                        AllowanceAmount: Number(item.get ? item.get("AllowanceAmount") : item.AllowanceAmount) || 0,
+                        DeductionAmount: Number(item.get ? item.get("DeductionAmount") : item.DeductionAmount) || 0,
+                        ReimbursmentAmount: Number(item.get ? item.get("ReimbursmentAmount") : item.ReimbursmentAmount) || 0,
+                        OrderID: parseInt(profileValue(item, ["OrderID"], index + 1), 10) || (index + 1)
+                    };
+                });
+
+                if (!components.length) {
+                    showEmployeeMessage("No Salary Profile details are available to save.", false, false);
+                    return;
+                }
+
+                var token = $("input[name='__RequestVerificationToken']").first().val() || "";
+                var payload = {
+                    employeeId: employeeId,
+                    salaryProfileId: salaryProfileId,
+                    taxSchemeId: taxSchemeId,
+                    effectiveFrom: effectiveDate.getFullYear() + "-" +
+                        String(effectiveDate.getMonth() + 1).padStart(2, "0") + "-" +
+                        String(effectiveDate.getDate()).padStart(2, "0"),
+                    components: components
+                };
+
+                $button.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: saveEmployeeSalaryProfileUrl,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    headers: { "RequestVerificationToken": token, "Accept": "application/json" },
+                    data: JSON.stringify(payload)
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage((result && result.message) || "Salary Profile could not be saved.", false, false);
+                        $button.text("Save Changes").prop("disabled", false);
+                        return;
+                    }
+
+                    delete profileCache[employeeId];
+                    $button.text("Save Changes").prop("disabled", true);
+                    showEmployeeMessage(
+                        result.message || "Salary Profile saved successfully. Approved changes will take effect from the next monthly payroll cycle.",
+                        true,
+                        true
+                    );
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Salary Profile could not be saved. Please check the IntegrationService response.";
+                    showEmployeeMessage(message, false, false);
+                    $button.text("Save Changes").prop("disabled", false);
+                });
+            }
+
             function initialiseEmployeeSalaryProfile(profile) {
                 profile = profile || {};
                 var taxSchemeInfo = profile.taxSchemeInfo || {};
@@ -3294,6 +3431,36 @@
                     dateInput: false
                 });
 
+                // Salary Profile Save Changes stays disabled until the user changes a value.
+                var $salarySaveButton = $("#employeeInfoSave");
+                $salarySaveButton.prop("disabled", true);
+                var salaryProfileHasChanges = false;
+                function markSalaryProfileChanged() {
+                    salaryProfileHasChanges = true;
+                    $salarySaveButton.prop("disabled", false);
+                }
+
+                var taxSchemeWidget = $taxScheme.data("kendoDropDownList");
+                if (taxSchemeWidget) {
+                    taxSchemeWidget.unbind("change");
+                    taxSchemeWidget.bind("change", markSalaryProfileChanged);
+                }
+                var effectiveFromWidget = $effectiveFrom.data("kendoDatePicker");
+                if (effectiveFromWidget) {
+                    effectiveFromWidget.unbind("change");
+                    effectiveFromWidget.bind("change", markSalaryProfileChanged);
+                }
+
+                // Select the complete numeric value whenever an editable cell enters edit mode.
+                $("#employeeSalaryProfileGrid")
+                    .off("focus.salaryProfileSelectAll", ".k-numerictextbox input")
+                    .on("focus.salaryProfileSelectAll", ".k-numerictextbox input", function () {
+                        var input = this;
+                        window.setTimeout(function () {
+                            input.select();
+                        }, 0);
+                    });
+
                 var sourceRows = Array.isArray(profile.salaryComponents)
                     ? profile.salaryComponents.map(function (row) {
                         var copy = $.extend({}, row);
@@ -3336,16 +3503,49 @@
                         });
                 }
 
-                function updateSalaryNetPayable(grid) {
+                function updateSalaryTotals(grid) {
                     if (!grid || !grid.dataSource) return;
-                    var aggregates = grid.dataSource.aggregates() || {};
-                    var allowance = aggregates.AllowanceAmount ? amount(aggregates.AllowanceAmount.sum) : 0;
-                    var deduction = aggregates.DeductionAmount ? amount(aggregates.DeductionAmount.sum) : 0;
-                    var reimbursement = aggregates.ReimbursmentAmount ? amount(aggregates.ReimbursmentAmount.sum) : 0;
-                    $("#employeeSalaryNetPayable").text(currency(allowance + reimbursement - deduction));
+
+                    // Sum the current DataSource records so the footer textboxes update
+                    // immediately after an in-cell edit is committed.
+                    var totals = {
+                        allowance: 0,
+                        deduction: 0,
+                        reimbursement: 0
+                    };
+
+                    grid.dataSource.data().forEach(function (row) {
+                        totals.allowance += amount(row.get ? row.get("AllowanceAmount") : row.AllowanceAmount);
+                        totals.deduction += amount(row.get ? row.get("DeductionAmount") : row.DeductionAmount);
+                        totals.reimbursement += amount(row.get ? row.get("ReimbursmentAmount") : row.ReimbursmentAmount);
+                    });
+
+                    $("#employeeSalaryProfileGrid .employee-salary-total-input[aria-label='Total Allowance Amount']")
+                        .val(currency(totals.allowance));
+                    $("#employeeSalaryProfileGrid .employee-salary-total-input[aria-label='Total Deduction Amount']")
+                        .val(currency(totals.deduction));
+                    $("#employeeSalaryProfileGrid .employee-salary-total-input[aria-label='Total Reimbursement Amount']")
+                        .val(currency(totals.reimbursement));
+
+                    $("#employeeSalaryNetPayable").text(
+                        currency(totals.allowance + totals.reimbursement - totals.deduction)
+                    );
                 }
 
+                function editableAmountFieldForRow(row) {
+                    var type = headerType(row);
+                    if (type === "allowences" || type === "allowances") return "AllowanceAmount";
+                    if (type === "deductions") return "DeductionAmount";
+                    if (type === "reimbursement" || type === "reimbursements") return "ReimbursmentAmount";
+                    return null;
+                }
+
+                var salaryProfileId = parseInt(profileValue(profile.salaryProfile || {}, ["SalProfileID", "SalaryProfileID"], 0), 10) || 0;
+                if (!salaryProfileId && sourceRows.length)
+                    salaryProfileId = parseInt(profileValue(sourceRows[0], ["SalProfileID", "SalaryProfileID"], 0), 10) || 0;
+
                 var $grid = $("#employeeSalaryProfileGrid");
+                $grid.data("salary-profile-id", salaryProfileId);
                 if ($grid.length) {
                     var existingGrid = $grid.data("kendoGrid");
                     if (existingGrid) existingGrid.destroy();
@@ -3362,9 +3562,17 @@
                                 model: {
                                     id: "EmpSalDetID",
                                     fields: {
-                                        EmpSalDetID: { editable: false, nullable: true },
-                                        HeaderTitle: { editable: false },
-                                        HeaderType: { editable: false },
+                                        // Keep the hidden master keys and formula fields in the
+                                        // Kendo model. The Save API needs these exact values to
+                                        // call the same DAL method as frmEmployeeMaster.cs.
+                                        EmpSalDetID: { type: "number", editable: false, nullable: true },
+                                        SalProDetID: { type: "number", editable: false, nullable: true },
+                                        SalProfileID: { type: "number", editable: false, nullable: true },
+                                        HeaderID: { type: "number", editable: false, nullable: true },
+                                        HeaderTitle: { type: "string", editable: false },
+                                        HeaderType: { type: "string", editable: false },
+                                        CalcFormula: { type: "string", editable: false },
+                                        OrderID: { type: "number", editable: false, nullable: true },
                                         AllowanceAmount: { type: "number", editable: true },
                                         DeductionAmount: { type: "number", editable: true },
                                         ReimbursmentAmount: { type: "number", editable: true }
@@ -3398,10 +3606,13 @@
                                 width: 150,
                                 editor: salaryAmountEditor,
                                 editable: function (row) { return canEditAmount(row, "AllowanceAmount"); },
-                                attributes: { "class": "text-right" },
+                                attributes: { "class": "text-right employee-salary-amount-cell" },
+                                headerAttributes: { "class": "text-right" },
                                 template: function (row) { return "<span class='d-block text-right'>" + currency(row.AllowanceAmount) + "</span>"; },
                                 footerTemplate: function (data) {
-                                    return "<div class='text-right font-weight-bold'>" + currency(data.AllowanceAmount ? data.AllowanceAmount.sum : 0) + "</div>";
+                                    var total = currency(data.AllowanceAmount ? data.AllowanceAmount.sum : 0);
+                                    return "<input type='text' class='form-control form-control-sm employee-salary-total-input' " +
+                                        "value='" + total + "' readonly aria-label='Total Allowance Amount' />";
                                 }
                             },
                             {
@@ -3410,10 +3621,13 @@
                                 width: 150,
                                 editor: salaryAmountEditor,
                                 editable: function (row) { return canEditAmount(row, "DeductionAmount"); },
-                                attributes: { "class": "text-right" },
+                                attributes: { "class": "text-right employee-salary-amount-cell" },
+                                headerAttributes: { "class": "text-right" },
                                 template: function (row) { return "<span class='d-block text-right'>" + currency(row.DeductionAmount) + "</span>"; },
                                 footerTemplate: function (data) {
-                                    return "<div class='text-right font-weight-bold'>" + currency(data.DeductionAmount ? data.DeductionAmount.sum : 0) + "</div>";
+                                    var total = currency(data.DeductionAmount ? data.DeductionAmount.sum : 0);
+                                    return "<input type='text' class='form-control form-control-sm employee-salary-total-input' " +
+                                        "value='" + total + "' readonly aria-label='Total Deduction Amount' />";
                                 }
                             },
                             {
@@ -3422,24 +3636,93 @@
                                 width: 160,
                                 editor: salaryAmountEditor,
                                 editable: function (row) { return canEditAmount(row, "ReimbursmentAmount"); },
-                                attributes: { "class": "text-right" },
+                                attributes: { "class": "text-right employee-salary-amount-cell" },
+                                headerAttributes: { "class": "text-right" },
                                 template: function (row) { return "<span class='d-block text-right'>" + currency(row.ReimbursmentAmount) + "</span>"; },
                                 footerTemplate: function (data) {
-                                    return "<div class='text-right font-weight-bold'>" + currency(data.ReimbursmentAmount ? data.ReimbursmentAmount.sum : 0) + "</div>";
+                                    var total = currency(data.ReimbursmentAmount ? data.ReimbursmentAmount.sum : 0);
+                                    return "<input type='text' class='form-control form-control-sm employee-salary-total-input' " +
+                                        "value='" + total + "' readonly aria-label='Total Reimbursement Amount' />";
                                 }
                             }
                         ],
                         dataBound: function (e) {
-                            updateSalaryNetPayable(e.sender);
+                            updateSalaryTotals(e.sender);
                         },
                         save: function (e) {
-                            // Kendo recalculates aggregates after the edited value is committed.
+                            // Allow Kendo to commit the edited model value before recalculating.
                             window.setTimeout(function () {
-                                updateSalaryNetPayable(e.sender);
+                                updateSalaryTotals(e.sender);
                             }, 0);
                         },
                         noRecords: { template: "No salary profile details are available." }
                     });
+
+                    var salaryGrid = $grid.data("kendoGrid");
+
+                    // DataSource change fires when an in-cell value is committed.
+                    salaryGrid._salaryTotalsChangeHandler = function () {
+                        window.setTimeout(function () {
+                            updateSalaryTotals(salaryGrid);
+                        }, 0);
+                    };
+                    salaryGrid.dataSource.bind("change", salaryGrid._salaryTotalsChangeHandler);
+                    salaryGrid.dataSource.bind("change", function (e) {
+                        if (e && e.action === "itemchange") markSalaryProfileChanged();
+                    });
+
+                    // Enter commits the current cell and moves to the matching editable
+                    // amount column in the next row, based on that row's HeaderType.
+                    salaryGrid.tbody
+                        .off("keydown.salaryProfileEnter")
+                        .on("keydown.salaryProfileEnter", "input", function (event) {
+                            if (event.key !== "Enter" && event.which !== 13) return;
+
+                            event.preventDefault();
+                            event.stopPropagation();
+                            event.stopImmediatePropagation();
+
+                            var currentCell = $(this).closest("td");
+                            var currentRow = currentCell.closest("tr");
+                            var currentIndex = salaryGrid.tbody.children("tr").index(currentRow);
+                            if (currentIndex < 0) return;
+
+                            salaryGrid.closeCell();
+
+                            window.setTimeout(function () {
+                                var nextIndex = currentIndex + 1;
+                                var rows = salaryGrid.tbody.children("tr");
+                                if (nextIndex >= rows.length) return;
+
+                                var nextRow = rows.eq(nextIndex);
+                                var nextItem = salaryGrid.dataItem(nextRow);
+                                if (!nextItem) return;
+
+                                var nextField = editableAmountFieldForRow(nextItem);
+                                if (!nextField) return;
+
+                                var columnIndex = -1;
+                                for (var i = 0; i < salaryGrid.columns.length; i++) {
+                                    if (salaryGrid.columns[i].field === nextField) {
+                                        columnIndex = i;
+                                        break;
+                                    }
+                                }
+                                if (columnIndex < 0) return;
+
+                                var nextCell = nextRow.children("td").eq(columnIndex);
+                                salaryGrid.editCell(nextCell);
+
+                                var nextEditor = nextCell.find("input").first();
+                                if (nextEditor.length) {
+                                    var numeric = nextEditor.data("kendoNumericTextBox");
+                                    if (numeric) numeric.focus();
+                                    else nextEditor.trigger("focus").select();
+                                }
+                            }, 30);
+                        });
+
+                    updateSalaryTotals(salaryGrid);
                 }
             }
 
@@ -3524,10 +3807,18 @@
                         "<div class='employee-salary-field'><label for='employeeSalaryTaxScheme'>Tax Scheme</label><input id='employeeSalaryTaxScheme' /></div>" +
                         "<div class='employee-salary-field employee-salary-effective'><label for='employeeSalaryEffectiveFrom'>Effective From</label><input id='employeeSalaryEffectiveFrom' class='form-control form-control-sm' type='text' /></div>" +
                         "</div>" +
+                        "<div class='d-flex align-items-center employee-salary-grid-heading'>" +
                         "<div class='employee-salary-grid-title'>Salary Profile Details</div>" +
+                        "<a href='javascript:void(0)' id='employeeSalaryYearlyInfoLink' class='employee-salary-yearly-link'>Yearly Salary Info</a>" +
+                        "</div>" +
                         "<div id='employeeSalaryProfileGrid'></div>" +
                         "<div class='employee-salary-net-row'><strong>Net Payable For the Month (Total Earnings - Total Deductions + Reimbursement)</strong>" +
                         "<div class='employee-salary-net-value' id='employeeSalaryNetPayable'>₹ 0.00</div></div>" +
+                        "<div class='employee-salary-cycle-note'>Approved salary profile changes will take effect from the next monthly payroll cycle.</div>" +
+                        "<div id='employeeSalaryYearlyInfoPanel' class='employee-salary-yearly-panel'>" +
+                        "<strong>Yearly Salary Info</strong>" +
+                        "<div class='employee-salary-yearly-note'>Monthly salary history requires the yearly payroll summary data service. It is not currently available in the employee profile response.</div>" +
+                        "</div>" +
                         "</div>";
                 }
                 if (section === "Bank Account Information") {
@@ -4164,6 +4455,11 @@
                 });
             }
 
+            $("#employeeInfoBody").on("click", "#employeeSalaryYearlyInfoLink", function (event) {
+                event.preventDefault();
+                $("#employeeSalaryYearlyInfoPanel").toggleClass("show");
+            });
+
             $("#employeeInfoClose, #employeeInfoCancel").on("click", closeEmployeeProfile);
             $("#employeeInfoSave").prop("disabled", true).on("click", function () {
                 var empId = parseInt($("#employeeInfoSubtitle").data("employee-id"), 10);
@@ -4173,6 +4469,11 @@
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Leaves Information") {
                     showEmployeeMessage("Leave summary and weekly-off values are displayed from the existing profile API. A leave update endpoint is not currently connected, so no database changes have been made.", false, false);
+                    return;
+                }
+                if ($("#employeeInfoTitle").text().trim() === "Salary Profile") {
+                    if (empId > 0) saveEmployeeSalaryProfile(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
                     return;
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Statutory Information") {
