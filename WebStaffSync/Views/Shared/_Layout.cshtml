@@ -7,6 +7,7 @@
     var employeeName = User.Identity?.Name ?? "Employee";
     var initials = string.Join("", employeeName.Split(new[] { '@', '.', ' ', '_' }, StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(part => char.ToUpperInvariant(part[0])));
+
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -586,5 +587,187 @@
             });
         })();
     </script>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div id="sessionInactivityOverlay" class="session-inactivity-overlay"
+             role="dialog" aria-modal="true" aria-labelledby="sessionInactivityTitle"
+             aria-describedby="sessionInactivityMessage" hidden>
+            <div class="session-inactivity-dialog">
+                <div class="session-inactivity-icon" aria-hidden="true">
+                    <i class="fa-regular fa-clock"></i>
+                </div>
+                <h2 id="sessionInactivityTitle">Inactivity Warning</h2>
+                <p id="sessionInactivityMessage">
+                    Application will get logged out. <br />Do you want to keep session active
+                </p>
+                <p class="session-inactivity-countdown">
+                    You will be logged out automatically in
+                    <strong id="sessionInactivityRemaining">--:--</strong>.
+                </p>
+                <div class="session-inactivity-actions">
+                    <button type="button" id="sessionKeepActive" class="session-btn session-btn-primary">Yes</button>
+                    <button type="button" id="sessionLogoutNow" class="session-btn session-btn-secondary">No</button>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .session-inactivity-overlay {
+                position: fixed; inset: 0; z-index: 25000;
+                display: flex; align-items: center; justify-content: center;
+                padding: 20px; background: rgba(15, 23, 42, .48);
+                backdrop-filter: blur(3px);
+            }
+            .session-inactivity-overlay[hidden] { display: none !important; }
+            .session-inactivity-dialog {
+                width: min(100%, 440px); padding: 30px 30px 26px;
+                border: 1px solid #e5eaf2; border-radius: 16px;
+                background: #fff; box-shadow: 0 22px 65px rgba(15,23,42,.22);
+                text-align: center; font-family: 'DM Sans', sans-serif;
+            }
+            .session-inactivity-icon {
+                width: 52px; height: 52px; margin: 0 auto 14px;
+                display: grid; place-items: center; border-radius: 50%;
+                color: #2563eb; background: #eff6ff; font-size: 22px;
+            }
+            .session-inactivity-dialog h2 {
+                margin: 0 0 12px; color: #17233b;
+                font: 700 20px 'Manrope', sans-serif;
+            }
+            .session-inactivity-dialog p { color: #526078; font-size: 14px; line-height: 1.6; }
+            .session-inactivity-countdown { margin: 12px 0 22px; }
+            .session-inactivity-countdown strong { color: #b45309; font-variant-numeric: tabular-nums; }
+            .session-inactivity-actions { display: flex; justify-content: center; gap: 12px; }
+            .session-btn {
+                min-width: 112px; padding: 10px 22px; border-radius: 8px;
+                border: 1px solid transparent; font: 600 14px 'DM Sans', sans-serif;
+                cursor: pointer;
+            }
+            .session-btn-primary { color: #fff; background: #2563eb; }
+            .session-btn-primary:hover { background: #1d4ed8; }
+            .session-btn-secondary { color: #334155; background: #fff; border-color: #cbd5e1; }
+            .session-btn-secondary:hover { background: #f8fafc; }
+            @@media (max-width: 480px) {
+                .session-inactivity-dialog { padding: 24px 18px 20px; }
+                .session-inactivity-actions { flex-direction: column-reverse; }
+                .session-btn { width: 100%; }
+            }
+        </style>
+
+        <script>
+            (function () {
+                "use strict";
+
+                var settingsUrl = '@Url.Action("Settings", "SessionInactivity", new { client = clientSlug })';
+                var overlay = document.getElementById("sessionInactivityOverlay");
+                var keepActiveButton = document.getElementById("sessionKeepActive");
+                var logoutNowButton = document.getElementById("sessionLogoutNow");
+                var remainingElement = document.getElementById("sessionInactivityRemaining");
+                var logoutForm = document.querySelector("form.sidebar-logout-form");
+
+                if (!overlay || !keepActiveButton || !logoutNowButton || !logoutForm) return;
+
+                var warningAfterMs = 0;
+                var logoutAfterMs = 0;
+                var lastActivityAt = Date.now();
+                var warningVisible = false;
+                var logoutStarted = false;
+                var tickHandle = null;
+
+                function formatRemaining(milliseconds) {
+                    var totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+                    var minutes = Math.floor(totalSeconds / 60);
+                    var seconds = totalSeconds % 60;
+                    return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+                }
+
+                function endSession() {
+                    if (logoutStarted) return;
+                    logoutStarted = true;
+                    if (tickHandle !== null) window.clearInterval(tickHandle);
+                    logoutForm.requestSubmit
+                        ? logoutForm.requestSubmit()
+                        : logoutForm.submit();
+                }
+
+                function closeWarningAndReset() {
+                    warningVisible = false;
+                    overlay.hidden = true;
+                    lastActivityAt = Date.now();
+                }
+
+                function updateInactivityState() {
+                    if (logoutStarted || !warningAfterMs || !logoutAfterMs) return;
+
+                    var idleFor = Date.now() - lastActivityAt;
+
+                    if (idleFor >= logoutAfterMs) {
+                        endSession();
+                        return;
+                    }
+
+                    if (idleFor >= warningAfterMs) {
+                        if (!warningVisible) {
+                            warningVisible = true;
+                            overlay.hidden = false;
+                            keepActiveButton.focus();
+                        }
+                        remainingElement.textContent = formatRemaining(logoutAfterMs - idleFor);
+                    }
+                }
+
+                function registerActivity() {
+                    if (logoutStarted || warningVisible) return;
+                    lastActivityAt = Date.now();
+                }
+
+                function startInactivityMonitoring(settings) {
+                    var warningMinutes = Number(settings.warningMinutes);
+                    var logoutMinutes = Number(settings.logoutMinutes);
+
+                    if (!Number.isInteger(warningMinutes) || !Number.isInteger(logoutMinutes) ||
+                        warningMinutes < 1 || logoutMinutes <= warningMinutes) {
+                        console.error("Session inactivity settings are missing or invalid. Configure Inactivity Warning and Automatic Logout in AppSettings; Automatic Logout must be greater.");
+                        return;
+                    }
+
+                    warningAfterMs = warningMinutes * 60 * 1000;
+                    logoutAfterMs = logoutMinutes * 60 * 1000;
+
+                    ["pointerdown", "keydown", "touchstart", "scroll", "mousemove"].forEach(function (eventName) {
+                        document.addEventListener(eventName, registerActivity, { passive: true });
+                    });
+
+                    keepActiveButton.addEventListener("click", closeWarningAndReset);
+                    logoutNowButton.addEventListener("click", endSession);
+
+                    document.addEventListener("visibilitychange", function () {
+                        if (document.visibilityState === "visible") updateInactivityState();
+                    });
+                    window.addEventListener("focus", updateInactivityState);
+                    window.addEventListener("pageshow", updateInactivityState);
+
+                    tickHandle = window.setInterval(updateInactivityState, 1000);
+                }
+
+                fetch(settingsUrl, {
+                    method: "GET",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                })
+                .then(function (response) {
+                    if (!response.ok) throw new Error("Unable to load session inactivity settings (" + response.status + ").");
+                    return response.json();
+                })
+                .then(startInactivityMonitoring)
+                .catch(function (error) {
+                    console.error("Session inactivity monitoring could not be started:", error);
+                });
+            })();
+        </script>
+    }
+
 </body>
 </html>
