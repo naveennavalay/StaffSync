@@ -33,6 +33,423 @@
                 font-size: 13px;
             }
 
+        .employee-page-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .employee-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #dcebe4;
+            border-radius: 6px;
+            background: #f3fbf6;
+            color: #39785b;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .employee-overview-label .overview-dot {
+                width: 7px;
+                height: 7px;
+                flex: 0 0 7px;
+                border-radius: 50%;
+                background: #27a36a;
+            }
+
+        .employee-refresh-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #d4dbe3;
+            border-radius: 6px;
+            background: #fff;
+            color: #475569;
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+            .employee-refresh-button:hover,
+            .employee-refresh-button:focus {
+                border-color: #aebdca;
+                background: #f8fafc;
+                color: #334155;
+                outline: none;
+            }
+
+            .employee-refresh-button:disabled {
+                opacity: .65;
+                cursor: wait;
+            }
+
+        /* Match the Action dropdown used in MyLeaves/Index.cshtml. */
+        .employee-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            margin-left: auto;
+            z-index: 1050;
+        }
+
+        .employee-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .employee-action-toggle:hover,
+            .employee-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .employee-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .employee-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .employee-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .employee-action-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .employee-action-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .employee-action-item:hover,
+            .employee-action-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .employee-new-dialog {
+            width: min(900px, 96vw);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #b7c9d9;
+            border-radius: 12px;
+            background: #dcebf6;
+            box-shadow: 0 20px 60px rgba(0,0,0,.3);
+        }
+
+        #newEmployeeModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            padding: 22px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,23,42,.58);
+        }
+
+            #newEmployeeModal.show {
+                display: flex;
+            }
+
+        .employee-new-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 25px;
+            background: #dcebf6;
+            border-bottom: 1px solid #c5d7e6;
+        }
+
+            .employee-new-header h5 {
+                margin: 0;
+                color: #1f2937;
+                font-size: 18px;
+                font-weight: 700;
+            }
+
+            .employee-new-header small {
+                display: block;
+                margin-top: 3px;
+                color: #64748b;
+            }
+
+        .employee-new-close {
+            border: 0;
+            background: transparent;
+            color: #64748b;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            .employee-new-close:hover {
+                color: #1f2937;
+            }
+
+        .employee-new-body {
+            min-height: 230px;
+            padding: 22px;
+            overflow: auto;
+            background: #dcebf6;
+        }
+
+        .employee-new-placeholder {
+            min-height: 175px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            border: 1px dashed #a9bfd2;
+            border-radius: 8px;
+            background: #eaf3fa;
+            color: #64748b;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .new-employee-section {
+            padding: 17px 18px;
+            border: 1px solid #c5d7e6;
+            border-radius: 8px;
+            background: #eaf3fa;
+        }
+
+        .new-employee-section-title {
+            margin: 0 0 14px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid #c5d7e6;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .new-employee-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 20px;
+        }
+
+        .new-employee-field {
+            min-width: 0;
+        }
+
+            .new-employee-field label {
+                display: block;
+                margin-bottom: 5px;
+                color: #344054;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            .new-employee-field .form-control {
+                width: 100%;
+                min-height: 37px;
+                border: 1px solid #c5d2df;
+                border-radius: 5px;
+                background: #fff;
+                color: #344054;
+                font-size: 13px;
+                box-shadow: none;
+            }
+
+                .new-employee-field .form-control:focus {
+                    border-color: #7aa7d2;
+                    box-shadow: 0 0 0 3px rgba(59,130,246,.10);
+                }
+
+            .new-employee-field select.form-control {
+                appearance: auto;
+                -webkit-appearance: menulist;
+                cursor: pointer;
+            }
+
+        .new-employee-required {
+            color: #c2410c;
+            margin-left: 2px;
+        }
+
+        .new-employee-manager-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+            .new-employee-manager-row .btn {
+                min-height: 36px;
+                white-space: nowrap;
+                font-size: 12px;
+            }
+
+        .new-employee-manager-card {
+            display: grid;
+            grid-template-columns: 92px minmax(0, 1fr);
+            gap: 16px;
+            align-items: center;
+            padding: 13px;
+            border: 1px solid #c5d7e6;
+            border-radius: 7px;
+            background: #fff;
+        }
+
+        .new-employee-manager-photo {
+            width: 92px;
+            height: 92px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #94a3b8;
+            font-size: 11px;
+            text-align: center;
+        }
+
+            .new-employee-manager-photo img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .new-employee-manager-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
+            gap: 9px 18px;
+        }
+
+            .new-employee-manager-details div {
+                min-width: 0;
+                color: #64748b;
+                font-size: 12px;
+                overflow-wrap: anywhere;
+            }
+
+            .new-employee-manager-details strong {
+                display: block;
+                margin-bottom: 2px;
+                color: #334155;
+                font-size: 11px;
+            }
+
+        .new-employee-manager-empty {
+            padding: 14px;
+            border: 1px dashed #a9bfd2;
+            border-radius: 7px;
+            background: #f5f9fc;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        @@media (max-width: 700px) {
+            .new-employee-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .new-employee-manager-card {
+                grid-template-columns: 1fr;
+            }
+
+            .new-employee-manager-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .employee-new-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 22px 18px;
+            background: #dcebf6;
+            border-top: 1px solid #c5d7e6;
+        }
+
+            .employee-new-footer .btn {
+                min-width: 105px;
+                height: 38px;
+                padding: 7px 16px;
+                border-radius: 3px;
+                font-size: 13px;
+                font-weight: 500;
+                box-shadow: 0 1px 2px rgba(0,0,0,.18);
+            }
+
+            .employee-new-footer .btn-secondary {
+                background: #343a40;
+                border-color: #2f3439;
+                color: #fff;
+            }
+
+            .employee-new-footer .btn-primary {
+                background: #5b9bea;
+                border-color: #4d8edc;
+                color: #fff;
+            }
+
         .employee-list-panel {
             background: #fff;
             border: 1px solid #e8edf4;
@@ -616,7 +1033,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            z-index: 19100;
+            z-index: 21000;
             padding: 22px;
             align-items: center;
             justify-content: center;
@@ -673,6 +1090,10 @@
                     border-radius: 6px;
                     border: 1px solid #cbd5e1;
                 }
+
+                    #reportingManagerPicker .manager-picker-preview img:not([src]) {
+                        visibility: hidden;
+                    }
 
                 #reportingManagerPicker .manager-picker-preview .manager-preview-fields {
                     display: grid;
@@ -1406,6 +1827,7 @@
             border-radius: 5px;
             padding: 18px 20px 16px;
         }
+
         .employee-salary-profile-top {
             display: flex;
             align-items: center;
@@ -1413,29 +1835,35 @@
             flex-wrap: wrap;
             margin: 0 0 12px;
         }
+
         .employee-salary-field {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-        .employee-salary-field label {
-            margin: 0;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-        .employee-salary-field .k-dropdownlist,
-        .employee-salary-field input {
-            min-width: 150px;
-            max-width: 300px;
-        }
+
+            .employee-salary-field label {
+                margin: 0;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+            .employee-salary-field .k-dropdownlist,
+            .employee-salary-field input {
+                min-width: 150px;
+                max-width: 300px;
+            }
+
         .employee-salary-effective input {
             width: 130px;
         }
+
         .employee-salary-grid-title {
             font-weight: 700;
             margin: 8px 0 8px;
             color: #263746;
         }
+
         .employee-salary-cycle-note {
             margin-top: 12px;
             padding: 8px 11px;
@@ -1445,6 +1873,7 @@
             color: #43566a;
             font-size: 12px;
         }
+
         .employee-salary-yearly-link {
             margin-left: auto;
             font-weight: 600;
@@ -1452,6 +1881,7 @@
             cursor: pointer;
             white-space: nowrap;
         }
+
         .employee-salary-yearly-panel {
             display: none;
             margin-top: 12px;
@@ -1460,43 +1890,53 @@
             border-radius: 5px;
             background: #f5f9fd;
         }
-        .employee-salary-yearly-panel.show { display: block; }
-        .employee-salary-yearly-panel .employee-salary-yearly-note {
-            color: #526477;
-            font-size: 12px;
-            margin-top: 8px;
-        }
+
+            .employee-salary-yearly-panel.show {
+                display: block;
+            }
+
+            .employee-salary-yearly-panel .employee-salary-yearly-note {
+                color: #526477;
+                font-size: 12px;
+                margin-top: 8px;
+            }
+
         #employeeSalaryProfileGrid {
             border: 1px solid #b9cbdc;
             background: #dceaf7;
         }
-        #employeeSalaryProfileGrid .k-grid-header th {
-            font-weight: 700;
-            white-space: normal;
-            vertical-align: middle;
-        }
-        #employeeSalaryProfileGrid .k-grid-content {
-            min-height: 150px;
-        }
-        #employeeSalaryProfileGrid td.employee-salary-amount-cell,
-        #employeeSalaryProfileGrid td.employee-salary-amount-cell .k-input,
-        #employeeSalaryProfileGrid .k-numerictextbox input {
-            text-align: right !important;
-        }
-        #employeeSalaryProfileGrid .employee-salary-total-input {
-            display: block;
-            width: 100%;
-            min-width: 0;
-            box-sizing: border-box;
-            height: 30px;
-            padding: 4px 8px;
-            text-align: right;
-            font-size: 12px;
-            color: #273cbb;
-            background: #f5f9fd;
-            border: 1px solid #c4d3e1;
-            border-radius: 2px;
-        }
+
+            #employeeSalaryProfileGrid .k-grid-header th {
+                font-weight: 700;
+                white-space: normal;
+                vertical-align: middle;
+            }
+
+            #employeeSalaryProfileGrid .k-grid-content {
+                min-height: 150px;
+            }
+
+            #employeeSalaryProfileGrid td.employee-salary-amount-cell,
+            #employeeSalaryProfileGrid td.employee-salary-amount-cell .k-input,
+            #employeeSalaryProfileGrid .k-numerictextbox input {
+                text-align: right !important;
+            }
+
+            #employeeSalaryProfileGrid .employee-salary-total-input {
+                display: block;
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+                height: 30px;
+                padding: 4px 8px;
+                text-align: right;
+                font-size: 12px;
+                color: #273cbb;
+                background: #f5f9fd;
+                border: 1px solid #c4d3e1;
+                border-radius: 2px;
+            }
+
         .employee-salary-totals {
             display: grid;
             grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(130px, 150px));
@@ -1504,11 +1944,13 @@
             align-items: center;
             margin: 9px 0 8px;
         }
+
         .employee-salary-total-label {
             text-align: right;
             font-weight: 700;
             padding-right: 10px;
         }
+
         .employee-salary-total-value,
         .employee-salary-net-value {
             background: #f5f9fd;
@@ -1519,6 +1961,7 @@
             font-variant-numeric: tabular-nums;
             min-height: 32px;
         }
+
         .employee-salary-net-row {
             display: flex;
             align-items: center;
@@ -1526,20 +1969,25 @@
             gap: 12px;
             margin-top: 8px;
         }
-        .employee-salary-net-row strong {
-            text-align: right;
-        }
+
+            .employee-salary-net-row strong {
+                text-align: right;
+            }
+
         .employee-salary-net-value {
             width: 150px;
         }
+
         @@media (max-width: 760px) {
             .employee-salary-totals {
                 grid-template-columns: 1fr repeat(3, minmax(80px, 1fr));
             }
+
             .employee-salary-net-row {
                 align-items: stretch;
                 flex-direction: column;
             }
+
             .employee-salary-net-value {
                 width: 100%;
             }
@@ -1573,6 +2021,39 @@
             <h1>Employee Management</h1>
             <p>Active employees associated with your organisation.</p>
         </div>
+        <div class="employee-page-actions">
+            <span class="employee-overview-label" aria-label="Employee overview">
+                <span class="overview-dot" aria-hidden="true"></span>
+                Employee overview
+            </span>
+            <div class="employee-action-dropdown" id="employeeActionDropdown">
+                <button type="button"
+                        class="employee-action-toggle"
+                        id="employeeActionToggle"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="employeeActionMenu">
+                    <span>Action</span><span class="employee-action-caret" aria-hidden="true"></span>
+                </button>
+                <div class="employee-action-menu"
+                     id="employeeActionMenu"
+                     role="menu"
+                     aria-labelledby="employeeActionToggle"
+                     hidden>
+                    <button type="button"
+                            class="employee-action-item"
+                            role="menuitem"
+                            data-employee-action="new"
+                            aria-haspopup="dialog">
+                        <i class="fas fa-user-plus" aria-hidden="true"></i> New Employee
+                    </button>
+                </div>
+            </div>
+            <button type="button" class="employee-refresh-button" id="refreshEmployeeList" title="Refresh employee list">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                Refresh
+            </button>
+        </div>
     </div>
 
     <section class="employee-list-panel" aria-label="Active employee list">
@@ -1601,6 +2082,75 @@
             <li data-operation="delete"><span class="employee-menu-icon employee-menu-danger">✕</span>Delete</li>
         </ul>
     </section>
+</div>
+
+<div id="newEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="newEmployeeTitle" aria-hidden="true">
+    <div class="employee-new-dialog">
+        <div class="employee-new-header">
+            <div>
+                <h5 id="newEmployeeTitle">New Employee</h5>
+                <small>Enter the new employee information</small>
+            </div>
+            <button type="button" class="employee-new-close" id="newEmployeeClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="employee-new-body" id="newEmployeeBody">
+            <div class="new-employee-section mb-3">
+                <h6 class="new-employee-section-title">Employee Information</h6>
+                <div class="new-employee-form-grid">
+                    <div class="new-employee-field">
+                        <label for="newEmployeeName">Name<span class="new-employee-required">*</span></label>
+                        <input type="text" class="form-control" id="newEmployeeName" required
+                               maxlength="150" autocomplete="name" placeholder="Enter employee name" />
+                    </div>
+                    <div class="new-employee-field">
+                        <label for="newEmployeeMailId">Mail ID<span class="new-employee-required">*</span></label>
+                        <input type="email" class="form-control" id="newEmployeeMailId" required
+                               maxlength="150" autocomplete="email" placeholder="Enter email address" />
+                    </div>
+                    <div class="new-employee-field">
+                        <label for="newEmployeeDesignation">Designation<span class="new-employee-required">*</span></label>
+                        <select class="form-control" id="newEmployeeDesignation" required>
+                            <option value="">Loading designations...</option>
+                        </select>
+                    </div>
+                    <div class="new-employee-field">
+                        <label for="newEmployeeDepartment">Department<span class="new-employee-required">*</span></label>
+                        <select class="form-control" id="newEmployeeDepartment" required>
+                            <option value="">Loading departments...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="new-employee-section">
+                <h6 class="new-employee-section-title">Reporting Manager Information</h6>
+                <div class="new-employee-manager-row">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="browseNewEmployeeReportingManager">
+                        <i class="fas fa-search" aria-hidden="true"></i> Browse Employee List
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="clearNewEmployeeReportingManager" disabled>
+                        Clear Selection
+                    </button>
+                </div>
+                <div id="newEmployeeManagerEmpty" class="new-employee-manager-empty">
+                    No reporting manager selected. Click Browse Employee List to select an employee.
+                </div>
+                <div id="newEmployeeManagerCard" class="new-employee-manager-card" style="display:none;">
+                    <div class="new-employee-manager-photo" id="newEmployeeManagerPhoto">No photo</div>
+                    <div class="new-employee-manager-details">
+                        <div><strong>Code</strong><span id="newEmployeeManagerCode"></span></div>
+                        <div><strong>Name</strong><span id="newEmployeeManagerName"></span></div>
+                        <div><strong>Designation</strong><span id="newEmployeeManagerDesignation"></span></div>
+                        <div><strong>Department</strong><span id="newEmployeeManagerDepartment"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="employee-new-footer">
+            <button type="button" class="btn btn-secondary" id="newEmployeeCancel">Close</button>
+            <button type="button" class="btn btn-primary" id="newEmployeeSave" disabled>Save Changes</button>
+        </div>
+    </div>
 </div>
 
 <div id="employeeInfoModal" role="dialog" aria-modal="true" aria-labelledby="employeeInfoTitle" aria-hidden="true">
@@ -1715,7 +2265,7 @@
         <div class="manager-picker-body">
             <div id="reportingManagerGrid"></div>
             <div class="manager-picker-preview" id="reportingManagerPreview" style="display:none;">
-                <img id="reportingManagerPreviewPhoto" alt="Selected employee photo" />
+                <img id="reportingManagerPreviewPhoto" alt="" aria-hidden="true" />
                 <div class="manager-preview-fields">
                     <div><strong>Employee Code:</strong><span id="rmPreviewCode"></span></div>
                     <div><strong>Name:</strong><span id="rmPreviewName"></span></div>
@@ -1780,6 +2330,7 @@
             "use strict";
 
             var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
+            var createEmployeeUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("CreateEmployee", "EmployeeManagement", new { client = clientSlug })));
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
@@ -1805,6 +2356,10 @@
             var profileCache = {};
             var selectedReportingManagerId = 0;
             var selectedReportingManagerRecord = null;
+            var newEmployeeManagerSelectionMode = false;
+            var newEmployeeSelectedManager = null;
+            var newEmployeeLookupsLoading = false;
+            var newEmployeeLookupsLoaded = false;
             var employees = [];
             var contextEmployee = null;
 
@@ -1836,6 +2391,12 @@
 
             function initialiseEmployeeGrid(items) {
                 employees = Array.isArray(items) ? items : [];
+
+                var existingGrid = $("#employeeManagementGrid").data("kendoGrid");
+                if (existingGrid) {
+                    existingGrid.destroy();
+                    $("#employeeManagementGrid").empty();
+                }
 
                 $("#employeeManagementGrid").kendoGrid({
                     dataSource: {
@@ -1933,7 +2494,7 @@
 
             function loadEmployees() {
                 $("#employeeListCount").text("Loading employee information...");
-                $.ajax({
+                return $.ajax({
                     url: listUrl,
                     type: "GET",
                     dataType: "json",
@@ -1985,6 +2546,272 @@
             function closeEmployeeProfile() {
                 $("#employeeInfoModal").removeClass("show").attr("aria-hidden", "true");
             }
+
+            // New Employee: first-step popup shell only. Employee fields and save
+            // workflow will be introduced separately without affecting existing profiles.
+            function closeNewEmployeePopup() {
+                $("#newEmployeeModal").removeClass("show").attr("aria-hidden", "true");
+                $("#employeeActionToggle").trigger("focus");
+            }
+
+            function populateNewEmployeeLookup($select, items, idNames, titleNames, placeholder) {
+                $select.empty().append($("<option>", { value: "", text: placeholder }));
+                (Array.isArray(items) ? items : []).forEach(function (item) {
+                    var id = profileValue(item, idNames, "");
+                    var title = profileValue(item, titleNames, "");
+                    if (id !== "" && title !== "") {
+                        $select.append($("<option>", {
+                            value: String(id),
+                            text: String(title)
+                        }));
+                    }
+                });
+                $select.prop("disabled", $select.children("option").length <= 1);
+            }
+
+            function loadNewEmployeeMasterLists(forceRefresh) {
+                if (newEmployeeLookupsLoading) return;
+                if (newEmployeeLookupsLoaded && !forceRefresh) return;
+
+                var firstEmployee = employees && employees.length ? employees[0] : null;
+                var employeeId = firstEmployee ? parseInt(profileValue(firstEmployee, ["EmpID", "empID"], 0), 10) : 0;
+
+                if (employeeId <= 0) {
+                    populateNewEmployeeLookup($("#newEmployeeDesignation"), [], [], [], "No designations available");
+                    populateNewEmployeeLookup($("#newEmployeeDepartment"), [], [], [], "No departments available");
+                    return;
+                }
+
+                newEmployeeLookupsLoading = true;
+                $("#newEmployeeDesignation").prop("disabled", true).empty()
+                    .append($("<option>", { value: "", text: "Loading designations..." }));
+                $("#newEmployeeDepartment").prop("disabled", true).empty()
+                    .append($("<option>", { value: "", text: "Loading departments..." }));
+
+                $.ajax({
+                    url: profileUrl,
+                    type: "GET",
+                    data: { employeeId: employeeId },
+                    dataType: "json",
+                    cache: false,
+                    headers: { "Accept": "application/json" }
+                }).done(function (profile) {
+                    var departments = profileValue(profile, ["departments"], []);
+                    var designations = profileValue(profile, ["designations"], []);
+
+                    populateNewEmployeeLookup(
+                        $("#newEmployeeDesignation"),
+                        designations,
+                        ["DesignationID", "DesignationId", "designationID", "id"],
+                        ["DesignationTitle", "designationTitle", "Title"],
+                        "Select designation"
+                    );
+                    populateNewEmployeeLookup(
+                        $("#newEmployeeDepartment"),
+                        departments,
+                        ["DepartmentID", "DepartmentId", "departmentID", "id"],
+                        ["DepartmentTitle", "departmentTitle", "Title"],
+                        "Select department"
+                    );
+
+                    newEmployeeLookupsLoaded =
+                        $("#newEmployeeDesignation option").length > 1 &&
+                        $("#newEmployeeDepartment option").length > 1;
+                }).fail(function (xhr) {
+                    populateNewEmployeeLookup($("#newEmployeeDesignation"), [], [], [], "Unable to load designations");
+                    populateNewEmployeeLookup($("#newEmployeeDepartment"), [], [], [], "Unable to load departments");
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Designation and Department lists could not be loaded.";
+                    showEmployeeMessage(message, false, false);
+                }).always(function () {
+                    newEmployeeLookupsLoading = false;
+                });
+            }
+
+            function openNewEmployeePopup() {
+                closeEmployeeActionMenu();
+                $("#newEmployeeName, #newEmployeeMailId, #newEmployeeDesignation, #newEmployeeDepartment").val("");
+                newEmployeeSelectedManager = null;
+                renderNewEmployeeManagerSelection();
+                $("#newEmployeeSave").prop("disabled", true);
+                loadNewEmployeeMasterLists(false);
+                $("#newEmployeeModal").addClass("show").attr("aria-hidden", "false");
+                updateNewEmployeeSaveState();
+                $("#newEmployeeClose").trigger("focus");
+            }
+
+            function renderNewEmployeeManagerSelection() {
+                var manager = newEmployeeSelectedManager;
+                if (!manager) {
+                    $("#newEmployeeManagerCard").hide();
+                    $("#newEmployeeManagerEmpty").show();
+                    $("#clearNewEmployeeReportingManager").prop("disabled", true);
+                    return;
+                }
+
+                $("#newEmployeeManagerCode").text(manager.EmpCode || "");
+                $("#newEmployeeManagerName").text(manager.EmpName || "");
+                $("#newEmployeeManagerDesignation").text(manager.DesignationTitle || "");
+                $("#newEmployeeManagerDepartment").text(manager.DepartmentTitle || "");
+
+                var photoHtml = manager.photoBase64
+                    ? $("<img>", {
+                        alt: "Reporting Manager Photo",
+                        src: "data:image/jpeg;base64," + manager.photoBase64
+                    })
+                    : $("<span>").text("Photo not available");
+                $("#newEmployeeManagerPhoto").empty().append(photoHtml);
+                $("#newEmployeeManagerEmpty").hide();
+                $("#newEmployeeManagerCard").css("display", "grid");
+                $("#clearNewEmployeeReportingManager").prop("disabled", false);
+            }
+
+            function closeEmployeeActionMenu() {
+                $("#employeeActionMenu").prop("hidden", true);
+                $("#employeeActionToggle").attr("aria-expanded", "false");
+            }
+
+            $("#employeeActionToggle").on("click", function (e) {
+                e.stopPropagation();
+                var willOpen = $("#employeeActionMenu").prop("hidden");
+                $("#employeeActionMenu").prop("hidden", !willOpen);
+                $(this).attr("aria-expanded", willOpen ? "true" : "false");
+            });
+
+            $("#employeeActionMenu").on("click", "[data-employee-action='new']", openNewEmployeePopup);
+            $("#refreshEmployeeList").on("click", function () {
+                var $button = $(this);
+                $button.prop("disabled", true);
+                loadEmployees().always(function () {
+                    $button.prop("disabled", false);
+                });
+            });
+            $(document).on("click.employeeAction", function (e) {
+                if (!$(e.target).closest("#employeeActionDropdown").length) closeEmployeeActionMenu();
+            });
+
+            function updateNewEmployeeSaveState() {
+                var employeeName = $.trim($("#newEmployeeName").val() || "");
+                var email = $.trim($("#newEmployeeMailId").val() || "");
+                var designationId = parseInt($("#newEmployeeDesignation").val(), 10) || 0;
+                var departmentId = parseInt($("#newEmployeeDepartment").val(), 10) || 0;
+
+                var valid = employeeName.length > 0 &&
+                    email.length > 0 &&
+                    designationId > 0 &&
+                    departmentId > 0;
+
+                $("#newEmployeeSave").prop("disabled", !valid);
+            }
+
+            function saveNewEmployee() {
+                var employeeName = $.trim($("#newEmployeeName").val() || "");
+                var email = $.trim($("#newEmployeeMailId").val() || "");
+                var designationId = parseInt($("#newEmployeeDesignation").val(), 10) || 0;
+                var departmentId = parseInt($("#newEmployeeDepartment").val(), 10) || 0;
+
+                if (!employeeName) {
+                    showEmployeeMessage("Employee Name is mandatory.", false, false);
+                    $("#newEmployeeName").trigger("focus");
+                    return;
+                }
+
+                if (!email) {
+                    showEmployeeMessage("Mail ID is mandatory.", false, false);
+                    $("#newEmployeeMailId").trigger("focus");
+                    return;
+                }
+
+                // Razor-safe JavaScript email validation.
+                var emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+                if (!emailPattern.test(email)) {
+                    showEmployeeMessage("Please enter a valid Mail ID.", false, false);
+                    $("#newEmployeeMailId").trigger("focus");
+                    return;
+                }
+
+                if (designationId <= 0) {
+                    showEmployeeMessage("Please select Designation.", false, false);
+                    $("#newEmployeeDesignation").trigger("focus");
+                    return;
+                }
+
+                if (departmentId <= 0) {
+                    showEmployeeMessage("Please select Department.", false, false);
+                    $("#newEmployeeDepartment").trigger("focus");
+                    return;
+                }
+
+                var reportingManagerId = newEmployeeSelectedManager
+                    ? (parseInt(newEmployeeSelectedManager.EmpID, 10) || 0)
+                    : 0;
+
+                var payload = {
+                    employeeName: employeeName,
+                    email: email,
+                    designationId: designationId,
+                    departmentId: departmentId,
+                    reportingManagerId: reportingManagerId
+                };
+
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                var $saveButton = $("#newEmployeeSave");
+
+                $saveButton.prop("disabled", true).text("Saving...");
+
+                $.ajax({
+                    url: createEmployeeUrl,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    data: JSON.stringify(payload),
+                    headers: {
+                        "RequestVerificationToken": token
+                    }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage(
+                            (result && result.message) || "Employee could not be created.",
+                            false,
+                            false
+                        );
+                        return;
+                    }
+
+                    closeNewEmployeePopup();
+                    loadEmployees();
+
+                    showEmployeeMessage(
+                        result.message || "Employee created successfully.",
+                        true,
+                        false
+                    );
+                }).fail(function (xhr) {
+                    var message = "Employee creation failed. Please try again.";
+                    if (xhr.responseJSON && xhr.responseJSON.message)
+                        message = xhr.responseJSON.message;
+
+                    showEmployeeMessage(message, false, false);
+                }).always(function () {
+                    $saveButton.prop("disabled", false).text("Save Changes");
+                    updateNewEmployeeSaveState();
+                });
+            }
+
+            $("#newEmployeeSave").on("click", saveNewEmployee);
+            $("#newEmployeeName, #newEmployeeMailId").on("input change", updateNewEmployeeSaveState);
+            $("#newEmployeeDesignation, #newEmployeeDepartment").on("change", updateNewEmployeeSaveState);
+
+            $("#newEmployeeClose, #newEmployeeCancel").on("click", closeNewEmployeePopup);
+            $("#newEmployeeModal").on("click", function (e) {
+                if (e.target === this) closeNewEmployeePopup();
+            });
+            $(document).on("keydown.newEmployee", function (e) {
+                if (e.key === "Escape") {
+                    if ($("#newEmployeeModal").hasClass("show")) closeNewEmployeePopup();
+                    closeEmployeeActionMenu();
+                }
+            });
 
             var closeProfileAfterMessage = false;
 
@@ -2418,7 +3245,7 @@
                 $error.hide().text("");
                 $("#reportingManagerPreview").hide();
                 $("#confirmReportingManager").prop("disabled", true);
-                $("#reportingManagerPickerStatus").text("Choose an employee from the grid.");
+                $("#reportingManagerPickerStatus").text("");
                 $picker.addClass("show").attr("aria-hidden", "false");
 
                 $.ajax({ url: listUrl, type: "GET", dataType: "json", cache: false })
@@ -2455,10 +3282,10 @@
                                 $("#rmPreviewName").text(profileValue(selected, ["EmpName"], ""));
                                 $("#rmPreviewDesignation").text(profileValue(selected, ["DesignationTitle"], ""));
                                 $("#rmPreviewDepartment").text(profileValue(selected, ["DepartmentTitle"], ""));
-                                $("#reportingManagerPreviewPhoto").attr("src", "").attr("alt", "Loading employee photo");
+                                $("#reportingManagerPreviewPhoto").removeAttr("src").attr("alt", "");
                                 $("#reportingManagerPreview").show();
                                 $("#confirmReportingManager").prop("disabled", true);
-                                $("#reportingManagerPickerStatus").text("Loading selected employee photo...");
+                                $("#reportingManagerPickerStatus").text("");
                                 $.ajax({
                                     url: profileUrl, type: "GET", data: { employeeId: managerId },
                                     dataType: "json", cache: false, headers: { "Accept": "application/json" }
@@ -2466,7 +3293,7 @@
                                     if (!selected || parseInt(profileValue(selected, ["EmpID"], 0), 10) !== managerId) return;
                                     var photo = profileValue(profile, ["photoBase64"], "");
                                     if (photo) $("#reportingManagerPreviewPhoto").attr("src", "data:image/jpeg;base64," + photo);
-                                    else $("#reportingManagerPreviewPhoto").removeAttr("src").attr("alt", "Photo not available");
+                                    else $("#reportingManagerPreviewPhoto").removeAttr("src").attr("alt", "");
                                     selectedReportingManagerRecord = {
                                         EmpID: managerId,
                                         EmpCode: profileValue(selected, ["EmpCode"], ""),
@@ -2476,9 +3303,9 @@
                                         photoBase64: photo
                                     };
                                     $("#confirmReportingManager").prop("disabled", false);
-                                    $("#reportingManagerPickerStatus").text("Employee selected. Click Select Employee to use this reporting manager.");
+                                    $("#reportingManagerPickerStatus").text("");
                                 }).fail(function () {
-                                    $("#reportingManagerPreviewPhoto").removeAttr("src").attr("alt", "Photo not available");
+                                    $("#reportingManagerPreviewPhoto").removeAttr("src").attr("alt", "");
                                     selectedReportingManagerRecord = {
                                         EmpID: managerId,
                                         EmpCode: profileValue(selected, ["EmpCode"], ""),
@@ -2488,7 +3315,7 @@
                                         photoBase64: ""
                                     };
                                     $("#confirmReportingManager").prop("disabled", false);
-                                    $("#reportingManagerPickerStatus").text("Employee selected; photo is unavailable.");
+                                    $("#reportingManagerPickerStatus").text("");
                                 });
                             }
                         });
@@ -2498,10 +3325,41 @@
                     });
             }
 
-            $(document).on("click", "#browseReportingManager", openReportingManagerPicker);
-            $("#closeReportingManagerPicker, #cancelReportingManagerPicker").on("click", closeReportingManagerPicker);
+            $(document).on("click", "#browseReportingManager", function () {
+                newEmployeeManagerSelectionMode = false;
+                openReportingManagerPicker();
+            });
+            $(document).on("click", "#browseNewEmployeeReportingManager", function () {
+                newEmployeeManagerSelectionMode = true;
+                openReportingManagerPicker();
+            });
+            $("#clearNewEmployeeReportingManager").on("click", function () {
+                newEmployeeSelectedManager = null;
+                renderNewEmployeeManagerSelection();
+            });
+            $("#closeReportingManagerPicker, #cancelReportingManagerPicker").on("click", function () {
+                newEmployeeManagerSelectionMode = false;
+                closeReportingManagerPicker();
+            });
             $("#confirmReportingManager").on("click", function () {
                 if (!selectedReportingManagerRecord || !selectedReportingManagerRecord.EmpID) return;
+
+                if (newEmployeeManagerSelectionMode) {
+                    newEmployeeSelectedManager = {
+                        EmpID: selectedReportingManagerRecord.EmpID,
+                        EmpCode: selectedReportingManagerRecord.EmpCode || "",
+                        EmpName: selectedReportingManagerRecord.EmpName || "",
+                        DesignationTitle: selectedReportingManagerRecord.DesignationTitle || "",
+                        DepartmentTitle: selectedReportingManagerRecord.DepartmentTitle || "",
+                        photoBase64: selectedReportingManagerRecord.photoBase64 || ""
+                    };
+                    renderNewEmployeeManagerSelection();
+                    newEmployeeManagerSelectionMode = false;
+                    closeReportingManagerPicker();
+                    $("#browseNewEmployeeReportingManager").trigger("focus");
+                    return;
+                }
+
                 selectedReportingManagerId = selectedReportingManagerRecord.EmpID;
                 var $body = $("#employeeInfoBody");
                 $body.find("[data-profile-field='professionalManagerCode']").val(selectedReportingManagerRecord.EmpCode || "");

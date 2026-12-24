@@ -223,6 +223,81 @@ namespace WebStaffSync.Controllers
             }
         }
 
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateEmployee(
+            string? client, [FromBody] JsonElement input, CancellationToken cancellationToken)
+        {
+            if (TenantRouteHelper.GetConfiguredSlug(_configuration) is null)
+                return StatusCode(500, new { success = false, message = "Tenant configuration is missing or invalid." });
+
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out _, out var redirect))
+                return NotFound();
+
+            if (redirect)
+                return BadRequest(new { success = false, message = "Use the canonical tenant URL and retry." });
+
+            var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idText, out int adminEmployeeId) || adminEmployeeId <= 0)
+                return Challenge();
+
+            if (input.ValueKind != JsonValueKind.Object)
+                return BadRequest(new { success = false, message = "Invalid employee information." });
+
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "IntegrationService:ProfileApiKey is not configured." });
+
+            // Employee creation writes several related records. Do not tie the
+            // IntegrationService operation to the browser request-aborted token:
+            // the browser/proxy can disconnect while the DAL inserts are running,
+            // leaving the records saved but the success response lost.
+            using var apiTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+            try
+            {
+                var api = _httpClientFactory.CreateClient("IntegrationService");
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    $"api/employee-management/create/{adminEmployeeId}");
+
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+                request.Content = new StringContent(input.GetRawText(), Encoding.UTF8, "application/json");
+
+                // Buffer the complete response before returning it to MVC. This
+                // avoids returning on headers and then losing the body during a
+                // request-abort race while the IntegrationService is responding.
+                using var response = await api.SendAsync(
+                    request, HttpCompletionOption.ResponseContentRead, apiTimeout.Token);
+                var body = await response.Content.ReadAsStringAsync(apiTimeout.Token);
+
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    ContentType = "application/json; charset=utf-8",
+                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
+                };
+            }
+            catch (OperationCanceledException ex) when (apiTimeout.IsCancellationRequested)
+            {
+                _logger.LogError(ex, "IntegrationService timed out while creating an employee for administrator {EmployeeId}.", adminEmployeeId);
+                return StatusCode((int)HttpStatusCode.GatewayTimeout, new
+                {
+                    success = false,
+                    message = "Employee creation is taking longer than expected. Please refresh the employee list before trying again."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unable to create a new employee for administrator {EmployeeId}.", adminEmployeeId);
+                return StatusCode((int)HttpStatusCode.BadGateway, new
+                {
+                    success = false,
+                    message = "Employee creation service is currently unavailable. Please refresh the employee list before trying again."
+                });
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SavePersonalInformation(
@@ -426,60 +501,6 @@ namespace WebStaffSync.Controllers
                 _logger.LogError(ex, "Unable to save statutory information for employee {EmployeeId}.", employeeId);
                 return StatusCode((int)HttpStatusCode.BadGateway,
                     new { success = false, message = "Statutory information could not be saved because the profile service is unavailable." });
-            }
-        }
-
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveEmployeeSalaryProfile(
-            string? client, [FromBody] JsonElement input, CancellationToken cancellationToken)
-        {
-            if (TenantRouteHelper.GetConfiguredSlug(_configuration) is null)
-                return StatusCode(500, new { success = false, message = "Tenant configuration is missing or invalid." });
-            if (!TenantRouteHelper.TryResolve(client, _configuration, out _, out var redirect))
-                return NotFound();
-            if (redirect)
-                return BadRequest(new { success = false, message = "Use the canonical tenant URL and retry." });
-
-            var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(idText, out int adminEmployeeId) || adminEmployeeId <= 0)
-                return Challenge();
-            if (input.ValueKind != JsonValueKind.Object ||
-                !input.TryGetProperty("employeeId", out var employeeIdElement) ||
-                !employeeIdElement.TryGetInt32(out int employeeId) || employeeId <= 0)
-                return BadRequest(new { success = false, message = "A valid employee is required." });
-
-            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
-            if (string.IsNullOrWhiteSpace(apiKey))
-                return StatusCode(500, new { success = false, message = "IntegrationService:ProfileApiKey is not configured." });
-
-            try
-            {
-                var api = _httpClientFactory.CreateClient("IntegrationService");
-                using var request = new HttpRequestMessage(HttpMethod.Post,
-                    $"api/employee-salary-profile/save/{adminEmployeeId}");
-                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
-                request.Content = new StringContent(input.GetRawText(), Encoding.UTF8, "application/json");
-                using var response = await api.SendAsync(
-                    request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-                var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                return new ContentResult
-                {
-                    StatusCode = (int)response.StatusCode,
-                    ContentType = "application/json; charset=utf-8",
-                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
-                };
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unable to save Salary Profile for employee {EmployeeId}.", employeeId);
-                return StatusCode((int)HttpStatusCode.BadGateway,
-                    new { success = false, message = "Salary Profile could not be saved because the profile service is unavailable." });
             }
         }
 

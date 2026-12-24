@@ -126,6 +126,196 @@ namespace IntegrationService.Controllers
             }
         }
 
+
+        public sealed class CreateEmployeeRequest
+        {
+            public string EmployeeName { get; set; }
+            public string Email { get; set; }
+            public int DesignationId { get; set; }
+            public int DepartmentId { get; set; }
+            public int ReportingManagerId { get; set; }
+        }
+
+        [HttpPost, Route("create/{adminEmployeeId:int}")]
+        public IHttpActionResult CreateEmployee(int adminEmployeeId, CreateEmployeeRequest input)
+        {
+            if (!IsTrustedWebStaffSyncRequest())
+                return UnauthorizedResult("The employee creation request is not authorised.");
+
+            if (adminEmployeeId <= 1 || input == null)
+                return BadRequest("A valid administrator and employee details are required.");
+
+            if (String.IsNullOrWhiteSpace(input.EmployeeName))
+                return BadRequest("Employee Name is mandatory.");
+
+            if (String.IsNullOrWhiteSpace(input.Email))
+                return BadRequest("Mail ID is mandatory.");
+
+            System.Net.Mail.MailAddress parsedEmail;
+            try { parsedEmail = new System.Net.Mail.MailAddress(input.Email.Trim()); }
+            catch { return BadRequest("Please enter a valid Mail ID."); }
+
+            if (!String.Equals(parsedEmail.Address, input.Email.Trim(), StringComparison.OrdinalIgnoreCase))
+                return BadRequest("Please enter a valid Mail ID.");
+
+            if (input.DesignationId <= 0 || input.DepartmentId <= 0)
+                return BadRequest("Designation and Department are mandatory.");
+
+            try
+            {
+                var employeeDal = new clsEmployeeMaster();
+                int clientId = employeeDal.GetEmployeeClientID(adminEmployeeId);
+
+                if (clientId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "Client information could not be resolved."
+                    });
+
+                if (input.ReportingManagerId > 0 &&
+                    employeeDal.GetEmployeeClientID(input.ReportingManagerId) != clientId)
+                    return BadRequest("The selected Reporting Manager is not valid for this organisation.");
+
+                // Match frmEmployeeMaster.btnGenerateDetails_Click exactly.
+                var genFunc = new clsGenFunc();
+                var employeeSequence = genFunc.getMaxRowCount("EMPMas", "EmpCode", clientId);
+
+                if (employeeSequence == null || employeeSequence.Data <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "Employee Code could not be generated."
+                    });
+
+                int generatedEmployeeId = employeeSequence.Data;
+                string employeeCode = "EMP-" + generatedEmployeeId.ToString().PadLeft(4, '0');
+
+                // 1. Employee Master.
+                int employeeId = employeeDal.InsertEmployeeMaster(
+                    generatedEmployeeId,
+                    employeeCode,
+                    input.EmployeeName.Trim(),
+                    input.DesignationId,
+                    input.ReportingManagerId > 0 ? input.ReportingManagerId : 1,
+                    input.DepartmentId,
+                    1,
+                    true,
+                    false,
+                    clientId);
+
+                if (employeeId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "Employee Master record could not be created."
+                    });
+
+                // The desktop address DAL stores StateID/CountryID by resolving
+                // the supplied State/Country titles. Use lookup ID 1 as defaults.
+                var stateDal = new clsStates();
+                var countryDal = new clsCountries();
+                string defaultState = stateDal.GetStateByID(1);
+                string defaultCountry = countryDal.GetCountryByID(1);
+
+                if (String.IsNullOrWhiteSpace(defaultState) ||
+                    String.IsNullOrWhiteSpace(defaultCountry))
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        employeeId,
+                        message = "Default State/Country lookup ID 1 could not be resolved."
+                    });
+
+                var addressDal = new clsAddressInfo();
+
+                // 2. Current Address (blank address fields).
+                int currentAddressId = addressDal.InsertAddressInfo(
+                    "", "", "", "", "", defaultState, defaultCountry);
+
+                if (currentAddressId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        employeeId,
+                        message = "Default Current Address record could not be created."
+                    });
+
+                // 3. Permanent Address (blank address fields).
+                int permanentAddressId = addressDal.InsertAddressInfo(
+                    "", "", "", "", "", defaultState, defaultCountry);
+
+                if (permanentAddressId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        employeeId,
+                        currentAddressId,
+                        message = "Default Permanent Address record could not be created."
+                    });
+
+                var contactPersonDal = new clsEmpContactPersonMas();
+                int contactInfoId = contactPersonDal.InsertContactInfo("", "", 1, 1);
+
+                // 4. Personal Information. Preserve the exact desktop DAL
+                // argument order: Permanent Address precedes Current Address.
+                var personalDal = new clsEmployeePersonalInfo();
+                DateTime today = DateTime.Today;
+
+                int personalInfoId = personalDal.InsertEmployeePersonalInfo(
+                    employeeId,
+                    today,
+                    today,
+                    today,
+                    today,
+                    1,
+                    permanentAddressId,
+                    currentAddressId,
+                    "",
+                    input.Email.Trim(),
+                    contactInfoId,
+                    contactInfoId,
+                    1,
+                    1,
+                    1,
+                    false,
+                    1);
+
+                if (personalInfoId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        employeeId,
+                        currentAddressId,
+                        permanentAddressId,
+                        message = "Personal Information record could not be created."
+                    });
+
+                return Ok(new
+                {
+                    success = true,
+                    employeeId,
+                    employeeCode,
+                    personalInfoId,
+                    currentAddressId,
+                    permanentAddressId,
+                    message = "Employee created successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "New employee creation failed for administrator {0}: {1}",
+                    adminEmployeeId, ex);
+
+                return Content(HttpStatusCode.InternalServerError, new
+                {
+                    success = false,
+                    message = "Employee creation could not be completed. Please contact your administrator."
+                });
+            }
+        }
+
         private IHttpActionResult UnauthorizedResult(string message) => ResponseMessage(Request.CreateResponse(HttpStatusCode.Unauthorized, new { success = false, message }));
         private bool IsTrustedWebStaffSyncRequest()
         {
