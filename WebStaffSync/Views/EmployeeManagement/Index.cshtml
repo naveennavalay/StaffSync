@@ -2098,13 +2098,13 @@
                 <h6 class="new-employee-section-title">Employee Information</h6>
                 <div class="new-employee-form-grid">
                     <div class="new-employee-field">
-                        <label for="newEmployeeName">Name<span class="new-employee-required">*</span></label>
-                        <input type="text" class="form-control" id="newEmployeeName" required
+                        <label for="newEmployeeName">Name</label>
+                        <input type="text" class="form-control" id="newEmployeeName"
                                maxlength="150" autocomplete="name" placeholder="Enter employee name" />
                     </div>
                     <div class="new-employee-field">
-                        <label for="newEmployeeMailId">Mail ID<span class="new-employee-required">*</span></label>
-                        <input type="email" class="form-control" id="newEmployeeMailId" required
+                        <label for="newEmployeeMailId">Mail ID</label>
+                        <input type="email" class="form-control" id="newEmployeeMailId"
                                maxlength="150" autocomplete="email" placeholder="Enter email address" />
                     </div>
                     <div class="new-employee-field">
@@ -2330,7 +2330,6 @@
             "use strict";
 
             var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
-            var createEmployeeUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("CreateEmployee", "EmployeeManagement", new { client = clientSlug })));
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
@@ -2636,7 +2635,6 @@
                 $("#newEmployeeSave").prop("disabled", true);
                 loadNewEmployeeMasterLists(false);
                 $("#newEmployeeModal").addClass("show").attr("aria-hidden", "false");
-                updateNewEmployeeSaveState();
                 $("#newEmployeeClose").trigger("focus");
             }
 
@@ -2689,119 +2687,6 @@
             $(document).on("click.employeeAction", function (e) {
                 if (!$(e.target).closest("#employeeActionDropdown").length) closeEmployeeActionMenu();
             });
-
-            function updateNewEmployeeSaveState() {
-                var employeeName = $.trim($("#newEmployeeName").val() || "");
-                var email = $.trim($("#newEmployeeMailId").val() || "");
-                var designationId = parseInt($("#newEmployeeDesignation").val(), 10) || 0;
-                var departmentId = parseInt($("#newEmployeeDepartment").val(), 10) || 0;
-
-                var valid = employeeName.length > 0 &&
-                    email.length > 0 &&
-                    designationId > 0 &&
-                    departmentId > 0;
-
-                $("#newEmployeeSave").prop("disabled", !valid);
-            }
-
-            function saveNewEmployee() {
-                var employeeName = $.trim($("#newEmployeeName").val() || "");
-                var email = $.trim($("#newEmployeeMailId").val() || "");
-                var designationId = parseInt($("#newEmployeeDesignation").val(), 10) || 0;
-                var departmentId = parseInt($("#newEmployeeDepartment").val(), 10) || 0;
-
-                if (!employeeName) {
-                    showEmployeeMessage("Employee Name is mandatory.", false, false);
-                    $("#newEmployeeName").trigger("focus");
-                    return;
-                }
-
-                if (!email) {
-                    showEmployeeMessage("Mail ID is mandatory.", false, false);
-                    $("#newEmployeeMailId").trigger("focus");
-                    return;
-                }
-
-                // Razor-safe JavaScript email validation.
-                var emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
-                if (!emailPattern.test(email)) {
-                    showEmployeeMessage("Please enter a valid Mail ID.", false, false);
-                    $("#newEmployeeMailId").trigger("focus");
-                    return;
-                }
-
-                if (designationId <= 0) {
-                    showEmployeeMessage("Please select Designation.", false, false);
-                    $("#newEmployeeDesignation").trigger("focus");
-                    return;
-                }
-
-                if (departmentId <= 0) {
-                    showEmployeeMessage("Please select Department.", false, false);
-                    $("#newEmployeeDepartment").trigger("focus");
-                    return;
-                }
-
-                var reportingManagerId = newEmployeeSelectedManager
-                    ? (parseInt(newEmployeeSelectedManager.EmpID, 10) || 0)
-                    : 0;
-
-                var payload = {
-                    employeeName: employeeName,
-                    email: email,
-                    designationId: designationId,
-                    departmentId: departmentId,
-                    reportingManagerId: reportingManagerId
-                };
-
-                var token = $('input[name="__RequestVerificationToken"]').val();
-                var $saveButton = $("#newEmployeeSave");
-
-                $saveButton.prop("disabled", true).text("Saving...");
-
-                $.ajax({
-                    url: createEmployeeUrl,
-                    type: "POST",
-                    contentType: "application/json; charset=utf-8",
-                    dataType: "json",
-                    data: JSON.stringify(payload),
-                    headers: {
-                        "RequestVerificationToken": token
-                    }
-                }).done(function (result) {
-                    if (!result || result.success !== true) {
-                        showEmployeeMessage(
-                            (result && result.message) || "Employee could not be created.",
-                            false,
-                            false
-                        );
-                        return;
-                    }
-
-                    closeNewEmployeePopup();
-                    loadEmployees();
-
-                    showEmployeeMessage(
-                        result.message || "Employee created successfully.",
-                        true,
-                        false
-                    );
-                }).fail(function (xhr) {
-                    var message = "Employee creation failed. Please try again.";
-                    if (xhr.responseJSON && xhr.responseJSON.message)
-                        message = xhr.responseJSON.message;
-
-                    showEmployeeMessage(message, false, false);
-                }).always(function () {
-                    $saveButton.prop("disabled", false).text("Save Changes");
-                    updateNewEmployeeSaveState();
-                });
-            }
-
-            $("#newEmployeeSave").on("click", saveNewEmployee);
-            $("#newEmployeeName, #newEmployeeMailId").on("input change", updateNewEmployeeSaveState);
-            $("#newEmployeeDesignation, #newEmployeeDepartment").on("change", updateNewEmployeeSaveState);
-
             $("#newEmployeeClose, #newEmployeeCancel").on("click", closeNewEmployeePopup);
             $("#newEmployeeModal").on("click", function (e) {
                 if (e.target === this) closeNewEmployeePopup();
@@ -2893,7 +2778,8 @@
                 } else {
                     control = "<input type='text' data-profile-field='" + kendo.htmlEncode(name) + "' value='" +
                         kendo.htmlEncode(safeValue) + "'" +
-                        (type === "date" ? " data-profile-date='true' placeholder='dd-MMM-yyyy' autocomplete='off'" : "") + " />";
+                        (type === "date" ? " data-profile-date='true' placeholder='dd-MMM-yyyy' autocomplete='off'" : "") +
+                        (type === "contact" ? " data-profile-contact='true' maxlength='30' autocomplete='tel' inputmode='text' title='Only letters, numbers, +, -, ( and ) are allowed.' " : "") + " />";
                 }
                 return "<div class='employee-profile-field'><label>" + label + "</label>" + control + "</div>";
             }
@@ -2979,7 +2865,7 @@
                                 profileField("Country", permanentCountryTitle, "select", "PermanentCountryID", countryOptions, permanentCountryId) +
                             "</div></section></div>" +
                     "<section class='employee-profile-contact-section'><div class='employee-profile-contact-grid'>" +
-                        profileField("Contact Number", val(personal, ["ContactNumber1"]), "text", "ContactNumber") +
+                        profileField("Contact Number", val(personal, ["ContactNumber1"]), "contact", "ContactNumber") +
                         profileField("Mail ID", val(personal, ["ContactNumber2"]), "text", "ContactNumber2") +
                     "</div></section></div>";
             }
@@ -2997,24 +2883,53 @@
                     }
                 });
 
+                var addressPairs = [
+                    ["CurrentAddress1","PermanentAddress1"],["CurrentAddress2","PermanentAddress2"],
+                    ["CurrentArea","PermanentArea"],["CurrentCity","PermanentCity"],
+                    ["CurrentStateID","PermanentStateID"],["CurrentPIN","PermanentPIN"],
+                    ["CurrentCountryID","PermanentCountryID"]
+                ];
+
+                function syncPermanentAddressFromCurrent() {
+                    addressPairs.forEach(function (pair) {
+                        var value = $body.find("[data-profile-field='" + pair[0] + "']").val();
+                        $body.find("[data-profile-field='" + pair[1] + "']").val(value).trigger("change");
+                    });
+                }
+
+                function setPermanentAddressReadOnly(isSame) {
+                    addressPairs.forEach(function (pair) {
+                        $body.find("[data-profile-field='" + pair[1] + "']").prop("disabled", isSame);
+                    });
+                    if (isSame) syncPermanentAddressFromCurrent();
+                }
+
                 $body.off(".employeeEdit");
                 $body.on("input.employeeEdit change.employeeEdit", "[data-profile-field], #sameAsCurrentAddress", function () {
                     $save.prop("disabled", false);
                 });
 
-                $body.on("change.employeeEdit", "#sameAsCurrentAddress", function () {
-                    if (!this.checked) return;
-                    var pairs = [
-                        ["CurrentAddress1","PermanentAddress1"],["CurrentAddress2","PermanentAddress2"],
-                        ["CurrentArea","PermanentArea"],["CurrentCity","PermanentCity"],
-                        ["CurrentStateID","PermanentStateID"],["CurrentPIN","PermanentPIN"],
-                        ["CurrentCountryID","PermanentCountryID"]
-                    ];
-                    pairs.forEach(function (pair) {
-                        var value = $body.find("[data-profile-field='" + pair[0] + "']").val();
-                        $body.find("[data-profile-field='" + pair[1] + "']").val(value).trigger("change");
+                // Keep the two address sections identical while the checkbox is checked.
+                $body.on("input.employeeEdit change.employeeEdit",
+                    "[data-profile-field='CurrentAddress1'], [data-profile-field='CurrentAddress2'], " +
+                    "[data-profile-field='CurrentArea'], [data-profile-field='CurrentCity'], " +
+                    "[data-profile-field='CurrentStateID'], [data-profile-field='CurrentPIN'], " +
+                    "[data-profile-field='CurrentCountryID']", function () {
+                        if ($("#sameAsCurrentAddress").is(":checked")) syncPermanentAddressFromCurrent();
                     });
+
+                $body.on("change.employeeEdit", "#sameAsCurrentAddress", function () {
+                    setPermanentAddressReadOnly(this.checked);
+                    $save.prop("disabled", false);
                 });
+
+                // Restrict Contact Number to letters, digits, +, - and parentheses.
+                $body.on("input.employeeEdit", "[data-profile-contact='true']", function () {
+                    var cleaned = this.value.replace(/[^A-Za-z0-9+()\\-]/g, "");
+                    if (this.value !== cleaned) this.value = cleaned;
+                });
+
+                setPermanentAddressReadOnly($("#sameAsCurrentAddress").is(":checked"));
             }
 
 
@@ -5414,6 +5329,10 @@
                 };
                 if (!payload.employeeName || !payload.dateOfBirth || payload.bloodGroupId <= 0 || payload.sexId <= 0) {
                     showEmployeeMessage("Please provide Employee Name, Date Of Birth, Gender and Blood Group.", false, false);
+                    return;
+                }
+                if (payload.contactNumber1 && !/^[A-Za-z0-9+()\\-]+$/.test(payload.contactNumber1)) {
+                    showEmployeeMessage("Contact Number can contain only letters, numbers, +, - and parentheses.", false, false);
                     return;
                 }
                 if (!payload.currentAddress.state || !payload.currentAddress.country ||
