@@ -284,7 +284,9 @@ namespace dbStaffSync
 
                 string strQuery = "UPDATE EmpFamilyInfo SET " +
                 "PersonalInfoID = " + txtPersonalInfoID + ", FamMemName = '" + txtFamMemName.ToString().Trim() + "', FamMemDOB = '" + txtFamMemDOB.ToString("dd-MMM-yyyy") + "', FamMemAge = " + txtFamMemAge.ToString().Trim() + ", FamMemRelationship = '" + txtFamMemRelationship.ToString().Trim() + "', " +
-                "FamMemAddr1 = '" + txtFamMemAddr1.ToString().Trim() + "', FamMemAddr2 = '" + txtFamMemAddr2.ToString().Trim() + "', FamMemArea = '" + txtFamMemArea.ToString().Trim() + "', FamMemCity = '" + txtFamMemCity.ToString().Trim() + "', FamMemState = '" + txtFamMemState.ToString().Trim() + "', FamMemPIN = '" + txtFamMemPIN.ToString().Trim() + "', FamMemCountry = '" + txtFamMemCountry.ToString().Trim() + "', FamMemInsuranceEnrolled = " + txtFamMemInsuranceEnrolled +
+                "FamMemAddr1 = '" + txtFamMemAddr1.ToString().Trim() + "', FamMemAddr2 = '" + txtFamMemAddr2.ToString().Trim() + "', FamMemArea = '" + txtFamMemArea.ToString().Trim() + "', FamMemCity = '" + txtFamMemCity.ToString().Trim() + "', FamMemState = '" + txtFamMemState.ToString().Trim() + 
+                "', FamMemPIN = '" + txtFamMemPIN.ToString().Trim() + "', FamMemCountry = '" + txtFamMemCountry.ToString().Trim() + "', FamMemContactNumber = '" + txtFamMemContactNumber.ToString().Trim() + "', FamMemMailID = '" + txtFamMemMailID.ToString().Trim() + "', FamMemBloodGroup = '" + txtFamMemBloodGroup.ToString().Trim() + 
+                "', FamMemInsuranceEnrolled = " + txtFamMemInsuranceEnrolled +
                 " WHERE EmpPerFamInfoID = " + txtEmpPerFamInfoID;
 
                 OleDbCommand cmd = conn.CreateCommand();

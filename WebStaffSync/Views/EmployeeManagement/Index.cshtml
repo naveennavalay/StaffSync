@@ -1,7 +1,7 @@
-﻿@{
-    ViewData["Title"] = "Employee Management";
-    var clientSlug = ViewBag.ClientSlug as string ?? "";
-    var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
+﻿﻿@{
+ViewData["Title"] = "Employee Management";
+var clientSlug = ViewBag.ClientSlug as string ?? "";
+var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
 }
 
 @section Styles {
@@ -970,7 +970,7 @@
             #familyMemberEditModal .family-member-footer {
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
+                justify-content: flex-end;
                 gap: 10px;
                 padding: 9px 14px;
                 background: #d7e7f4;
@@ -985,16 +985,23 @@
                 }
 
                 #familyMemberEditModal .family-member-footer .btn-secondary {
-                    background: #f4f8fc;
-                    border-color: #b8c9d8;
-                    color: #29445f;
+                    background: #202a34;
+                    border: 1px solid #111820;
+                    color: #fff;
+                    font-weight: 600;
                 }
 
                 #familyMemberEditModal .family-member-footer .btn-primary {
-                    background: #eaf2fb;
-                    border-color: #b8c9d8;
-                    color: #29445f;
+                    background: #5598e8;
+                    border: 1px solid #4388dc;
+                    color: #fff;
+                    font-weight: 600;
                 }
+
+                    #familyMemberEditModal .family-member-footer .btn-secondary:hover,
+                    #familyMemberEditModal .family-member-footer .btn-primary:hover {
+                        filter: brightness(.96);
+                    }
 
         @@media (max-width: 650px) {
             #familyMemberEditModal {
@@ -2216,7 +2223,7 @@
                 </div>
                 <div class="family-member-field">
                     <label for="familyMemberState">State</label>
-                    <input id="familyMemberState" maxlength="100" />
+                    <select id="familyMemberState"></select>
                 </div>
                 <div class="family-member-field">
                     <label for="familyMemberPIN">PIN</label>
@@ -2247,7 +2254,7 @@
             <div id="familyMemberValidation" class="text-danger small mt-2" role="alert"></div>
         </div>
         <div class="family-member-footer">
-            <button type="button" class="btn btn-secondary" id="familyMemberCancel">Cancel</button>
+            <button type="button" class="btn btn-secondary" id="familyMemberCancel">Close</button>
             <button type="button" class="btn btn-primary" id="familyMemberSave">Update</button>
         </div>
     </div>
@@ -3356,10 +3363,20 @@
             var currentFamilyCountryOptions = [];
             var currentFamilyRelationshipOptions = [];
             var currentFamilyCityOptions = [];
+            var currentFamilyStateOptions = [];
             var currentFamilyBloodGroupOptions = [];
 
             function familyValue(row, names, fallback) {
                 return profileValue(row || {}, names, fallback == null ? "" : fallback);
+            }
+
+            // Access/JSON values may arrive as booleans, 0/1, or text.
+            // Avoid treating the string "False" as true.
+            function familyBoolean(value) {
+                if (value === true || value === 1) return true;
+                if (value === false || value === 0 || value == null || value === "") return false;
+                var text = String(value).trim().toLowerCase();
+                return text === "true" || text === "1" || text === "yes" || text === "y";
             }
 
             function renderFamilyMembersGrid(profile) {
@@ -3368,6 +3385,7 @@
                 currentFamilyRelationshipOptions = lookupOptions(profile.relationships, ["RelationShipID", "RelationshipID"], ["RelationShipTitle", "RelationshipTitle"]);
                 currentFamilyBloodGroupOptions = lookupOptions(profile.bloodGroups, ["BloodGroupID"], ["BloodGroupTitle"]);
                 currentFamilyCityOptions = lookupOptions(profile.cities, ["CityID"], ["CityTitle"]);
+                currentFamilyStateOptions = lookupOptions(profile.states, ["StateID"], ["StateTitle"]);
                 currentFamilyEmployeeId = parseInt(profile.employeeId || (profile.employee || {}).EmpID, 10) || 0;
                 currentFamilyPersonalInfoId = parseInt(profileValue(profile.personal || {}, ["PersonalInfoID"], 0), 10) || 0;
 
@@ -3389,9 +3407,9 @@
                         FamMemContactNumber: familyValue(r, ["FamMemContactNumber", "famMemContactNumber"]),
                         FamMemMailID: familyValue(r, ["FamMemMailID", "famMemMailID"]),
                         FamMemBloodGroup: familyValue(r, ["FamMemBloodGroup", "famMemBloodGroup"]),
-                        FamMemInsuranceEnrolled: !!familyValue(r, ["FamMemInsuranceEnrolled", "famMemInsuranceEnrolled"], false),
-                        FamMemContactPerson: !!familyValue(r, ["FamMemContactPerson", "famMemContactPerson", "IsContactPerson"], false),
-                        FamMemNominee: !!familyValue(r, ["FamMemNominee", "famMemNominee", "IsNominee"], false)
+                        FamMemInsuranceEnrolled: familyBoolean(familyValue(r, ["FamMemInsuranceEnrolled", "famMemInsuranceEnrolled"], false)),
+                        FamMemContactPerson: familyBoolean(familyValue(r, ["FamMemIsContactPerson", "famMemIsContactPerson", "FamMemContactPerson", "famMemContactPerson", "IsContactPerson"], false)),
+                        FamMemNominee: familyBoolean(familyValue(r, ["FamMemIsNomineePerson", "famMemIsNomineePerson", "FamMemNominee", "famMemNominee", "IsNominee"], false))
                     };
                 });
 
@@ -3411,12 +3429,20 @@
                     noRecords: { template: "No family member records available." },
                     columns: [
                         { field: "FamMemName", title: "Member Name", width: 250 },
-                        { field: "FamMemDOB", title: "DOB", width: 100, template: function (d) { return formatProfileDate(d.FamMemDOB); } },
+                        { field: "FamMemDOB", title: "Date Of Birth", width: 145, template: function (d) { return formatProfileDate(d.FamMemDOB); } },
                         { field: "FamMemAge", title: "Age", width: 75 },
-                        { field: "FamMemRelationship", title: "Relationship", width: 100 },
-                        { field: "FamMemAddr1", title: "Address 1", width: 250 },
-                        { field: "FamMemAddr2", title: "Address 2", width: 250 },
-                        { field: "FamMemArea", title: "Area", width: 150 }
+                        { field: "FamMemRelationship", title: "Relationship", width: 145 },
+                        { field: "FamMemAddr1", title: "Address 1", width: 300 },
+                        { field: "FamMemAddr2", title: "Address 2", width: 300 },
+                        { field: "FamMemArea", title: "Area", width: 150 },
+                        { field: "FamMemCity", title: "City", width: 150 },
+                        { field: "FamMemState", title: "State", width: 150 },
+                        { field: "FamMemPIN", title: "PIN", width: 100 },
+                        { field: "FamMemCountry", title: "Country", width: 150 },
+                        { field: "FamMemContactNumber", title: "Contact Number", width: 150 },
+                        { field: "FamMemMailID", title: "Email ID", width: 200 },
+                        { field: "FamMemBloodGroup", title: "Blood Group", width: 120 },
+                        { field: "FamMemInsuranceEnrolled", title: "Insurance Enrolled", width: 140, template: function (d) { return d.FamMemInsuranceEnrolled ? "Yes" : "No"; } },
                     ],
                     change: function () {
                         // Single click only selects/highlights the row.
@@ -3463,18 +3489,37 @@
             }
 
             function openFamilyMemberEditor(row) {
-                var employee = (profileCache[currentFamilyEmployeeId] || {}).employee || {};
+                row = row || {};
+                var isNewFamilyMember = !(parseInt(row.EmpPerFamInfoID, 10) > 0);
+                var cachedProfile = profileCache[currentFamilyEmployeeId] || {};
+                var employee = cachedProfile.employee || {};
+                var currentAddress = cachedProfile.currentAddress || {};
+                var contactPerson = cachedProfile.contactPerson || {};
+                var nomineePerson = cachedProfile.nominee || {};
+
                 var employeeCode = profileValue(employee, ["EmpCode", "EmployeeCode"], "");
                 var employeeName = profileValue(employee, ["EmpName", "EmployeeName"], "");
                 $("#familyMemberSubtitle").text((employeeCode ? employeeCode + " · " : "") + employeeName);
                 $("#familyMemberRecordId").val(row.EmpPerFamInfoID || 0);
                 $("#familyMemberName").val(row.FamMemName || "");
                 populateFamilyTitleDropdown("#familyMemberRelationship", currentFamilyRelationshipOptions, row.FamMemRelationship, "Select Relationship");
-                $("#familyMemberAddress1").val(row.FamMemAddr1 || "");
-                $("#familyMemberAddress2").val(row.FamMemAddr2 || "");
-                $("#familyMemberArea").val(row.FamMemArea || "");
+
+                // Copy the employee's current address only when creating a new family-member record.
+                // Existing family-member address values always take precedence when editing.
+                function familyAddressValue(rowNames, employeeNames) {
+                    var saved = familyValue(row, rowNames, "");
+                    if (!isNewFamilyMember) return saved;
+                    return profileValue(currentAddress, employeeNames, "");
+                }
+
+                $("#familyMemberAddress1").val(familyAddressValue(
+                    ["FamMemAddr1", "famMemAddr1"], ["Address1", "Addr1"]));
+                $("#familyMemberAddress2").val(familyAddressValue(
+                    ["FamMemAddr2", "famMemAddr2"], ["Address2", "Addr2"]));
+                $("#familyMemberArea").val(familyAddressValue(
+                    ["FamMemArea", "famMemArea"], ["Area"]));
+
                 var cityOptions = currentFamilyCityOptions.slice();
-                // If the profile API does not expose a city master list, offer existing family-member cities.
                 if (!cityOptions.length) {
                     var seenCities = {};
                     currentFamilyRows.forEach(function (member) {
@@ -3485,27 +3530,57 @@
                         }
                     });
                 }
-                populateFamilyTitleDropdown("#familyMemberCity", cityOptions, row.FamMemCity, "Select City");
-                $("#familyMemberState").val(row.FamMemState || "");
-                $("#familyMemberPIN").val(row.FamMemPIN || "");
+                var savedCity = familyAddressValue(["FamMemCity", "famMemCity"], ["City", "CityTitle"]);
+                populateFamilyTitleDropdown("#familyMemberCity", cityOptions, savedCity, "Select City");
+
+                var stateOptions = currentFamilyStateOptions.slice();
+                var savedState = familyAddressValue(["FamMemState", "famMemState"], ["State", "StateTitle"]);
+                populateFamilyTitleDropdown("#familyMemberState", stateOptions, savedState, "Select State");
+
+                $("#familyMemberPIN").val(familyAddressValue(
+                    ["FamMemPIN", "famMemPIN"], ["PIN", "PinCode"]));
+
                 var $country = $("#familyMemberCountry");
                 $country.empty().append($("<option>", { value: "", text: "Select Country" }));
                 currentFamilyCountryOptions.forEach(function (item) {
                     $country.append($("<option>", { value: item.text, text: item.text }));
                 });
-                var savedCountry = String(row.FamMemCountry || "");
+                var savedCountry = familyAddressValue(["FamMemCountry", "famMemCountry"], ["Country", "CountryTitle"]);
                 if (savedCountry && !$country.find("option").filter(function () {
-                    return $(this).val().toLowerCase() === savedCountry.toLowerCase();
+                    return String($(this).val()).toLowerCase() === String(savedCountry).toLowerCase();
                 }).length) {
                     $country.append($("<option>", { value: savedCountry, text: savedCountry }));
                 }
                 $country.val(savedCountry);
+
                 $("#familyMemberContactNumber").val(row.FamMemContactNumber || "");
                 $("#familyMemberMailID").val(row.FamMemMailID || "");
                 populateFamilyTitleDropdown("#familyMemberBloodGroup", currentFamilyBloodGroupOptions, row.FamMemBloodGroup, "Select Blood Group");
-                $("#familyMemberInsurance").prop("checked", !!row.FamMemInsuranceEnrolled);
-                $("#familyMemberContactPerson").prop("checked", !!row.FamMemContactPerson);
-                $("#familyMemberNominee").prop("checked", !!row.FamMemNominee);
+
+                var memberName = $.trim(String(row.FamMemName || "")).toLowerCase();
+                var contactName = $.trim(String(profileValue(contactPerson, ["ContactPerson", "ContactPersonName"], "") || "")).toLowerCase();
+                var nomineeName = $.trim(String(profileValue(nomineePerson, ["NomineePerson", "NomineePersonName"], "") || "")).toLowerCase();
+
+                function optionalFamilyFlag(names) {
+                    for (var i = 0; i < names.length; i++) {
+                        var actual = Object.keys(row).find(function (key) {
+                            return key.toLowerCase() === names[i].toLowerCase();
+                        });
+                        if (actual) return row[actual];
+                    }
+                    return null;
+                }
+                var contactFlag = optionalFamilyFlag(["FamMemIsContactPerson", "FamMemContactPerson", "IsContactPerson"]);
+                var nomineeFlag = optionalFamilyFlag(["FamMemIsNomineePerson", "FamMemNominee", "IsNominee"]);
+                var insuranceFlag = optionalFamilyFlag(["FamMemInsuranceEnrolled"]);
+
+                $("#familyMemberInsurance").prop("checked",
+                    isNewFamilyMember ? true : (insuranceFlag == null ? false : familyBoolean(insuranceFlag)));
+                $("#familyMemberContactPerson").prop("checked",
+                    contactFlag == null ? (!!memberName && !!contactName && memberName === contactName) : familyBoolean(contactFlag));
+                $("#familyMemberNominee").prop("checked",
+                    nomineeFlag == null ? (!!memberName && !!nomineeName && memberName === nomineeName) : familyBoolean(nomineeFlag));
+
                 var dob = kendo.parseDate(row.FamMemDOB, ["yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd", "dd-MMM-yyyy", "dd-MM-yyyy", "M/d/yyyy"]);
                 if (!$("#familyMemberDOB").data("kendoDatePicker")) {
                     $("#familyMemberDOB").kendoDatePicker({ format: "dd-MMM-yyyy", parseFormats: ["dd-MMM-yyyy", "dd-MM-yyyy", "yyyy-MM-dd"] });

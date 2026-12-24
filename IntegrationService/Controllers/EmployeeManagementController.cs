@@ -127,6 +127,140 @@ namespace IntegrationService.Controllers
         }
 
 
+        public sealed class SaveFamilyMemberRequest
+        {
+            public int EmployeeId { get; set; }
+            public int PersonalInfoId { get; set; }
+            public int EmpPerFamInfoId { get; set; }
+            public string FamMemName { get; set; }
+            public string FamMemDOB { get; set; }
+            public int FamMemAge { get; set; }
+            public string FamMemRelationship { get; set; }
+            public string FamMemAddr1 { get; set; }
+            public string FamMemAddr2 { get; set; }
+            public string FamMemArea { get; set; }
+            public string FamMemCity { get; set; }
+            public string FamMemState { get; set; }
+            public string FamMemPIN { get; set; }
+            public string FamMemCountry { get; set; }
+            public string FamMemContactNumber { get; set; }
+            public string FamMemMailID { get; set; }
+            public string FamMemBloodGroup { get; set; }
+            public bool FamMemInsuranceEnrolled { get; set; }
+
+            // Contact Person and Nominee remain UI/name-match indicators for now.
+            // They are intentionally not sent to the current DAL because the
+            // existing EmpFamilyInfo schema has no corresponding columns.
+        }
+
+        [HttpPost, Route("family-member/{adminEmployeeId:int}")]
+        public IHttpActionResult SaveFamilyMember(int adminEmployeeId, SaveFamilyMemberRequest input)
+        {
+            if (!IsTrustedWebStaffSyncRequest())
+                return UnauthorizedResult("The family member request is not authorised.");
+
+            if (adminEmployeeId <= 1 || input == null ||
+                input.EmployeeId <= 1 || input.PersonalInfoId <= 0)
+                return BadRequest("A valid administrator, employee and personal information record are required.");
+
+            if (String.IsNullOrWhiteSpace(input.FamMemName) ||
+                String.IsNullOrWhiteSpace(input.FamMemRelationship))
+                return BadRequest("Member Name and Relationship are mandatory.");
+
+            if (!DateTime.TryParseExact(input.FamMemDOB,
+                    new[] { "yyyy-MM-dd", "dd-MMM-yyyy", "dd-MM-yyyy" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AllowWhiteSpaces,
+                    out DateTime dateOfBirth))
+                return BadRequest("Enter a valid Date Of Birth.");
+
+            if (input.FamMemAge < 0)
+                return BadRequest("Age cannot be negative.");
+
+            try
+            {
+                var employeeDal = new clsEmployeeMaster();
+                int adminClientId = employeeDal.GetEmployeeClientID(adminEmployeeId);
+                if (adminClientId <= 0 ||
+                    employeeDal.GetEmployeeClientID(input.EmployeeId) != adminClientId)
+                    return NotFound();
+
+                var personalDal = new clsEmployeePersonalInfo();
+                var personal = personalDal.GetEmpPersonalPersonalInfo(input.EmployeeId);
+                if (personal == null || personal.PersonalInfoID != input.PersonalInfoId ||
+                    personal.EmpID != input.EmployeeId)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "The employee Personal Information record could not be validated."
+                    });
+
+                var familyDal = new clsEmpPersonalFamilyMemberInfo();
+
+                if (input.EmpPerFamInfoId > 0)
+                {
+                    var existing = familyDal.GetEmpPersonalFamilyMemberInfo(input.PersonalInfoId);
+                    if (existing == null || !existing.Any(x => x.EmpPerFamInfoID == input.EmpPerFamInfoId))
+                        return NotFound();
+                }
+
+                int savedId;
+                if (input.EmpPerFamInfoId > 0)
+                {
+                    // Match the existing desktop frmEmployeeMaster Insert/Update
+                    // DAL call signature; do not alter the existing database schema.
+                    savedId = familyDal.UpdateEmployeePersonalFamilyMemberInfo(
+                        input.EmpPerFamInfoId, input.PersonalInfoId,
+                        input.FamMemName.Trim(), dateOfBirth, input.FamMemAge,
+                        input.FamMemRelationship.Trim(),
+                        input.FamMemAddr1 ?? "", input.FamMemAddr2 ?? "",
+                        input.FamMemArea ?? "", input.FamMemCity ?? "",
+                        input.FamMemState ?? "", input.FamMemPIN ?? "",
+                        input.FamMemCountry ?? "", input.FamMemContactNumber ?? "",
+                        input.FamMemMailID ?? "", input.FamMemBloodGroup ?? "",
+                        input.FamMemInsuranceEnrolled);
+                }
+                else
+                {
+                    savedId = familyDal.InsertEmployeePersonalFamilyMemberInfo(
+                        0, input.PersonalInfoId,
+                        input.FamMemName.Trim(), dateOfBirth, input.FamMemAge,
+                        input.FamMemRelationship.Trim(),
+                        input.FamMemAddr1 ?? "", input.FamMemAddr2 ?? "",
+                        input.FamMemArea ?? "", input.FamMemCity ?? "",
+                        input.FamMemState ?? "", input.FamMemPIN ?? "",
+                        input.FamMemCountry ?? "", input.FamMemContactNumber ?? "",
+                        input.FamMemMailID ?? "", input.FamMemBloodGroup ?? "",
+                        input.FamMemInsuranceEnrolled);
+                }
+
+                if (savedId <= 0)
+                    return Content(HttpStatusCode.Conflict, new
+                    {
+                        success = false,
+                        message = "Family member information could not be written to the database."
+                    });
+
+                return Ok(new
+                {
+                    success = true,
+                    empPerFamInfoId = savedId,
+                    message = "Family member information saved successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "Family member save failed for employee {0}, family record {1}: {2}",
+                    input.EmployeeId, input.EmpPerFamInfoId, ex);
+                return Content(HttpStatusCode.InternalServerError, new
+                {
+                    success = false,
+                    message = "Family member information could not be saved. Please try again or contact your administrator."
+                });
+            }
+        }
+
         public sealed class CreateEmployeeRequest
         {
             public string EmployeeName { get; set; }
