@@ -3408,8 +3408,8 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         FamMemMailID: familyValue(r, ["FamMemMailID", "famMemMailID"]),
                         FamMemBloodGroup: familyValue(r, ["FamMemBloodGroup", "famMemBloodGroup"]),
                         FamMemInsuranceEnrolled: familyBoolean(familyValue(r, ["FamMemInsuranceEnrolled", "famMemInsuranceEnrolled"], false)),
-                        FamMemContactPerson: familyBoolean(familyValue(r, ["FamMemIsContactPerson", "famMemIsContactPerson", "FamMemContactPerson", "famMemContactPerson", "IsContactPerson"], false)),
-                        FamMemNominee: familyBoolean(familyValue(r, ["FamMemIsNomineePerson", "famMemIsNomineePerson", "FamMemNominee", "famMemNominee", "IsNominee"], false))
+                        FamMemContactPerson: familyBoolean(familyValue(r, ["FamMemContactPerson", "famMemContactPerson", "IsContactPerson"], false)),
+                        FamMemNominee: familyBoolean(familyValue(r, ["FamMemNominee", "famMemNominee", "IsNominee", "FamMemIsNomineePerson"], false))
                     };
                 });
 
@@ -3429,20 +3429,12 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     noRecords: { template: "No family member records available." },
                     columns: [
                         { field: "FamMemName", title: "Member Name", width: 250 },
-                        { field: "FamMemDOB", title: "Date Of Birth", width: 145, template: function (d) { return formatProfileDate(d.FamMemDOB); } },
+                        { field: "FamMemDOB", title: "DOB", width: 100, template: function (d) { return formatProfileDate(d.FamMemDOB); } },
                         { field: "FamMemAge", title: "Age", width: 75 },
-                        { field: "FamMemRelationship", title: "Relationship", width: 145 },
-                        { field: "FamMemAddr1", title: "Address 1", width: 300 },
-                        { field: "FamMemAddr2", title: "Address 2", width: 300 },
-                        { field: "FamMemArea", title: "Area", width: 150 },
-                        { field: "FamMemCity", title: "City", width: 150 },
-                        { field: "FamMemState", title: "State", width: 150 },
-                        { field: "FamMemPIN", title: "PIN", width: 100 },
-                        { field: "FamMemCountry", title: "Country", width: 150 },
-                        { field: "FamMemContactNumber", title: "Contact Number", width: 150 },
-                        { field: "FamMemMailID", title: "Email ID", width: 200 },
-                        { field: "FamMemBloodGroup", title: "Blood Group", width: 120 },
-                        { field: "FamMemInsuranceEnrolled", title: "Insurance Enrolled", width: 140, template: function (d) { return d.FamMemInsuranceEnrolled ? "Yes" : "No"; } },
+                        { field: "FamMemRelationship", title: "Relationship", width: 100 },
+                        { field: "FamMemAddr1", title: "Address 1", width: 250 },
+                        { field: "FamMemAddr2", title: "Address 2", width: 250 },
+                        { field: "FamMemArea", title: "Area", width: 150 }
                     ],
                     change: function () {
                         // Single click only selects/highlights the row.
@@ -3570,16 +3562,22 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     }
                     return null;
                 }
-                var contactFlag = optionalFamilyFlag(["FamMemIsContactPerson", "FamMemContactPerson", "IsContactPerson"]);
-                var nomineeFlag = optionalFamilyFlag(["FamMemIsNomineePerson", "FamMemNominee", "IsNominee"]);
+                var contactFlag = optionalFamilyFlag(["FamMemContactPerson", "IsContactPerson"]);
+                var nomineeFlag = optionalFamilyFlag(["FamMemNominee", "IsNominee", "FamMemIsNomineePerson"]);
                 var insuranceFlag = optionalFamilyFlag(["FamMemInsuranceEnrolled"]);
 
                 $("#familyMemberInsurance").prop("checked",
                     isNewFamilyMember ? true : (insuranceFlag == null ? false : familyBoolean(insuranceFlag)));
+                // Keep an already-saved checkbox selection, and also auto-check it
+                // when the family member name matches the corresponding Professional
+                // Information name (case-insensitive, ignoring surrounding spaces).
+                var isContactPersonByName = !!memberName && !!contactName && memberName === contactName;
+                var isNomineeByName = !!memberName && !!nomineeName && memberName === nomineeName;
+
                 $("#familyMemberContactPerson").prop("checked",
-                    contactFlag == null ? (!!memberName && !!contactName && memberName === contactName) : familyBoolean(contactFlag));
+                    familyBoolean(contactFlag) || isContactPersonByName);
                 $("#familyMemberNominee").prop("checked",
-                    nomineeFlag == null ? (!!memberName && !!nomineeName && memberName === nomineeName) : familyBoolean(nomineeFlag));
+                    familyBoolean(nomineeFlag) || isNomineeByName);
 
                 var dob = kendo.parseDate(row.FamMemDOB, ["yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd", "dd-MMM-yyyy", "dd-MM-yyyy", "M/d/yyyy"]);
                 if (!$("#familyMemberDOB").data("kendoDatePicker")) {
