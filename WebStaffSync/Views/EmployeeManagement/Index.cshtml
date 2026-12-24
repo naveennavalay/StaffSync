@@ -2960,6 +2960,20 @@
                 var relationships = lookupOptions(profile.relationships, ["RelationShipID"], ["RelationShipTitle"]);
 
                 function val(obj, names) { return profileValue(obj, names, ""); }
+                function resolvedLookupId(obj, idNames, titleNames, options) {
+                    var rawId = val(obj, idNames);
+                    if (rawId !== "" && rawId !== null && rawId !== undefined && String(rawId) !== "0") {
+                        return String(rawId);
+                    }
+                    var title = $.trim(String(val(obj, titleNames) || ""));
+                    if (title) {
+                        var match = (options || []).find(function (item) {
+                            return String(item.text).toLowerCase() === title.toLowerCase();
+                        });
+                        if (match) return String(match.value);
+                    }
+                    return rawId === "" || rawId === null || rawId === undefined ? "" : String(rawId);
+                }
                 function dateValue(obj, names) {
                     var raw = val(obj, names);
                     if (!raw) return "";
@@ -2976,6 +2990,32 @@
                 var gold = val(personal, ["GoldProfile"]);
                 var goldChecked = gold === true || gold === 1 || String(gold).toLowerCase() === "true";
                 var categoryId = val(personal, ["ProfileCategoryMasID"]);
+                // The desktop application binds ShiftID and RelationshipID
+                // directly to their lookup lists. If the returned record has
+                // ID 0 (or no ID), do not create a synthetic "0" option:
+                // select the first valid lookup item so the title is displayed.
+                function resolveProfessionalLookupSelection(obj, idNames, titleNames, options) {
+                    var resolved = resolvedLookupId(obj, idNames, titleNames, options);
+                    if (resolved && String(resolved) !== "0" &&
+                        (options || []).some(function (item) { return String(item.value) === String(resolved); })) {
+                        return String(resolved);
+                    }
+
+                    var title = $.trim(String(val(obj, titleNames) || ""));
+                    if (title) {
+                        var byTitle = (options || []).find(function (item) {
+                            return String(item.text).toLowerCase() === title.toLowerCase();
+                        });
+                        if (byTitle) return String(byTitle.value);
+                    }
+
+                    return options && options.length ? String(options[0].value) : "";
+                }
+
+                var shiftId = resolveProfessionalLookupSelection(shift,
+                    ["ShiftID"], ["ShiftTitle"], shifts);
+                var nomineeRelationshipId = resolveProfessionalLookupSelection(nominee,
+                    ["RelationshipID"], ["RelationshipTitle"], relationships);
                 var managerPhoto = profile.managerPhotoBase64
                     ? "<img alt='Reporting Manager Photo' src='data:image/jpeg;base64," + profile.managerPhotoBase64 +
                       "' style='width:100%;height:100%;max-height:142px;object-fit:cover;border-radius:4px;' />"
@@ -2995,7 +3035,7 @@
                         field("Employment Type", employment, ["EmpTypeMasID"], "select", "professionalEmploymentType", employmentTypes, val(employment, ["EmpTypeMasID"])) +
                         field("Effective From", employment, ["EffectiveDate"], "date", "professionalEmploymentEffective") +
                         field("Branch", personal, ["ClientBranchID"], "select", "professionalBranch", branches, val(personal, ["ClientBranchID"])) +
-                        field("Shift", shift, ["ShiftID"], "select", "professionalShift", shifts, val(shift, ["ShiftID"])) +
+                        field("Shift", shift, ["ShiftTitle", "ShiftName"], "select", "professionalShift", shifts, shiftId) +
                         field("Effective From", shift, ["EffectiveDate"], "date", "professionalShiftEffective") +
                       "</div>" +
                     "</section>" +
@@ -3031,7 +3071,7 @@
                       "<div class='employee-prof-contact-layout'>" +
                         "<div class='employee-prof-contact-left'>" +
                           field("Nominee", nominee, ["NomineePerson"], "text", "professionalNomineeName") +
-                          field("Relationship", nominee, ["RelationshipID"], "select", "professionalNomineeRelationship", relationships, val(nominee, ["RelationshipID"])) +
+                          field("Relationship", nominee, ["RelationShipTitle", "RelationshipTitle", "NomineeRelationShipTitle", "NomineeRelationshipTitle"], "select", "professionalNomineeRelationship", relationships, nomineeRelationshipId) +
                         "</div>" +
                         "<div class='employee-prof-contact-right'>" +
                           field("Contact Number", nominee, ["ContactNumber"], "text", "professionalNomineeNumber") +
@@ -3066,6 +3106,13 @@
                     values.reportingManagerId = selectedReportingManagerId;
                     return JSON.stringify(values);
                 }
+                var $goldProfile = $body.find("[data-profile-field='professionalGoldProfile']");
+                var $profileCategory = $body.find("[data-profile-field='professionalProfileCategory']");
+                function updateProfileCategoryState() {
+                    $profileCategory.prop("disabled", !$goldProfile.is(":checked"));
+                }
+                updateProfileCategoryState();
+
                 var original = snapshot();
                 function updateDirtyState() {
                     $save.prop("disabled", snapshot() === original);
@@ -3073,10 +3120,21 @@
 
                 $body.off(".professionalEdit");
                 $body.on("input.professionalEdit change.professionalEdit", "[data-profile-field]", function () {
-                    if ($(this).attr("data-profile-field") === "professionalGoldProfile") {
+                    var key = $(this).attr("data-profile-field");
+                    if (key === "professionalGoldProfile") {
                         $(this).siblings("span").text(this.checked ? "Yes" : "No");
+                        updateProfileCategoryState();
+                    }
+                    if (key === "professionalContactNumber" || key === "professionalNomineeNumber") {
+                        var cleaned = String($(this).val() || "").replace(/[^A-Za-z0-9+()\\-]/g, "");
+                        if (cleaned !== $(this).val()) $(this).val(cleaned);
                     }
                     updateDirtyState();
+                });
+
+                ["professionalContactNumber", "professionalNomineeNumber"].forEach(function (key) {
+                    var $number = $body.find("[data-profile-field='" + key + "']");
+                    $number.attr("maxlength", "25").attr("autocomplete", "tel");
                 });
             }
 
@@ -3107,17 +3165,17 @@
                     shiftEffectiveFrom: value("professionalShiftEffective"),
                     contactName: value("professionalContactName"),
                     contactRelationshipId: selectedId("professionalContactRelationship"),
-                    contactNumber: value("professionalContactNumber"),
+                    contactNumber: value("professionalContactNumber").replace(/[^A-Za-z0-9+()\\-]/g, ""),
                     nomineeName: value("professionalNomineeName"),
                     nomineeRelationshipId: selectedId("professionalNomineeRelationship"),
-                    nomineeContactNumber: value("professionalNomineeNumber")
+                    nomineeContactNumber: value("professionalNomineeNumber").replace(/[^A-Za-z0-9+()\\-]/g, "")
                 };
 
                 var requiredDates = [payload.dateOfJoining, payload.lastProbationDate, payload.confirmationDate,
                     payload.employmentEffectiveFrom, payload.shiftEffectiveFrom];
                 if (requiredDates.some(function (x) { return !x; }) ||
                     payload.departmentId <= 0 || payload.designationId <= 0 || payload.branchId <= 0 ||
-                    payload.profileCategoryId <= 0 || payload.employmentTypeId <= 0 || payload.shiftId <= 0 ||
+                    (payload.goldProfile && payload.profileCategoryId <= 0) || payload.employmentTypeId <= 0 || payload.shiftId <= 0 ||
                     payload.contactRelationshipId <= 0 || payload.nomineeRelationshipId <= 0) {
                     showEmployeeMessage("Please complete all required Professional Information fields and dropdown selections.", false, false);
                     return;
