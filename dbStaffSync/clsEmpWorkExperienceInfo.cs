@@ -44,8 +44,8 @@ namespace dbStaffSync
                                 "WHERE " + 
                                     "(" + 
                                         "((LastCompDetMas.IsActive) = True) " + 
-                                        "AND ((LastCompDetMas.IsDeleted) = False) " + 
-                                    "); ";
+                                        "AND ((LastCompDetMas.IsDeleted) = False) " +
+                                    ") ORDER BY LastCompDetMas.LastCompanyInfoID Asc; ";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

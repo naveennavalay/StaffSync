@@ -2255,7 +2255,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
         </div>
         <div class="family-member-footer">
             <button type="button" class="btn btn-secondary" id="familyMemberCancel">Close</button>
-            <button type="button" class="btn btn-primary" id="familyMemberSave">Update</button>
+            <button type="button" class="btn btn-primary" id="familyMemberSave">Save Changes</button>
         </div>
     </div>
 </div>
@@ -2423,6 +2423,10 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                             }
                         }
                     },
+                    // Keep the Employee Management grid at a consistent height,
+                    // matching the layout shown in the reference screenshot.
+                    height: 465,
+                    scrollable: true,
                     sortable: true,
                     filterable: true,
                     pageable: {
@@ -3664,11 +3668,18 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             });
 
             var previousExperienceEditor = null;
-            // Visible Add New button styling (does not depend on an icon font).
+            // Load Font Awesome for the Previous Experience Add New icon only.
+            if (!document.getElementById("previousExperienceFontAwesome")) {
+                var fontAwesomeLink = document.createElement("link");
+                fontAwesomeLink.id = "previousExperienceFontAwesome";
+                fontAwesomeLink.rel = "stylesheet";
+                fontAwesomeLink.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
+                document.head.appendChild(fontAwesomeLink);
+            }
             if (!document.getElementById("previousExperienceAddButtonStyles")) {
                 var addButtonStyle = document.createElement("style");
                 addButtonStyle.id = "previousExperienceAddButtonStyles";
-                addButtonStyle.textContent = "#addPreviousExperience{width:30px;height:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}#addPreviousExperience .pe-add-icon{display:block;font-family:Arial,sans-serif;font-size:25px;font-weight:600;line-height:25px;color:#fff;}#addPreviousExperience:hover{filter:brightness(.94);}";
+                addButtonStyle.textContent = "#addPreviousExperience{width:32px;height:30px;min-width:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}#addPreviousExperience .pe-add-icon{display:inline-block;font-size:15px;line-height:1;color:#000;}#addPreviousExperience:hover{filter:brightness(.94);}";
                 document.head.appendChild(addButtonStyle);
             }
 
@@ -3737,7 +3748,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     "<div class='pe-date-row'><div class='pe-date-group'><label for='previousExperienceStartDate'>Start Date</label><input id='previousExperienceStartDate' class='form-control form-control-sm' type='date'/></div><div class='pe-date-group'><label for='previousExperienceEndDate'>End Date</label><input id='previousExperienceEndDate' class='form-control form-control-sm' type='date'/></div></div>" +
                     "<div class='pe-comments-row'><label for='previousExperienceComments'>More Details</label><textarea id='previousExperienceComments' class='form-control' rows='5'></textarea></div>" +
                     "<div id='previousExperienceEditorError' class='text-danger small'></div></div></div>" +
-                    "<div class='modal-footer'><button type='button' class='btn pe-close-button' data-dismiss='modal'>Close</button><button type='button' class='btn pe-save-button' id='acceptPreviousExperience'>Accept</button></div>" +
+                    "<div class='modal-footer'><button type='button' class='btn pe-close-button' data-dismiss='modal'>Close</button><button type='button' class='btn pe-save-button' id='acceptPreviousExperience'>Save Changes</button></div>" +
                     "</div></div></div>");
             }
 
@@ -3776,9 +3787,10 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     $("#previousExperienceCompanyGrid").kendoGrid({
                         dataSource: { data: companies, pageSize: 5 },
                         height: 178, selectable: "row", scrollable: true, sortable: true,
+                        filterable: true,
                         columns: [
-                            { field: "LastCompanyTitle", title: "Company Name", width: 200 },
-                            { field: "Address", title: "Company Address", width: 330 }
+                            { field: "LastCompanyTitle", title: "Company Name", width: 200, filterable: true },
+                            { field: "Address", title: "Company Address", width: 330, filterable: true }
                         ],
                         change: function () {
                             var selected = this.dataItem(this.select());
@@ -3922,11 +3934,11 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         template: "No previous employment records are available for this employee."
                     },
                     columns: [
-                        { field: "LastCompanyTitle", title: "Company", width: 190 },
-                        { field: "Address", title: "Address", width: 260 },
-                        { field: "StartDate", title: "Start Date", width: 125, format: "{0:dd-MMM-yyyy}" },
-                        { field: "EndDate", title: "End Date", width: 125, format: "{0:dd-MMM-yyyy}" },
-                        { field: "Comments", title: "More Details", width: 300 }
+                        { field: "LastCompanyTitle", title: "Company Name", width: 200 },
+                        { field: "Address", title: "Address", width: 350 },
+                        { field: "StartDate", title: "Start Date", width: 100, format: "{0:dd-MMM-yyyy}" },
+                        { field: "EndDate", title: "End Date", width: 100, format: "{0:dd-MMM-yyyy}" },
+                        { field: "Comments", title: "More Details", width: 350 }
                     ]
                 });
             }
@@ -4660,7 +4672,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     return "<div class='employee-profile-panel'>" +
                         "<div class='d-flex justify-content-between align-items-center mb-2'>" +
                         "<h6 class='mb-0'>Previous Experience</h6>" +
-                        "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><span aria-hidden='true' class='pe-add-icon'>+</span><span class='sr-only'>Add New</span></button></div>" +
+                        "<button type='button' id='addPreviousExperience' class='btn btn-sm btn-primary pe-add-button' title='Add New Previous Experience' aria-label='Add New Previous Experience'><i aria-hidden='true' class='fa-solid fa-plus pe-add-icon'></i></button></div>" +
                         "<div id='previousExperienceGrid'></div></div>";
                 }
                 if (section === "Leaves Information") {
@@ -4710,10 +4722,10 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         "<div class='employee-salary-profile-top'>" +
                         "<div class='employee-salary-field'><label for='employeeSalaryTaxScheme'>Tax Scheme</label><input id='employeeSalaryTaxScheme' /></div>" +
                         "<div class='employee-salary-field employee-salary-effective'><label for='employeeSalaryEffectiveFrom'>Effective From</label><input id='employeeSalaryEffectiveFrom' class='form-control form-control-sm' type='text' /></div>" +
+                        "<a href='javascript:void(0)' id='employeeSalaryYearlyInfoLink' class='employee-salary-yearly-link'>Yearly Salary Info</a>" +
                         "</div>" +
                         "<div class='d-flex align-items-center employee-salary-grid-heading'>" +
                         "<div class='employee-salary-grid-title'>Salary Profile Details</div>" +
-                        "<a href='javascript:void(0)' id='employeeSalaryYearlyInfoLink' class='employee-salary-yearly-link'>Yearly Salary Info</a>" +
                         "</div>" +
                         "<div id='employeeSalaryProfileGrid'></div>" +
                         "<div class='employee-salary-net-row'><strong>Net Payable For the Month (Total Earnings - Total Deductions + Reimbursement)</strong>" +
