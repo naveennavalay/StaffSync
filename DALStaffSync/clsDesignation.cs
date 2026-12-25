@@ -18,6 +18,13 @@ namespace DALStaffSync
             return objDesignation.GetDesignationList();
         }
 
+        // Includes active and inactive records while excluding soft-deleted records.
+        // Used by the Master Data Management Designation List page.
+        public List<DesignationModel> GetAllDesignationList()
+        {
+            return objDesignation.GetAllDesignationList();
+        }
+
         public List<DesignationModel> GetDesignationList(string filterText)
         {
             return objDesignation.GetDesignationList(filterText);

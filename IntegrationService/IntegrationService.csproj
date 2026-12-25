@@ -156,6 +156,7 @@
     <Compile Include="Areas\HelpPage\SampleGeneration\TextSample.cs" />
     <Compile Include="Areas\HelpPage\XmlDocumentationProvider.cs" />
     <Compile Include="Controllers\AssetAllotmentController.cs" />
+    <Compile Include="Controllers\DesignationMasterDataManagementController.cs" />
     <Compile Include="Controllers\EmployeeAdvanceController.cs" />
     <Compile Include="Controllers\EmployeeAdvanceRepaymentController.cs" />
     <Compile Include="Controllers\EmployeeApprovalController.cs" />

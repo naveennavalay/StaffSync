@@ -1,0 +1,1576 @@
+﻿@{
+    ViewData["Title"] = "Designation List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+    var designationsJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.Designations ?? new List<object>());
+}
+
+<div class="container-fluid designation-page"
+     id="designationPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("DesignationListData", "DesignationMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateDesignation", "DesignationMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateDesignation", "DesignationMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("SetDesignationStatus", "DesignationMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteDesignation", "DesignationMasterDataManagement", new { client = clientSlug })">
+
+    <div class="designation-page-header mb-4">
+        <div class="designation-heading-row">
+            <div>
+                <div class="designation-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="designation-heading mb-1">Designation List</h3>
+                <div class="designation-subtitle">Manage designations and view employee allocation.</div>
+            </div>
+            <div class="designation-toolbar-actions">
+                <span class="designation-overview-label">
+                    <i class="fa fa-circle" aria-hidden="true"></i> Designation overview
+                </span>
+                <div class="designation-action-dropdown" id="designationActionDropdownContainer">
+                    <button type="button"
+                            class="designation-action-toggle"
+                            id="designationActionToggle"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="designationActionMenu">
+                        <span>Action</span><span class="designation-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="designation-action-menu"
+                         id="designationActionMenu"
+                         role="menu"
+                         aria-labelledby="designationActionToggle"
+                         hidden>
+                        <button type="button"
+                                class="designation-action-menu-item"
+                                role="menuitem"
+                                id="newDesignationButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Designation
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="designation-page-refresh" id="refreshDesignations"
+                        title="Refresh designation list" aria-label="Refresh designation list">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card designation-summary-panel mb-4">
+        <div class="card-body">
+            <div class="designation-summary-grid">
+                <div>
+                    <div class="designation-summary-card">
+                        <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                        <div>
+                            <div class="summary-label">Total Designations</div>
+                            <div class="summary-value" id="totalDesignationCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="designation-summary-card">
+                        <div class="summary-icon employees"><i class="fa fa-users"></i></div>
+                        <div>
+                            <div class="summary-label">Employees Allocated</div>
+                            <div class="summary-value" id="totalDesignationEmployees">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="designation-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Active Designations</div>
+                            <div class="summary-value" id="activeDesignationCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="designation-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Inactive Designations</div>
+                            <div class="summary-value" id="inactiveDesignationCount">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">DESIGNATIONS</div>
+        <div class="small text-muted" id="designationResultCount"></div>
+    </div>
+
+    <div id="designationCards" class="designation-card-grid" aria-live="polite"></div>
+    <!-- Update Designation Modal -->
+    <div class="modal fade" id="updateDesignationModal" tabindex="-1" aria-labelledby="updateDesignationTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content designation-modal">
+                <div class="modal-header designation-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="updateDesignationTitle">Update Designation</h5>
+                        <div class="small text-muted" id="designationModalSubtitle">Edit designation information</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="updateDesignationForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="editDesignationId" name="DesignationID">
+                        <div class="mb-3" id="designationCodeFieldGroup">
+                            <label for="editDesignationCode" class="form-label">Designation Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editDesignationCode" name="DesignationCode" maxlength="30" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editDesignationTitle" class="form-label">Designation Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editDesignationTitle" name="DesignationTitle" maxlength="100" required>
+                        </div>
+                        <div class="mb-0">
+                            <label for="editDesignationInitial" class="form-label">Designation Initial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control text-uppercase" id="editDesignationInitial" name="DesignationInitial" maxlength="10" required>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="designationFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer designation-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveDesignationButton" disabled>
+                            <i class="fa fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Designation Disable/Delete Confirmation Modal -->
+    <div class="modal fade" id="designationConfirmModal" tabindex="-1" aria-labelledby="designationConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content designation-confirm-modal">
+                <div class="modal-header designation-confirm-header">
+                    <h5 class="modal-title" id="designationConfirmTitle">Confirm Designation Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body designation-confirm-body">
+                    <p class="designation-confirm-question" id="designationConfirmMessage"></p>
+                    <div class="designation-confirm-details">
+                        <div class="designation-confirm-detail-row">
+                            <span>Designation Code</span>
+                            <strong id="confirmDesignationCode">—</strong>
+                        </div>
+                        <div class="designation-confirm-detail-row">
+                            <span>Designation Title</span>
+                            <strong id="confirmDesignationName">—</strong>
+                        </div>
+                        <div class="designation-confirm-detail-row">
+                            <span>Designation Initial</span>
+                            <strong id="confirmDesignationInitial">—</strong>
+                        </div>
+                    </div>
+                    <p class="designation-confirm-note" id="designationConfirmNote"></p>
+                </div>
+                <div class="modal-footer designation-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelDesignationAction">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmDesignationAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade designation-result-modal" id="designationResultModal"
+         tabindex="-1" aria-labelledby="designationResultTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered designation-result-dialog">
+            <div class="modal-content designation-result-content">
+                <div class="modal-body text-center">
+                    <div class="designation-result-icon" id="designationResultIcon" aria-hidden="true">✓</div>
+                    <h5 class="designation-result-title" id="designationResultTitle">Success</h5>
+                    <p class="designation-result-message" id="designationResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary designation-result-ok"
+                            data-bs-dismiss="modal">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        #designationResultModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #designationResultModal .designation-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #designationResultModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #designationResultModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .designation-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .designation-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .designation-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .designation-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .designation-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .designation-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .designation-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
+        .designation-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .designation-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .designation-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .designation-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .designation-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .designation-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .designation-action-toggle:hover, .designation-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .designation-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .designation-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .designation-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .designation-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .designation-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .designation-action-menu-item:hover, .designation-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .designation-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .designation-page-refresh:hover, .designation-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .designation-page-header {
+            width: 100%;
+        }
+
+        .designation-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .designation-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .designation-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .designation-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .designation-search-row {
+            margin-top: 12px;
+        }
+
+        .designation-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .designation-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .designation-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .designation-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .designation-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .designation-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .designation-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .designation-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .designation-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .designation-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .designation-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .designation-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .designation-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .designation-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .designation-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .designation-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .designation-search {
+            width: min(330px, 65vw);
+        }
+
+            .designation-search .input-group-text, .designation-search .form-control, .designation-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .designation-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .designation-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .designation-summary-panel > .card-body {
+                padding: 16px;
+            }
+
+        .designation-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .designation-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .designation-summary-grid > div:nth-child(2) .designation-summary-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+        .designation-summary-grid > div:nth-child(3) .designation-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .designation-summary-grid > div:nth-child(4) .designation-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .designation-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .designation-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .designation-card {
+            overflow: visible;
+        }
+
+            .designation-card:has(.designation-menu.show) {
+                z-index: 1065;
+            }
+
+        .designation-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #designationCards, .designation-list-content, .designation-page-content {
+            overflow: visible !important;
+        }
+
+        .designation-card-grid > .designation-card {
+            min-width: 0;
+        }
+
+        .designation-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .designation-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .designation-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .designation-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .designation-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .designation-initial {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .designation-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .designation-menu-button:hover, .designation-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .designation-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .designation-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .designation-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .designation-employee-count {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .designation-employee-count strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .designation-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .designation-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .designation-status.inactive {
+                color: #a27b35;
+            }
+
+                .designation-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .designation-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .designation-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .designation-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .designation-card .dropdown {
+            position: relative;
+        }
+
+        .designation-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .designation-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .designation-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .designation-menu .dropdown-item:hover, .designation-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .designation-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .designation-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .designation-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .designation-menu .dropdown-item.text-danger, .designation-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .designation-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .designation-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #updateDesignationModal,
+        #designationConfirmModal,
+        #designationResultModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #updateDesignationModal.show,
+            #designationConfirmModal.show,
+            #designationResultModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #updateDesignationModal .modal-dialog,
+        #designationConfirmModal .modal-dialog,
+        #designationResultModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #designationConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #designationResultModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
+        #updateDesignationModal .modal-content,
+        #designationConfirmModal .modal-content,
+        #designationResultModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #updateDesignationModal .modal-header,
+        #designationConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #updateDesignationModal .modal-body,
+        #designationConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #updateDesignationModal .modal-footer,
+        #designationConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateDesignationModal .btn,
+        #designationConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #updateDesignationModal .btn-primary,
+        #designationConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #designationConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #updateDesignationModal .btn-light,
+        #designationConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #updateDesignationModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #updateDesignationModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #updateDesignationModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #updateDesignationModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #updateDesignationModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #updateDesignationModal .text-danger {
+            color: #c84d58;
+        }
+
+        #updateDesignationModal .btn-close,
+        #designationConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #updateDesignationModal .btn-close::before,
+            #designationConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #updateDesignationModal .modal-dialog, #designationConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .designation-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .designation-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .designation-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .designation-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateDesignationForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateDesignationForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateDesignationForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .designation-card-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .designation-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .designation-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .designation-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .designation-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .designation-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .designation-page {
+                padding: 16px 12px 24px;
+            }
+
+            .designation-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .designation-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .designation-search-row {
+                margin-top: 10px;
+            }
+
+            .designation-toolbar {
+                width: 100%;
+            }
+
+            .designation-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .designation-refresh {
+                white-space: nowrap;
+            }
+        }
+    </style>
+
+@section Scripts {
+        <!-- Bootstrap 5 JavaScript bundle is required for Modal, Toast and Dropdown APIs used below.
+             The application layout currently provides the Bootstrap styling, but Bootstrap's
+             JavaScript bundle is not available on this page (bootstrap is undefined). -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+                integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+                crossorigin="anonymous"></script>
+        <script>
+            (() => {
+                const root = document.getElementById('designationPage');
+                if (!root) return;
+
+                // The MVC actions below are the same-origin endpoints expected by this view.
+            const urls = {
+                list: root.dataset.listUrl,
+                create: root.dataset.createUrl, // Required correction
+                update: root.dataset.updateUrl,
+                status: root.dataset.statusUrl,
+                delete: root.dataset.deleteUrl
+            };
+                const initialDesignations = @Html.Raw(designationsJson);
+                let designations = Array.isArray(initialDesignations) ? initialDesignations : [];
+                let pendingAction = null;
+                let originalFormValues = '';
+                let designationFormMode = 'update';
+
+                const cards = document.getElementById('designationCards');
+                const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateDesignationModal'));
+                const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('designationConfirmModal'));
+
+                // Keep the result modal directly under <body>. This prevents transformed,
+                // positioned or overflow-hidden page containers from shifting it to the bottom.
+                const resultModalElement = document.getElementById('designationResultModal');
+                if (resultModalElement && resultModalElement.parentElement !== document.body) {
+                    document.body.appendChild(resultModalElement);
+                }
+                const resultModal = bootstrap.Modal.getOrCreateInstance(resultModalElement);
+
+                const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
+                const antiForgeryToken = () => document.querySelector('#updateDesignationForm input[name="__RequestVerificationToken"]')?.value || '';
+
+                function showResultMessage(message, isError = false) {
+                    const icon = document.getElementById('designationResultIcon');
+                    icon.textContent = isError ? '!' : '✓';
+                    icon.classList.toggle('is-error', isError);
+
+                    document.getElementById('designationResultTitle').textContent =
+                        isError ? 'Unable to Complete' : 'Success';
+                    document.getElementById('designationResultMessage').textContent = message;
+
+                    resultModal.show();
+                }
+
+                function escapeHtml(value) {
+                    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[ch]));
+                }
+
+                function render() {
+                    const filtered = designations;
+
+                    const totalEmployees = designations.reduce((sum, d) => sum + Number(get(d, 'EmployeeCount', 'employeeCount') ?? 0), 0);
+                    document.getElementById('totalDesignationCount').textContent = designations.length;
+                    document.getElementById('totalDesignationEmployees').textContent = totalEmployees;
+                    document.getElementById('activeDesignationCount').textContent =
+                        designations.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
+                    document.getElementById('inactiveDesignationCount').textContent =
+                        designations.filter(d => get(d, 'IsActive', 'isActive') !== true || get(d, 'IsDeleted', 'isDeleted') === true).length;
+                    document.getElementById('designationResultCount').textContent =
+                        `${filtered.length} designation${filtered.length === 1 ? '' : 's'}`;
+
+                    cards.innerHTML = filtered.map(d => {
+                        const id = Number(get(d, 'DesignationID', 'designationID'));
+                        const code = escapeHtml(get(d, 'DesignationCode', 'designationCode'));
+                        const title = escapeHtml(get(d, 'DesignationTitle', 'designationTitle'));
+                        const initial = escapeHtml(get(d, 'DesignationInitial', 'designationInitial'));
+                        const count = Number(get(d, 'EmployeeCount', 'employeeCount') ?? 0);
+                        const active = get(d, 'IsActive', 'isActive') === true;
+                        const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const status = active && !deleted
+                            ? '<span class="designation-status">Active</span>'
+                            : '<span class="designation-status inactive">Inactive</span>';
+
+                        return `<article class="designation-card">
+                                <div class="designation-card-top">
+                                    <div class="designation-initial">${initial || '—'}</div>
+                                    <div class="dropdown">
+                                        <button class="designation-menu-button" type="button" data-bs-toggle="dropdown"
+                                                aria-expanded="false" aria-label="Designation options">
+                                            <i class="fa fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark designation-menu">
+                                            <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}">
+                                                <i class="fa fa-pencil"></i> Update</button></li>
+                                            <li><button class="dropdown-item" type="button" data-action="${active && !deleted ? 'disable' : 'enable'}" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa ${active && !deleted ? 'fa-ban' : 'fa-check-circle'}"></i> ${active && !deleted ? 'Disable' : 'Enable'}</button></li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa fa-trash"></i> Delete</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <h5 class="designation-card-title">${title}</h5>
+                                <div class="designation-code">Designation Code: <strong>${code}</strong></div>
+                                <div class="designation-card-divider"></div>
+                                <div class="designation-employee-count mt-auto">
+                                    <span><i class="fa fa-users me-1"></i> Employees</span>
+                                    <strong>${count}</strong>
+                                </div>
+                                <div class="mt-2">${status}</div>
+                        </article>`;
+                    }).join('');
+
+                }
+
+                async function loadDesignations() {
+                    if (!urls.list) {
+                        render();
+                        return;
+                    }
+                    try {
+                        const response = await fetch(urls.list, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+                        if (!response.ok) throw new Error('Designation list could not be loaded.');
+                        const payload = await response.json();
+                        if (payload.success === false) throw new Error(payload.message || 'Designation list could not be loaded.');
+                        designations = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
+                        render();
+                    } catch (error) {
+                        showResultMessage(error.message || 'Unable to load designations.', true);
+                    } finally {
+                        // No loading panel is rendered on this page.
+                    }
+                }
+
+                function openUpdate(id) {
+                    designationFormMode = 'update';
+                    const d = designations.find(x => Number(get(x, 'DesignationID', 'designationID')) === Number(id));
+                    if (!d) return;
+                    document.getElementById('editDesignationId').value = get(d, 'DesignationID', 'designationID') ?? '';
+                    document.getElementById('editDesignationCode').value = get(d, 'DesignationCode', 'designationCode') ?? '';
+                    document.getElementById('designationCodeFieldGroup').style.display = '';
+                    document.getElementById('editDesignationCode').disabled = false;
+                    document.getElementById('editDesignationCode').required = true;
+                    document.getElementById('editDesignationCode').readOnly = true;
+                    document.getElementById('updateDesignationTitle').textContent = 'Update Designation';
+                    document.getElementById('saveDesignationButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                    document.getElementById('editDesignationTitle').value = get(d, 'DesignationTitle', 'designationTitle') ?? '';
+                    document.getElementById('editDesignationInitial').value = get(d, 'DesignationInitial', 'designationInitial') ?? '';
+                    document.getElementById('designationModalSubtitle').textContent = `${get(d, 'DesignationCode', 'designationCode') ?? ''} · ${get(d, 'DesignationTitle', 'designationTitle') ?? ''}`;
+                    document.getElementById('designationFormError').classList.add('d-none');
+                    originalFormValues = Array.from(new FormData(document.getElementById('updateDesignationForm')).entries())
+                        .map(x => x.join('=')).join('&');
+                    document.getElementById('saveDesignationButton').disabled = true;
+                    editModal.show();
+                }
+
+                function openCreate() {
+                    designationFormMode = 'create';
+                    const form = document.getElementById('updateDesignationForm');
+                    form.reset();
+                    document.getElementById('editDesignationId').value = '';
+                    document.getElementById('designationCodeFieldGroup').style.display = 'none';
+                    // Designation Code is generated by the server for new designations.
+                    // Disable and remove required validation while its field is hidden.
+                    document.getElementById('editDesignationCode').required = false;
+                    document.getElementById('editDesignationCode').disabled = true;
+                    document.getElementById('editDesignationCode').readOnly = true;
+                    document.getElementById('updateDesignationTitle').textContent = 'New Designation';
+                    document.getElementById('designationModalSubtitle').textContent = 'Enter the new designation information';
+                    document.getElementById('designationFormError').classList.add('d-none');
+                    document.getElementById('saveDesignationButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Designation';
+                    document.getElementById('saveDesignationButton').disabled = true;
+                    originalFormValues = '';
+                    editModal.show();
+                }
+
+                function askAction(action, id) {
+                    const d = designations.find(x => Number(get(x, 'DesignationID', 'designationID')) === Number(id));
+                    if (!d) return;
+                    pendingAction = { action, id: Number(id) };
+                    const title = get(d, 'DesignationTitle', 'designationTitle') || 'this designation';
+                    const code = get(d, 'DesignationCode', 'designationCode') || '';
+                    const initial = get(d, 'DesignationInitial', 'designationInitial') || '';
+                    document.getElementById('designationConfirmTitle').textContent =
+                        action === 'disable' ? 'Confirm Designation Disable' :
+                        action === 'enable' ? 'Confirm Designation Enable' : 'Confirm Designation Delete';
+                    document.getElementById('designationConfirmMessage').textContent =
+                        action === 'disable'
+                            ? 'Are you sure you want to disable the following designation record?'
+                            : action === 'enable'
+                                ? 'Are you sure you want to enable the following designation record?'
+                                : 'Are you sure you want to delete the following designation record?';
+                    document.getElementById('confirmDesignationCode').textContent = code;
+                    document.getElementById('confirmDesignationName').textContent = title;
+                    document.getElementById('confirmDesignationInitial').textContent = initial;
+                    document.getElementById('designationConfirmNote').textContent =
+                        action === 'disable'
+                            ? 'The designation will be marked as inactive and will no longer be available for new employee assignments. The designation record will remain in the system.'
+                            : action === 'enable'
+                                ? 'The designation will be marked as active and will be available for employee assignments.'
+                                : 'The designation will be marked as deleted and removed from the active designation list. The designation record will be retained in the system.';
+                    document.getElementById('confirmDesignationAction').textContent =
+                        action === 'disable' ? 'Yes, Disable' :
+                        action === 'enable' ? 'Yes, Enable' : 'Yes, Delete';
+                    document.getElementById('confirmDesignationAction').className =
+                        action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                    confirmModal.show();
+                }
+
+                async function postJson(url, body) {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken(),
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || payload.success === false) {
+                        throw new Error(payload.message || 'The designation operation could not be completed.');
+                    }
+                    return payload;
+                }
+
+                cards.addEventListener('click', event => {
+                    const actionButton = event.target.closest('[data-action]');
+                    if (!actionButton) return;
+                    const { action, id } = actionButton.dataset;
+                    if (action === 'update') openUpdate(id);
+                    else askAction(action, id);
+                });
+
+                document.getElementById('updateDesignationForm').addEventListener('input', () => {
+                    const form = document.getElementById('updateDesignationForm');
+                    const current = Array.from(new FormData(form).entries()).map(x => x.join('=')).join('&');
+                    const complete = (designationFormMode === 'create' || document.getElementById('editDesignationCode').value.trim()) &&
+                        document.getElementById('editDesignationTitle').value.trim() &&
+                        document.getElementById('editDesignationInitial').value.trim();
+                    document.getElementById('saveDesignationButton').disabled = !complete ||
+                        (designationFormMode === 'update' && current === originalFormValues);
+                });
+
+                document.getElementById('updateDesignationForm').addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const button = document.getElementById('saveDesignationButton');
+                    button.disabled = true;
+                    try {
+                        const payload = {
+                            DesignationID: Number(document.getElementById('editDesignationId').value) || 0,
+                            DesignationCode: designationFormMode === 'create' ? null : document.getElementById('editDesignationCode').value.trim(),
+                            DesignationTitle: document.getElementById('editDesignationTitle').value.trim(),
+                            DesignationInitial: document.getElementById('editDesignationInitial').value.trim().toUpperCase()
+                        };
+                        const savedAsNew = designationFormMode === 'create';
+                        await postJson(savedAsNew ? urls.create : urls.update, payload);
+                        editModal.hide();
+                        await loadDesignations();
+                        showResultMessage(savedAsNew
+                            ? 'Designation created successfully.'
+                            : 'Designation updated successfully.');
+                    } catch (error) {
+                        document.getElementById('designationFormError').textContent = error.message;
+                        document.getElementById('designationFormError').classList.remove('d-none');
+                        button.disabled = false;
+                    }
+                });
+
+                document.getElementById('confirmDesignationAction').addEventListener('click', async () => {
+                    if (!pendingAction) return;
+                    const button = document.getElementById('confirmDesignationAction');
+                    button.disabled = true;
+                    try {
+                        // Normalize the action so comparisons work regardless of casing or whitespace.
+                        const selectedAction = String(pendingAction.action || '')
+                            .trim()
+                            .toLowerCase();
+
+                        const url = selectedAction === 'delete' ? urls.delete : urls.status;
+                        let payload;
+
+                        if (selectedAction === 'delete') {
+                            payload = { DesignationID: pendingAction.id };
+                        } else if (selectedAction === 'enable' || selectedAction === 'disable') {
+                            // Enable must send true; Disable must send false.
+                            const isActive = selectedAction === 'enable';
+
+                            payload = {
+                                DesignationID: pendingAction.id,
+                                IsActive: isActive
+                            };
+                        } else {
+                            throw new Error('Invalid designation action.');
+                        }
+
+                        await postJson(url, payload);
+                        confirmModal.hide();
+                        pendingAction = null;
+                        await loadDesignations();
+                        showResultMessage(
+                            selectedAction === 'disable'
+                                ? 'Designation disabled successfully.'
+                                : selectedAction === 'enable'
+                                    ? 'Designation enabled successfully.'
+                                    : 'Designation deleted successfully.'
+                        );
+                    } catch (error) {
+                        showResultMessage(error.message, true);
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            // Designation Action dropdown: same click-only behaviour as MyLeaves.
+                const actionDropdown = document.getElementById('designationActionDropdownContainer');
+                const actionToggle = document.getElementById('designationActionToggle');
+                const actionMenu = document.getElementById('designationActionMenu');
+
+                function setDesignationActionMenuOpen(isOpen) {
+                    actionMenu.hidden = !isOpen;
+                    actionToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                }
+
+                actionToggle.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDesignationActionMenuOpen(actionMenu.hidden);
+                });
+
+                actionMenu.addEventListener('click', event => {
+                    if (event.target.closest('#newDesignationButton')) {
+                        setDesignationActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('click', event => {
+                    if (!actionDropdown.contains(event.target)) {
+                        setDesignationActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        setDesignationActionMenuOpen(false);
+                    }
+                });
+
+                document.getElementById('newDesignationButton').addEventListener('click', openCreate);
+                document.getElementById('refreshDesignations').addEventListener('click', loadDesignations);
+
+                render();
+                loadDesignations();
+            })();
+        </script>
+}
