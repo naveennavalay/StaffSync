@@ -177,26 +177,90 @@
         </div>
     </div>
 
-    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1095;">
-        <div id="departmentToast"
-             class="toast align-items-center text-bg-success border-0 shadow"
-             role="alert"
-             aria-live="assertive"
-             aria-atomic="true"
-             data-bs-autohide="true"
-             data-bs-delay="3500">
-            <div class="d-flex">
-                <div class="toast-body d-flex align-items-center gap-2" id="departmentToastMessage">
-                    <i class="fa fa-check-circle" aria-hidden="true"></i>
-                    <span></span>
+    <div class="modal fade department-result-modal" id="departmentResultModal"
+         tabindex="-1" aria-labelledby="departmentResultTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered department-result-dialog">
+            <div class="modal-content department-result-content">
+                <div class="modal-body text-center">
+                    <div class="department-result-icon" id="departmentResultIcon" aria-hidden="true">✓</div>
+                    <h5 class="department-result-title" id="departmentResultTitle">Success</h5>
+                    <p class="department-result-message" id="departmentResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary department-result-ok"
+                            data-bs-dismiss="modal">
+                        OK
+                    </button>
                 </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto"
-                        data-bs-dismiss="toast" aria-label="Close"></button>
             </div>
         </div>
     </div>
 
     <style>
+        #departmentResultModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #departmentResultModal .department-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #departmentResultModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #departmentResultModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .department-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .department-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .department-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .department-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .department-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .department-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .department-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
         .department-page {
             padding: 22px 24px 30px;
             color: #26364a;
@@ -844,7 +908,8 @@
         }
         /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
         #updateDepartmentModal,
-        #departmentConfirmModal {
+        #departmentConfirmModal,
+        #departmentResultModal {
             display: none !important;
             position: fixed;
             inset: 0;
@@ -856,7 +921,8 @@
         }
 
             #updateDepartmentModal.show,
-            #departmentConfirmModal.show {
+            #departmentConfirmModal.show,
+            #departmentResultModal.show {
                 display: block !important;
             }
         /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
@@ -865,7 +931,8 @@
         }
 
         #updateDepartmentModal .modal-dialog,
-        #departmentConfirmModal .modal-dialog {
+        #departmentConfirmModal .modal-dialog,
+        #departmentResultModal .modal-dialog {
             position: relative;
             width: auto;
             margin: 1.75rem auto;
@@ -878,8 +945,17 @@
             max-width: 420px;
         }
 
+        #departmentResultModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
         #updateDepartmentModal .modal-content,
-        #departmentConfirmModal .modal-content {
+        #departmentConfirmModal .modal-content,
+        #departmentResultModal .modal-content {
             position: relative;
             display: flex;
             flex-direction: column;
@@ -1171,30 +1247,28 @@
                 const cards = document.getElementById('departmentCards');
                 const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateDepartmentModal'));
                 const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('departmentConfirmModal'));
-                const toastElement = document.getElementById('departmentToast');
-                const toast = bootstrap.Toast.getOrCreateInstance(toastElement, {
-                    animation: true,
-                    autohide: true,
-                    delay: 3500
-                });
+
+                // Keep the result modal directly under <body>. This prevents transformed,
+                // positioned or overflow-hidden page containers from shifting it to the bottom.
+                const resultModalElement = document.getElementById('departmentResultModal');
+                if (resultModalElement && resultModalElement.parentElement !== document.body) {
+                    document.body.appendChild(resultModalElement);
+                }
+                const resultModal = bootstrap.Modal.getOrCreateInstance(resultModalElement);
 
                 const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
                 const antiForgeryToken = () => document.querySelector('#updateDepartmentForm input[name="__RequestVerificationToken"]')?.value || '';
 
-                function showToast(message, isError = false) {
-                    toastElement.classList.toggle('text-bg-danger', isError);
-                    toastElement.classList.toggle('text-bg-success', !isError);
+                function showResultMessage(message, isError = false) {
+                    const icon = document.getElementById('departmentResultIcon');
+                    icon.textContent = isError ? '!' : '✓';
+                    icon.classList.toggle('is-error', isError);
 
-                    const messageContainer = document.getElementById('departmentToastMessage');
-                    const icon = messageContainer.querySelector('i');
-                    const text = messageContainer.querySelector('span');
+                    document.getElementById('departmentResultTitle').textContent =
+                        isError ? 'Unable to Complete' : 'Success';
+                    document.getElementById('departmentResultMessage').textContent = message;
 
-                    icon.className = isError
-                        ? 'fa fa-exclamation-circle'
-                        : 'fa fa-check-circle';
-                    text.textContent = message;
-
-                    toast.show();
+                    resultModal.show();
                 }
 
                 function escapeHtml(value) {
@@ -1273,7 +1347,7 @@
                         departments = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
                         render();
                     } catch (error) {
-                        showToast(error.message || 'Unable to load departments.', true);
+                        showResultMessage(error.message || 'Unable to load departments.', true);
                     } finally {
                         // No loading panel is rendered on this page.
                     }
@@ -1403,8 +1477,10 @@
                         const savedAsNew = departmentFormMode === 'create';
                         await postJson(savedAsNew ? urls.create : urls.update, payload);
                         editModal.hide();
-                        showToast(savedAsNew ? 'Department created successfully.' : 'Department updated successfully.');
                         await loadDepartments();
+                        showResultMessage(savedAsNew
+                            ? 'Department created successfully.'
+                            : 'Department updated successfully.');
                     } catch (error) {
                         document.getElementById('departmentFormError').textContent = error.message;
                         document.getElementById('departmentFormError').classList.remove('d-none');
@@ -1441,17 +1517,17 @@
 
                         await postJson(url, payload);
                         confirmModal.hide();
-                        showToast(
+                        pendingAction = null;
+                        await loadDepartments();
+                        showResultMessage(
                             selectedAction === 'disable'
                                 ? 'Department disabled successfully.'
                                 : selectedAction === 'enable'
                                     ? 'Department enabled successfully.'
                                     : 'Department deleted successfully.'
                         );
-                        pendingAction = null;
-                        await loadDepartments();
                     } catch (error) {
-                        showToast(error.message, true);
+                        showResultMessage(error.message, true);
                     } finally {
                         button.disabled = false;
                     }
