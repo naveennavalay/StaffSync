@@ -82,6 +82,15 @@
                 </div>
             </div>
         </div>
+        <div>
+            <div class="department-summary-card">
+                <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                <div>
+                    <div class="summary-label">Inactive Departments</div>
+                    <div class="summary-value" id="inactiveDepartmentCount">—</div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -477,7 +486,7 @@
 
         .department-summary-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 12px;
         }
 
@@ -506,6 +515,12 @@
             border-left-color: #d89b36;
         }
 
+        .department-summary-grid > div:nth-child(4) .department-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
         .summary-icon {
             width: 44px;
             height: 44px;
@@ -525,6 +540,11 @@
             .summary-icon.active {
                 background: #eef8f0;
                 color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
             }
 
         .summary-label {
@@ -1112,7 +1132,6 @@
                 // The MVC actions below are the same-origin endpoints expected by this view.
                 const urls = {
                     list: root.dataset.listUrl,
-                    create: root.dataset.createUrl,
                     update: root.dataset.updateUrl,
                     disable: root.dataset.disableUrl,
                     delete: root.dataset.deleteUrl
@@ -1154,6 +1173,8 @@
                     document.getElementById('totalDepartmentEmployees').textContent = totalEmployees;
                     document.getElementById('activeDepartmentCount').textContent =
                         departments.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
+                    document.getElementById('inactiveDepartmentCount').textContent =
+                        departments.filter(d => get(d, 'IsActive', 'isActive') !== true || get(d, 'IsDeleted', 'isDeleted') === true).length;
                     document.getElementById('departmentResultCount').textContent =
                         `${filtered.length} department${filtered.length === 1 ? '' : 's'}`;
 
