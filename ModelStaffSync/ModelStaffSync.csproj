@@ -128,6 +128,7 @@
     <Compile Include="SchedulerJobMasterAndSetting.cs" />
     <Compile Include="SchedulerJobSetting.cs" />
     <Compile Include="PrintSettings.cs" />
+    <Compile Include="WeeklyOffModel.cs" />
     <Compile Include="WklyOffProfileDetailsInfo.cs" />
     <Compile Include="WklyOffProfileMasInfo.cs" />
     <Compile Include="EmployeeWklyOffInfo.cs" />

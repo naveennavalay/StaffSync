@@ -1,4 +1,4 @@
-﻿//using C1.Framework;
+//using C1.Framework;
 using ModelStaffSync;
 using Newtonsoft.Json;
 //using Org.BouncyCastle.Asn1.X509;
@@ -147,5 +147,11 @@ namespace DALStaffSync
 
             return affectedRows;
         }
+        public DataTable GetAllWeeklyOffProfiles() => objWeeklyOffInfo.GetAllWeeklyOffProfiles();
+        public int CreateWeeklyOffProfile(string title, DateTime effectiveDate, bool isActive) => objWeeklyOffInfo.CreateWeeklyOffProfile(title, effectiveDate, isActive);
+        public int UpdateWeeklyOffProfile(int id, string title, DateTime effectiveDate, bool isActive) => objWeeklyOffInfo.UpdateWeeklyOffProfile(id, title, effectiveDate, isActive);
+        public int SetWeeklyOffProfileStatus(int id, bool isActive) => objWeeklyOffInfo.SetWeeklyOffProfileStatus(id, isActive);
+        public int SoftDeleteWeeklyOffProfile(int id) => objWeeklyOffInfo.SoftDeleteWeeklyOffProfile(id);
+
     }
 }

@@ -1,0 +1,1563 @@
+@{
+    ViewData["Title"] = "Weekly Off List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+    var weeklyOffProfilesJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.WeeklyOffProfiles ?? new List<object>());
+}
+
+<div class="container-fluid weeklyOff-page"
+     id="weeklyOffPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("WeeklyOffListData", "WeeklyOffListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateWeeklyOff", "WeeklyOffListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateWeeklyOff", "WeeklyOffListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("SetWeeklyOffStatus", "WeeklyOffListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteWeeklyOff", "WeeklyOffListMasterDataManagement", new { client = clientSlug })">
+
+    <div class="weeklyOff-page-header mb-4">
+        <div class="weeklyOff-heading-row">
+            <div>
+                <div class="weeklyOff-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="weeklyOff-heading mb-1">Weekly Off List</h3>
+                <div class="weeklyOff-subtitle">Manage weeklyOffProfiles and view their weekly off information.</div>
+            </div>
+            <div class="weeklyOff-toolbar-actions">
+                <span class="weeklyOff-overview-label">
+                    <i class="fa fa-circle" aria-hidden="true"></i> Weekly Off overview
+                </span>
+                <div class="weeklyOff-action-dropdown" id="weeklyOffActionDropdownContainer">
+                    <button type="button"
+                            class="weeklyOff-action-toggle"
+                            id="weeklyOffActionToggle"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="weeklyOffActionMenu">
+                        <span>Action</span><span class="weeklyOff-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="weeklyOff-action-menu"
+                         id="weeklyOffActionMenu"
+                         role="menu"
+                         aria-labelledby="weeklyOffActionToggle"
+                         hidden>
+                        <button type="button"
+                                class="weeklyOff-action-menu-item"
+                                role="menuitem"
+                                id="newWeeklyOffButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Weekly Off
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="weeklyOff-page-refresh" id="refreshWeeklyOffProfiles"
+                        title="Refresh weeklyOff list" aria-label="Refresh weeklyOff list">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card weeklyOff-summary-panel mb-4">
+        <div class="card-body">
+            <div class="weeklyOff-summary-grid">
+                <div>
+                    <div class="weeklyOff-summary-card">
+                        <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                        <div>
+                            <div class="summary-label">Total Weekly Off Profiles</div>
+                            <div class="summary-value" id="totalWeeklyOffCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="weeklyOff-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Active Weekly Off Profiles</div>
+                            <div class="summary-value" id="activeWeeklyOffCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="weeklyOff-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Inactive Weekly Off Profiles</div>
+                            <div class="summary-value" id="inactiveWeeklyOffCount">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">WEEKLY OFF PROFILES</div>
+        <div class="small text-muted" id="weeklyOffResultCount"></div>
+    </div>
+
+    <div id="weeklyOffCards" class="weeklyOff-card-grid" aria-live="polite"></div>
+    <!-- Update Weekly Off Modal -->
+    <div class="modal fade" id="updateWeeklyOffModal" tabindex="-1" aria-labelledby="updateWklyOffTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content weeklyOff-modal">
+                <div class="modal-header weeklyOff-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="updateWklyOffTitle">Update Weekly Off</h5>
+                        <div class="small text-muted" id="weeklyOffModalSubtitle">Edit weekly off information</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="updateWeeklyOffForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="editWeeklyOffId" name="WklyOffMasID">
+                        <div class="mb-3" id="weeklyOffCodeFieldGroup">
+                            <label for="editWklyOffCode" class="form-label">Weekly Off Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editWklyOffCode" name="WklyOffCode" maxlength="30" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editWklyOffTitle" class="form-label">Weekly Off Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editWklyOffTitle" name="WklyOffTitle" maxlength="100" required>
+                        </div>
+                        <input type="hidden" id="editWeeklyOffEffectiveDate" name="WklyOffEffectiveDate">
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="weeklyOffFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer weeklyOff-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveWeeklyOffButton" disabled>
+                            <i class="fa fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly Off Disable/Delete Confirmation Modal -->
+    <div class="modal fade" id="weeklyOffConfirmModal" tabindex="-1" aria-labelledby="weeklyOffConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content weeklyOff-confirm-modal">
+                <div class="modal-header weeklyOff-confirm-header">
+                    <h5 class="modal-title" id="weeklyOffConfirmTitle">Confirm Weekly Off Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body weeklyOff-confirm-body">
+                    <p class="weeklyOff-confirm-question" id="weeklyOffConfirmMessage"></p>
+                    <div class="weeklyOff-confirm-details">
+                        <div class="weeklyOff-confirm-detail-row">
+                            <span>Weekly Off Code</span>
+                            <strong id="confirmWklyOffCode">—</strong>
+                        </div>
+                        <div class="weeklyOff-confirm-detail-row">
+                            <span>Weekly Off Title</span>
+                            <strong id="confirmWeeklyOffName">—</strong>
+                        </div>
+                        <div class="weeklyOff-confirm-detail-row">
+                            <span>Effective Date</span>
+                            <strong id="confirmWeeklyOffEffectiveDate">—</strong>
+                        </div>
+                    </div>
+                    <p class="weeklyOff-confirm-note" id="weeklyOffConfirmNote"></p>
+                </div>
+                <div class="modal-footer weeklyOff-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelWeeklyOffAction">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmWeeklyOffAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade weeklyOff-result-modal" id="weeklyOffResultModal"
+         tabindex="-1" aria-labelledby="weeklyOffResultTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered weeklyOff-result-dialog">
+            <div class="modal-content weeklyOff-result-content">
+                <div class="modal-body text-center">
+                    <div class="weeklyOff-result-icon" id="weeklyOffResultIcon" aria-hidden="true">✓</div>
+                    <h5 class="weeklyOff-result-title" id="weeklyOffResultTitle">Success</h5>
+                    <p class="weeklyOff-result-message" id="weeklyOffResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary weeklyOff-result-ok"
+                            data-bs-dismiss="modal">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        #weeklyOffResultModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #weeklyOffResultModal .weeklyOff-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #weeklyOffResultModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #weeklyOffResultModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .weeklyOff-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .weeklyOff-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .weeklyOff-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .weeklyOff-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .weeklyOff-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .weeklyOff-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .weeklyOff-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
+        .weeklyOff-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .weeklyOff-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .weeklyOff-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .weeklyOff-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .weeklyOff-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .weeklyOff-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .weeklyOff-action-toggle:hover, .weeklyOff-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .weeklyOff-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .weeklyOff-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .weeklyOff-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .weeklyOff-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .weeklyOff-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .weeklyOff-action-menu-item:hover, .weeklyOff-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .weeklyOff-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .weeklyOff-page-refresh:hover, .weeklyOff-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .weeklyOff-page-header {
+            width: 100%;
+        }
+
+        .weeklyOff-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .weeklyOff-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .weeklyOff-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .weeklyOff-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .weeklyOff-search-row {
+            margin-top: 12px;
+        }
+
+        .weeklyOff-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .weeklyOff-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .weeklyOff-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .weeklyOff-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .weeklyOff-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .weeklyOff-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .weeklyOff-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .weeklyOff-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .weeklyOff-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .weeklyOff-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .weeklyOff-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .weeklyOff-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .weeklyOff-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .weeklyOff-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .weeklyOff-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .weeklyOff-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .weeklyOff-search {
+            width: min(330px, 65vw);
+        }
+
+            .weeklyOff-search .input-group-text, .weeklyOff-search .form-control, .weeklyOff-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .weeklyOff-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .weeklyOff-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .weeklyOff-summary-panel > .card-body {
+                padding: 16px;
+            }
+
+        .weeklyOff-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .weeklyOff-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .weeklyOff-summary-grid > div:nth-child(2) .weeklyOff-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .weeklyOff-summary-grid > div:nth-child(3) .weeklyOff-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .weeklyOff-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .weeklyOff-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .weeklyOff-card {
+            overflow: visible;
+        }
+
+            .weeklyOff-card:has(.weeklyOff-menu.show) {
+                z-index: 1065;
+            }
+
+        .weeklyOff-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #weeklyOffCards, .weeklyOff-list-content, .weeklyOff-page-content {
+            overflow: visible !important;
+        }
+
+        .weeklyOff-card-grid > .weeklyOff-card {
+            min-width: 0;
+        }
+
+        .weeklyOff-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .weeklyOff-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .weeklyOff-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .weeklyOff-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .weeklyOff-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .weeklyOff-effectiveDate {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .weeklyOff-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .weeklyOff-menu-button:hover, .weeklyOff-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .weeklyOff-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .weeklyOff-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .weeklyOff-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .weeklyOff-employee-count {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .weeklyOff-employee-count strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .weeklyOff-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .weeklyOff-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .weeklyOff-status.inactive {
+                color: #a27b35;
+            }
+
+                .weeklyOff-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .weeklyOff-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .weeklyOff-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .weeklyOff-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .weeklyOff-card .dropdown {
+            position: relative;
+        }
+
+        .weeklyOff-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .weeklyOff-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .weeklyOff-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .weeklyOff-menu .dropdown-item:hover, .weeklyOff-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .weeklyOff-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .weeklyOff-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .weeklyOff-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .weeklyOff-menu .dropdown-item.text-danger, .weeklyOff-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .weeklyOff-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .weeklyOff-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #updateWeeklyOffModal,
+        #weeklyOffConfirmModal,
+        #weeklyOffResultModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #updateWeeklyOffModal.show,
+            #weeklyOffConfirmModal.show,
+            #weeklyOffResultModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #updateWeeklyOffModal .modal-dialog,
+        #weeklyOffConfirmModal .modal-dialog,
+        #weeklyOffResultModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #weeklyOffConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #weeklyOffResultModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
+        #updateWeeklyOffModal .modal-content,
+        #weeklyOffConfirmModal .modal-content,
+        #weeklyOffResultModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #updateWeeklyOffModal .modal-header,
+        #weeklyOffConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #updateWeeklyOffModal .modal-body,
+        #weeklyOffConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #updateWeeklyOffModal .modal-footer,
+        #weeklyOffConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateWeeklyOffModal .btn,
+        #weeklyOffConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #updateWeeklyOffModal .btn-primary,
+        #weeklyOffConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #weeklyOffConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #updateWeeklyOffModal .btn-light,
+        #weeklyOffConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #updateWeeklyOffModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #updateWeeklyOffModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #updateWeeklyOffModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #updateWeeklyOffModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #updateWeeklyOffModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #updateWeeklyOffModal .text-danger {
+            color: #c84d58;
+        }
+
+        #updateWeeklyOffModal .btn-close,
+        #weeklyOffConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #updateWeeklyOffModal .btn-close::before,
+            #weeklyOffConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #updateWeeklyOffModal .modal-dialog, #weeklyOffConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .weeklyOff-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .weeklyOff-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .weeklyOff-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .weeklyOff-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateWeeklyOffForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateWeeklyOffForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateWeeklyOffForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .weeklyOff-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .weeklyOff-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .weeklyOff-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .weeklyOff-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .weeklyOff-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .weeklyOff-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .weeklyOff-page {
+                padding: 16px 12px 24px;
+            }
+
+            .weeklyOff-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .weeklyOff-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .weeklyOff-search-row {
+                margin-top: 10px;
+            }
+
+            .weeklyOff-toolbar {
+                width: 100%;
+            }
+
+            .weeklyOff-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .weeklyOff-refresh {
+                white-space: nowrap;
+            }
+        }
+    </style>
+
+@section Scripts {
+        <!-- Bootstrap 5 JavaScript bundle is required for Modal, Toast and Dropdown APIs used below.
+             The application layout currently provides the Bootstrap styling, but Bootstrap's
+             JavaScript bundle is not available on this page (bootstrap is undefined). -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+                integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+                crossorigin="anonymous"></script>
+        <script>
+            (() => {
+                const root = document.getElementById('weeklyOffPage');
+                if (!root) return;
+
+                // The MVC actions below are the same-origin endpoints expected by this view.
+            const urls = {
+                list: root.dataset.listUrl,
+                create: root.dataset.createUrl, // Required correction
+                update: root.dataset.updateUrl,
+                status: root.dataset.statusUrl,
+                delete: root.dataset.deleteUrl
+            };
+                const effectiveDateWeeklyOffProfiles = @Html.Raw(weeklyOffProfilesJson);
+                let weeklyOffProfiles = Array.isArray(effectiveDateWeeklyOffProfiles) ? effectiveDateWeeklyOffProfiles : [];
+                let pendingAction = null;
+                let originalFormValues = '';
+                let weeklyOffFormMode = 'update';
+
+                const cards = document.getElementById('weeklyOffCards');
+                const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateWeeklyOffModal'));
+                const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('weeklyOffConfirmModal'));
+
+                // Keep the result modal directly under <body>. This prevents transformed,
+                // positioned or overflow-hidden page containers from shifting it to the bottom.
+                const resultModalElement = document.getElementById('weeklyOffResultModal');
+                if (resultModalElement && resultModalElement.parentElement !== document.body) {
+                    document.body.appendChild(resultModalElement);
+                }
+                const resultModal = bootstrap.Modal.getOrCreateInstance(resultModalElement);
+
+                const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
+                const antiForgeryToken = () => document.querySelector('#updateWeeklyOffForm input[name="__RequestVerificationToken"]')?.value || '';
+
+                function showResultMessage(message, isError = false) {
+                    const icon = document.getElementById('weeklyOffResultIcon');
+                    icon.textContent = isError ? '!' : '✓';
+                    icon.classList.toggle('is-error', isError);
+
+                    document.getElementById('weeklyOffResultTitle').textContent =
+                        isError ? 'Unable to Complete' : 'Success';
+                    document.getElementById('weeklyOffResultMessage').textContent = message;
+
+                    resultModal.show();
+                }
+
+                function formatWeeklyOffDate(value) {
+                    if (!value) return '—';
+
+                    const date = value instanceof Date ? value : new Date(value);
+                    if (Number.isNaN(date.getTime())) return String(value);
+
+                    return new Intl.DateTimeFormat('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    }).format(date).replace(/ /g, '-');
+                }
+
+                function escapeHtml(value) {
+                    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[ch]));
+                }
+
+                function render() {
+                    const filtered = weeklyOffProfiles;
+                    document.getElementById('totalWeeklyOffCount').textContent = weeklyOffProfiles.length;
+                    document.getElementById('activeWeeklyOffCount').textContent =
+                        weeklyOffProfiles.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
+                    document.getElementById('inactiveWeeklyOffCount').textContent =
+                        weeklyOffProfiles.filter(d => get(d, 'IsActive', 'isActive') !== true || get(d, 'IsDeleted', 'isDeleted') === true).length;
+                    document.getElementById('weeklyOffResultCount').textContent =
+                        `${filtered.length} weeklyOff${filtered.length === 1 ? '' : 's'}`;
+
+                    cards.innerHTML = filtered.map(d => {
+                        const id = Number(get(d, 'WklyOffMasID', 'weeklyOffID'));
+                        const code = escapeHtml(get(d, 'WklyOffCode', 'weeklyOffCode'));
+                        const title = escapeHtml(get(d, 'WklyOffTitle', 'weeklyOffTitle'));
+                        const active = get(d, 'IsActive', 'isActive') === true;
+                        const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const status = active && !deleted
+                            ? '<span class="weeklyOff-status">Active</span>'
+                            : '<span class="weeklyOff-status inactive">Inactive</span>';
+
+                        return `<article class="weeklyOff-card">
+                                <div class="weeklyOff-card-top">
+                                    <div class="weeklyOff-effectiveDate">${code || '—'}</div>
+                                    <div class="dropdown">
+                                        <button class="weeklyOff-menu-button" type="button" data-bs-toggle="dropdown"
+                                                aria-expanded="false" aria-label="Weekly Off options">
+                                            <i class="fa fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark weeklyOff-menu">
+                                            <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}">
+                                                <i class="fa fa-pencil"></i> Update</button></li>
+                                            <li><button class="dropdown-item" type="button" data-action="${active && !deleted ? 'disable' : 'enable'}" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa ${active && !deleted ? 'fa-ban' : 'fa-check-circle'}"></i> ${active && !deleted ? 'Disable' : 'Enable'}</button></li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa fa-trash"></i> Delete</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <h5 class="weeklyOff-card-title">${title}</h5>
+                                <div class="weeklyOff-card-divider"></div>
+                                <div class="mt-2">${status}</div>
+                        </article>`;
+                    }).join('');
+
+                }
+
+                async function loadWeeklyOffProfiles() {
+                    if (!urls.list) {
+                        render();
+                        return;
+                    }
+                    try {
+                        const response = await fetch(urls.list, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+                        if (!response.ok) throw new Error('Weekly Off list could not be loaded.');
+                        const payload = await response.json();
+                        if (payload.success === false) throw new Error(payload.message || 'Weekly Off list could not be loaded.');
+                        weeklyOffProfiles = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
+                        render();
+                    } catch (error) {
+                        showResultMessage(error.message || 'Unable to load weeklyOffProfiles.', true);
+                    } finally {
+                        // No loading panel is rendered on this page.
+                    }
+                }
+
+                function openUpdate(id) {
+                    weeklyOffFormMode = 'update';
+                    const d = weeklyOffProfiles.find(x => Number(get(x, 'WklyOffMasID', 'weeklyOffID')) === Number(id));
+                    if (!d) return;
+                    document.getElementById('editWeeklyOffId').value = get(d, 'WklyOffMasID', 'weeklyOffID') ?? '';
+                    document.getElementById('editWklyOffCode').value = get(d, 'WklyOffCode', 'weeklyOffCode') ?? '';
+                    document.getElementById('weeklyOffCodeFieldGroup').style.display = '';
+                    document.getElementById('editWklyOffCode').disabled = false;
+                    document.getElementById('editWklyOffCode').required = true;
+                    document.getElementById('editWklyOffCode').readOnly = true;
+                    document.getElementById('updateWklyOffTitle').textContent = 'Update Weekly Off';
+                    document.getElementById('saveWeeklyOffButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                    document.getElementById('editWklyOffTitle').value = get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? '';
+                    document.getElementById('editWeeklyOffEffectiveDate').value = get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate') ?? '';
+                    document.getElementById('weeklyOffModalSubtitle').textContent = `${get(d, 'WklyOffCode', 'weeklyOffCode') ?? ''} · ${get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? ''}`;
+                    document.getElementById('weeklyOffFormError').classList.add('d-none');
+                    originalFormValues = Array.from(new FormData(document.getElementById('updateWeeklyOffForm')).entries())
+                        .map(x => x.join('=')).join('&');
+                    document.getElementById('saveWeeklyOffButton').disabled = true;
+                    editModal.show();
+                }
+
+                function openCreate() {
+                    weeklyOffFormMode = 'create';
+                    const form = document.getElementById('updateWeeklyOffForm');
+                    form.reset();
+                    document.getElementById('editWeeklyOffId').value = '';
+                    const today = new Date();
+                    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                    document.getElementById('editWeeklyOffEffectiveDate').value = localToday;
+                    document.getElementById('weeklyOffCodeFieldGroup').style.display = 'none';
+                    // Weekly Off Code is generated by the server for new weeklyOffProfiles.
+                    // Disable and remove required validation while its field is hidden.
+                    document.getElementById('editWklyOffCode').required = false;
+                    document.getElementById('editWklyOffCode').disabled = true;
+                    document.getElementById('editWklyOffCode').readOnly = true;
+                    document.getElementById('updateWklyOffTitle').textContent = 'New Weekly Off';
+                    document.getElementById('weeklyOffModalSubtitle').textContent = 'Enter the new weekly off information';
+                    document.getElementById('weeklyOffFormError').classList.add('d-none');
+                    document.getElementById('saveWeeklyOffButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Weekly Off';
+                    document.getElementById('saveWeeklyOffButton').disabled = true;
+                    originalFormValues = '';
+                    editModal.show();
+                }
+
+                function askAction(action, id) {
+                    const d = weeklyOffProfiles.find(x => Number(get(x, 'WklyOffMasID', 'weeklyOffID')) === Number(id));
+                    if (!d) return;
+                    pendingAction = { action, id: Number(id) };
+                    const title = get(d, 'WklyOffTitle', 'weeklyOffTitle') || 'this weeklyOff';
+                    const code = get(d, 'WklyOffCode', 'weeklyOffCode') || '';
+                    const effectiveDate = get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate') || '';
+                    document.getElementById('weeklyOffConfirmTitle').textContent =
+                        action === 'disable' ? 'Confirm Weekly Off Disable' :
+                        action === 'enable' ? 'Confirm Weekly Off Enable' : 'Confirm Weekly Off Delete';
+                    document.getElementById('weeklyOffConfirmMessage').textContent =
+                        action === 'disable'
+                            ? 'Are you sure you want to disable the following weeklyOff record?'
+                            : action === 'enable'
+                                ? 'Are you sure you want to enable the following weeklyOff record?'
+                                : 'Are you sure you want to delete the following weeklyOff record?';
+                    document.getElementById('confirmWklyOffCode').textContent = code;
+                    document.getElementById('confirmWeeklyOffName').textContent = title;
+                    document.getElementById('confirmWeeklyOffEffectiveDate').textContent = formatWeeklyOffDate(effectiveDate);
+                    document.getElementById('weeklyOffConfirmNote').textContent =
+                        action === 'disable'
+                            ? 'The weeklyOff will be marked as inactive and will no longer be available for new employee assignments. The weeklyOff record will remain in the system.'
+                            : action === 'enable'
+                                ? 'The weeklyOff will be marked as active and will be available for employee assignments.'
+                                : 'The weeklyOff will be marked as deleted and removed from the active weeklyOff list. The weeklyOff record will be retained in the system.';
+                    document.getElementById('confirmWeeklyOffAction').textContent =
+                        action === 'disable' ? 'Yes, Disable' :
+                        action === 'enable' ? 'Yes, Enable' : 'Yes, Delete';
+                    document.getElementById('confirmWeeklyOffAction').className =
+                        action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                    confirmModal.show();
+                }
+
+                async function postJson(url, body) {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken(),
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || payload.success === false) {
+                        throw new Error(payload.message || 'The weeklyOff operation could not be completed.');
+                    }
+                    return payload;
+                }
+
+                cards.addEventListener('click', event => {
+                    const actionButton = event.target.closest('[data-action]');
+                    if (!actionButton) return;
+                    const { action, id } = actionButton.dataset;
+                    if (action === 'update') openUpdate(id);
+                    else askAction(action, id);
+                });
+
+                document.getElementById('updateWeeklyOffForm').addEventListener('input', () => {
+                    const form = document.getElementById('updateWeeklyOffForm');
+                    const current = Array.from(new FormData(form).entries()).map(x => x.join('=')).join('&');
+                    const complete = (weeklyOffFormMode === 'create' || document.getElementById('editWklyOffCode').value.trim()) &&
+                        document.getElementById('editWklyOffTitle').value.trim();
+                    document.getElementById('saveWeeklyOffButton').disabled = !complete ||
+                        (weeklyOffFormMode === 'update' && current === originalFormValues);
+                });
+
+                document.getElementById('updateWeeklyOffForm').addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const button = document.getElementById('saveWeeklyOffButton');
+                    button.disabled = true;
+                    try {
+                        const payload = {
+                            WklyOffMasID: Number(document.getElementById('editWeeklyOffId').value) || 0,
+                            WklyOffCode: weeklyOffFormMode === 'create' ? null : document.getElementById('editWklyOffCode').value.trim(),
+                            WklyOffTitle: document.getElementById('editWklyOffTitle').value.trim(),
+                            WklyOffEffectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value
+                        };
+                        const savedAsNew = weeklyOffFormMode === 'create';
+                        await postJson(savedAsNew ? urls.create : urls.update, payload);
+                        editModal.hide();
+                        await loadWeeklyOffProfiles();
+                        showResultMessage(savedAsNew
+                            ? 'Weekly Off created successfully.'
+                            : 'Weekly Off updated successfully.');
+                    } catch (error) {
+                        document.getElementById('weeklyOffFormError').textContent = error.message;
+                        document.getElementById('weeklyOffFormError').classList.remove('d-none');
+                        button.disabled = false;
+                    }
+                });
+
+                document.getElementById('confirmWeeklyOffAction').addEventListener('click', async () => {
+                    if (!pendingAction) return;
+                    const button = document.getElementById('confirmWeeklyOffAction');
+                    button.disabled = true;
+                    try {
+                        // Normalize the action so comparisons work regardless of casing or whitespace.
+                        const selectedAction = String(pendingAction.action || '')
+                            .trim()
+                            .toLowerCase();
+
+                        const url = selectedAction === 'delete' ? urls.delete : urls.status;
+                        let payload;
+
+                        if (selectedAction === 'delete') {
+                            payload = { WklyOffMasID: pendingAction.id };
+                        } else if (selectedAction === 'enable' || selectedAction === 'disable') {
+                            // Enable must send true; Disable must send false.
+                            const isActive = selectedAction === 'enable';
+
+                            payload = {
+                                WklyOffMasID: pendingAction.id,
+                                IsActive: isActive
+                            };
+                        } else {
+                            throw new Error('Invalid weeklyOff action.');
+                        }
+
+                        await postJson(url, payload);
+                        confirmModal.hide();
+                        pendingAction = null;
+                        await loadWeeklyOffProfiles();
+                        showResultMessage(
+                            selectedAction === 'disable'
+                                ? 'Weekly Off disabled successfully.'
+                                : selectedAction === 'enable'
+                                    ? 'Weekly Off enabled successfully.'
+                                    : 'Weekly Off deleted successfully.'
+                        );
+                    } catch (error) {
+                        showResultMessage(error.message, true);
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            // Weekly Off Action dropdown: same click-only behaviour as MyLeaves.
+                const actionDropdown = document.getElementById('weeklyOffActionDropdownContainer');
+                const actionToggle = document.getElementById('weeklyOffActionToggle');
+                const actionMenu = document.getElementById('weeklyOffActionMenu');
+
+                function setWeeklyOffActionMenuOpen(isOpen) {
+                    actionMenu.hidden = !isOpen;
+                    actionToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                }
+
+                actionToggle.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setWeeklyOffActionMenuOpen(actionMenu.hidden);
+                });
+
+                actionMenu.addEventListener('click', event => {
+                    if (event.target.closest('#newWeeklyOffButton')) {
+                        setWeeklyOffActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('click', event => {
+                    if (!actionDropdown.contains(event.target)) {
+                        setWeeklyOffActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        setWeeklyOffActionMenuOpen(false);
+                    }
+                });
+
+                document.getElementById('newWeeklyOffButton').addEventListener('click', openCreate);
+                document.getElementById('refreshWeeklyOffProfiles').addEventListener('click', loadWeeklyOffProfiles);
+
+                render();
+                loadWeeklyOffProfiles();
+            })();
+        </script>
+}

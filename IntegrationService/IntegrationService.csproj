@@ -187,6 +187,7 @@
     <Compile Include="Controllers\SessionInactivityController.cs" />
     <Compile Include="Controllers\SystemStatusController.cs" />
     <Compile Include="Controllers\ValuesController.cs" />
+    <Compile Include="Controllers\WeeklyOffListMasterDataManagementController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>

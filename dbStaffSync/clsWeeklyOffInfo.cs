@@ -1,4 +1,4 @@
-﻿//using C1.Framework;
+//using C1.Framework;
 using ModelStaffSync;
 using Newtonsoft.Json;
 //using Org.BouncyCastle.Asn1.X509;
@@ -571,5 +571,63 @@ namespace dbStaffSync
             }
             return affectedRows;
         }
+        // WebStaffSync master-list methods. Legacy desktop methods above remain unchanged.
+        public DataTable GetAllWeeklyOffProfiles()
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = @"SELECT WklyOffMasID, WklyOffCode, WklyOffTitle, WklyOffEffectiveDate, IsActive, IsDelete FROM WklyOffProfileInfo WHERE IsDelete = False ORDER BY WklyOffTitle";
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd)) da.Fill(dt);
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+            return dt;
+        }
+
+        public int CreateWeeklyOffProfile(string title, DateTime effectiveDate, bool isActive)
+        {
+            int id = objGenFunc.getMaxRowCount("WklyOffProfileInfo", "WklyOffMasID").Data;
+            conn = dbStaffSync.openDBConnection();
+            try
+            {
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "INSERT INTO WklyOffProfileInfo (WklyOffMasID, WklyOffCode, WklyOffTitle, WklyOffEffectiveDate, IsActive, IsDelete) VALUES (?, ?, ?, ?, ?, ?)";
+                    cmd.Parameters.AddWithValue("@id", id); cmd.Parameters.AddWithValue("@code", "WOF-" + id.ToString().PadLeft(4, '0'));
+                    cmd.Parameters.AddWithValue("@title", title.Trim()); cmd.Parameters.AddWithValue("@date", effectiveDate);
+                    cmd.Parameters.AddWithValue("@active", isActive); cmd.Parameters.AddWithValue("@deleted", false);
+                    return cmd.ExecuteNonQuery() > 0 ? id : 0;
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
+        public int UpdateWeeklyOffProfile(int id, string title, DateTime effectiveDate, bool isActive)
+        {
+            conn = dbStaffSync.openDBConnection();
+            try { using (OleDbCommand cmd = conn.CreateCommand()) {
+                cmd.CommandText = "UPDATE WklyOffProfileInfo SET WklyOffTitle = ?, WklyOffEffectiveDate = ?, IsActive = ? WHERE WklyOffMasID = ? AND IsDelete = False";
+                cmd.Parameters.AddWithValue("@title", title.Trim()); cmd.Parameters.AddWithValue("@date", effectiveDate); cmd.Parameters.AddWithValue("@active", isActive); cmd.Parameters.AddWithValue("@id", id); return cmd.ExecuteNonQuery();
+            }} finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
+        public int SetWeeklyOffProfileStatus(int id, bool isActive)
+        {
+            conn = dbStaffSync.openDBConnection();
+            try { using (OleDbCommand cmd = conn.CreateCommand()) { cmd.CommandText = "UPDATE WklyOffProfileInfo SET IsActive = ? WHERE WklyOffMasID = ? AND IsDelete = False"; cmd.Parameters.AddWithValue("@active", isActive); cmd.Parameters.AddWithValue("@id", id); return cmd.ExecuteNonQuery(); }}
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
+        public int SoftDeleteWeeklyOffProfile(int id)
+        {
+            conn = dbStaffSync.openDBConnection();
+            try { using (OleDbCommand cmd = conn.CreateCommand()) { cmd.CommandText = "UPDATE WklyOffProfileInfo SET IsDelete = True, IsActive = False WHERE WklyOffMasID = ?"; cmd.Parameters.AddWithValue("@id", id); return cmd.ExecuteNonQuery(); }}
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
+
     }
 }
