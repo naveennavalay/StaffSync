@@ -1,0 +1,1553 @@
+@{
+    ViewData["Title"] = "Relationship List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+    var relationshipsJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.Relationships ?? new List<object>());
+}
+
+<div class="container-fluid relationship-page"
+     id="relationshipPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("RelationshipListData", "RelationshipMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateRelationship", "RelationshipMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateRelationship", "RelationshipMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("SetRelationshipStatus", "RelationshipMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteRelationship", "RelationshipMasterDataManagement", new { client = clientSlug })">
+
+    <div class="relationship-page-header mb-4">
+        <div class="relationship-heading-row">
+            <div>
+                <div class="relationship-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="relationship-heading mb-1">Relationship List</h3>
+                <div class="relationship-subtitle">Manage relationships and view their relationship information.</div>
+            </div>
+            <div class="relationship-toolbar-actions">
+                <span class="relationship-overview-label">
+                    <i class="fa fa-circle" aria-hidden="true"></i> Relationship overview
+                </span>
+                <div class="relationship-action-dropdown" id="relationshipActionDropdownContainer">
+                    <button type="button"
+                            class="relationship-action-toggle"
+                            id="relationshipActionToggle"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="relationshipActionMenu">
+                        <span>Action</span><span class="relationship-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="relationship-action-menu"
+                         id="relationshipActionMenu"
+                         role="menu"
+                         aria-labelledby="relationshipActionToggle"
+                         hidden>
+                        <button type="button"
+                                class="relationship-action-menu-item"
+                                role="menuitem"
+                                id="newRelationshipButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Relationship
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="relationship-page-refresh" id="refreshRelationships"
+                        title="Refresh relationship list" aria-label="Refresh relationship list">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card relationship-summary-panel mb-4">
+        <div class="card-body">
+            <div class="relationship-summary-grid">
+                <div>
+                    <div class="relationship-summary-card">
+                        <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                        <div>
+                            <div class="summary-label">Total Relationships</div>
+                            <div class="summary-value" id="totalRelationshipCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="relationship-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Active Relationships</div>
+                            <div class="summary-value" id="activeRelationshipCount">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="relationship-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Inactive Relationships</div>
+                            <div class="summary-value" id="inactiveRelationshipCount">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">RELATIONSHIPS</div>
+        <div class="small text-muted" id="relationshipResultCount"></div>
+    </div>
+
+    <div id="relationshipCards" class="relationship-card-grid" aria-live="polite"></div>
+    <!-- Update Relationship Modal -->
+    <div class="modal fade" id="updateRelationshipModal" tabindex="-1" aria-labelledby="updateRelationshipTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content relationship-modal">
+                <div class="modal-header relationship-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="updateRelationshipTitle">Update Relationship</h5>
+                        <div class="small text-muted" id="relationshipModalSubtitle">Edit relationship information</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="updateRelationshipForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="editRelationshipId" name="RelationshipID">
+                        <div class="mb-3" id="relationshipCodeFieldGroup">
+                            <label for="editRelationshipCode" class="form-label">Relationship Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editRelationshipCode" name="RelationshipCode" maxlength="30" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editRelationshipTitle" class="form-label">Relationship Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editRelationshipTitle" name="RelationshipTitle" maxlength="100" required>
+                        </div>
+                        <div class="mb-0">
+                            <label for="editRelationshipInitial" class="form-label">Relationship Initial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control text-uppercase" id="editRelationshipInitial" name="RelationshipInitial" maxlength="10" required>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="relationshipFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer relationship-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveRelationshipButton" disabled>
+                            <i class="fa fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Relationship Disable/Delete Confirmation Modal -->
+    <div class="modal fade" id="relationshipConfirmModal" tabindex="-1" aria-labelledby="relationshipConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content relationship-confirm-modal">
+                <div class="modal-header relationship-confirm-header">
+                    <h5 class="modal-title" id="relationshipConfirmTitle">Confirm Relationship Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body relationship-confirm-body">
+                    <p class="relationship-confirm-question" id="relationshipConfirmMessage"></p>
+                    <div class="relationship-confirm-details">
+                        <div class="relationship-confirm-detail-row">
+                            <span>Relationship Code</span>
+                            <strong id="confirmRelationshipCode">—</strong>
+                        </div>
+                        <div class="relationship-confirm-detail-row">
+                            <span>Relationship Title</span>
+                            <strong id="confirmRelationshipName">—</strong>
+                        </div>
+                        <div class="relationship-confirm-detail-row">
+                            <span>Relationship Initial</span>
+                            <strong id="confirmRelationshipInitial">—</strong>
+                        </div>
+                    </div>
+                    <p class="relationship-confirm-note" id="relationshipConfirmNote"></p>
+                </div>
+                <div class="modal-footer relationship-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelRelationshipAction">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmRelationshipAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade relationship-result-modal" id="relationshipResultModal"
+         tabindex="-1" aria-labelledby="relationshipResultTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered relationship-result-dialog">
+            <div class="modal-content relationship-result-content">
+                <div class="modal-body text-center">
+                    <div class="relationship-result-icon" id="relationshipResultIcon" aria-hidden="true">✓</div>
+                    <h5 class="relationship-result-title" id="relationshipResultTitle">Success</h5>
+                    <p class="relationship-result-message" id="relationshipResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary relationship-result-ok"
+                            data-bs-dismiss="modal">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        #relationshipResultModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #relationshipResultModal .relationship-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #relationshipResultModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #relationshipResultModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .relationship-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .relationship-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .relationship-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .relationship-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .relationship-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .relationship-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .relationship-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
+        .relationship-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .relationship-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .relationship-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .relationship-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .relationship-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .relationship-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .relationship-action-toggle:hover, .relationship-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .relationship-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .relationship-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .relationship-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .relationship-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .relationship-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .relationship-action-menu-item:hover, .relationship-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .relationship-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .relationship-page-refresh:hover, .relationship-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .relationship-page-header {
+            width: 100%;
+        }
+
+        .relationship-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .relationship-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .relationship-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .relationship-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .relationship-search-row {
+            margin-top: 12px;
+        }
+
+        .relationship-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .relationship-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .relationship-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .relationship-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .relationship-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .relationship-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .relationship-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .relationship-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .relationship-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .relationship-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .relationship-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .relationship-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .relationship-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .relationship-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .relationship-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .relationship-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .relationship-search {
+            width: min(330px, 65vw);
+        }
+
+            .relationship-search .input-group-text, .relationship-search .form-control, .relationship-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .relationship-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .relationship-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .relationship-summary-panel > .card-body {
+                padding: 16px;
+            }
+
+        .relationship-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .relationship-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .relationship-summary-grid > div:nth-child(2) .relationship-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .relationship-summary-grid > div:nth-child(3) .relationship-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .relationship-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .relationship-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .relationship-card {
+            overflow: visible;
+        }
+
+            .relationship-card:has(.relationship-menu.show) {
+                z-index: 1065;
+            }
+
+        .relationship-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #relationshipCards, .relationship-list-content, .relationship-page-content {
+            overflow: visible !important;
+        }
+
+        .relationship-card-grid > .relationship-card {
+            min-width: 0;
+        }
+
+        .relationship-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .relationship-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .relationship-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .relationship-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .relationship-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .relationship-initial {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .relationship-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .relationship-menu-button:hover, .relationship-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .relationship-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .relationship-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .relationship-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .relationship-employee-count {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .relationship-employee-count strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .relationship-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .relationship-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .relationship-status.inactive {
+                color: #a27b35;
+            }
+
+                .relationship-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .relationship-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .relationship-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .relationship-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .relationship-card .dropdown {
+            position: relative;
+        }
+
+        .relationship-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .relationship-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .relationship-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .relationship-menu .dropdown-item:hover, .relationship-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .relationship-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .relationship-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .relationship-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .relationship-menu .dropdown-item.text-danger, .relationship-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .relationship-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .relationship-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #updateRelationshipModal,
+        #relationshipConfirmModal,
+        #relationshipResultModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #updateRelationshipModal.show,
+            #relationshipConfirmModal.show,
+            #relationshipResultModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #updateRelationshipModal .modal-dialog,
+        #relationshipConfirmModal .modal-dialog,
+        #relationshipResultModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #relationshipConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #relationshipResultModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
+        #updateRelationshipModal .modal-content,
+        #relationshipConfirmModal .modal-content,
+        #relationshipResultModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #updateRelationshipModal .modal-header,
+        #relationshipConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #updateRelationshipModal .modal-body,
+        #relationshipConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #updateRelationshipModal .modal-footer,
+        #relationshipConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateRelationshipModal .btn,
+        #relationshipConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #updateRelationshipModal .btn-primary,
+        #relationshipConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #relationshipConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #updateRelationshipModal .btn-light,
+        #relationshipConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #updateRelationshipModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #updateRelationshipModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #updateRelationshipModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #updateRelationshipModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #updateRelationshipModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #updateRelationshipModal .text-danger {
+            color: #c84d58;
+        }
+
+        #updateRelationshipModal .btn-close,
+        #relationshipConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #updateRelationshipModal .btn-close::before,
+            #relationshipConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #updateRelationshipModal .modal-dialog, #relationshipConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .relationship-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .relationship-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .relationship-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .relationship-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateRelationshipForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateRelationshipForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateRelationshipForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .relationship-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .relationship-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .relationship-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .relationship-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .relationship-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .relationship-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .relationship-page {
+                padding: 16px 12px 24px;
+            }
+
+            .relationship-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .relationship-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .relationship-search-row {
+                margin-top: 10px;
+            }
+
+            .relationship-toolbar {
+                width: 100%;
+            }
+
+            .relationship-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .relationship-refresh {
+                white-space: nowrap;
+            }
+        }
+    </style>
+
+@section Scripts {
+        <!-- Bootstrap 5 JavaScript bundle is required for Modal, Toast and Dropdown APIs used below.
+             The application layout currently provides the Bootstrap styling, but Bootstrap's
+             JavaScript bundle is not available on this page (bootstrap is undefined). -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+                integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+                crossorigin="anonymous"></script>
+        <script>
+            (() => {
+                const root = document.getElementById('relationshipPage');
+                if (!root) return;
+
+                // The MVC actions below are the same-origin endpoints expected by this view.
+            const urls = {
+                list: root.dataset.listUrl,
+                create: root.dataset.createUrl, // Required correction
+                update: root.dataset.updateUrl,
+                status: root.dataset.statusUrl,
+                delete: root.dataset.deleteUrl
+            };
+                const initialRelationships = @Html.Raw(relationshipsJson);
+                let relationships = Array.isArray(initialRelationships) ? initialRelationships : [];
+                let pendingAction = null;
+                let originalFormValues = '';
+                let relationshipFormMode = 'update';
+
+                const cards = document.getElementById('relationshipCards');
+                const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateRelationshipModal'));
+                const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('relationshipConfirmModal'));
+
+                // Keep the result modal directly under <body>. This prevents transformed,
+                // positioned or overflow-hidden page containers from shifting it to the bottom.
+                const resultModalElement = document.getElementById('relationshipResultModal');
+                if (resultModalElement && resultModalElement.parentElement !== document.body) {
+                    document.body.appendChild(resultModalElement);
+                }
+                const resultModal = bootstrap.Modal.getOrCreateInstance(resultModalElement);
+
+                const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
+                const antiForgeryToken = () => document.querySelector('#updateRelationshipForm input[name="__RequestVerificationToken"]')?.value || '';
+
+                function showResultMessage(message, isError = false) {
+                    const icon = document.getElementById('relationshipResultIcon');
+                    icon.textContent = isError ? '!' : '✓';
+                    icon.classList.toggle('is-error', isError);
+
+                    document.getElementById('relationshipResultTitle').textContent =
+                        isError ? 'Unable to Complete' : 'Success';
+                    document.getElementById('relationshipResultMessage').textContent = message;
+
+                    resultModal.show();
+                }
+
+                function escapeHtml(value) {
+                    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[ch]));
+                }
+
+                function render() {
+                    const filtered = relationships;
+                    document.getElementById('totalRelationshipCount').textContent = relationships.length;
+                    document.getElementById('activeRelationshipCount').textContent =
+                        relationships.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
+                    document.getElementById('inactiveRelationshipCount').textContent =
+                        relationships.filter(d => get(d, 'IsActive', 'isActive') !== true || get(d, 'IsDeleted', 'isDeleted') === true).length;
+                    document.getElementById('relationshipResultCount').textContent =
+                        `${filtered.length} relationship${filtered.length === 1 ? '' : 's'}`;
+
+                    cards.innerHTML = filtered.map(d => {
+                        const id = Number(get(d, 'RelationshipID', 'relationshipID'));
+                        const code = escapeHtml(get(d, 'RelationshipCode', 'relationshipCode'));
+                        const title = escapeHtml(get(d, 'RelationshipTitle', 'relationshipTitle'));
+                        const initial = escapeHtml(get(d, 'RelationshipInitial', 'relationshipInitial'));
+                        const active = get(d, 'IsActive', 'isActive') === true;
+                        const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const status = active && !deleted
+                            ? '<span class="relationship-status">Active</span>'
+                            : '<span class="relationship-status inactive">Inactive</span>';
+
+                        return `<article class="relationship-card">
+                                <div class="relationship-card-top">
+                                    <div class="relationship-initial">${initial || '—'}</div>
+                                    <div class="dropdown">
+                                        <button class="relationship-menu-button" type="button" data-bs-toggle="dropdown"
+                                                aria-expanded="false" aria-label="Relationship options">
+                                            <i class="fa fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark relationship-menu">
+                                            <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}">
+                                                <i class="fa fa-pencil"></i> Update</button></li>
+                                            <li><button class="dropdown-item" type="button" data-action="${active && !deleted ? 'disable' : 'enable'}" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa ${active && !deleted ? 'fa-ban' : 'fa-check-circle'}"></i> ${active && !deleted ? 'Disable' : 'Enable'}</button></li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa fa-trash"></i> Delete</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <h5 class="relationship-card-title">${title}</h5>
+                                <div class="relationship-code">Relationship Code: <strong>${code}</strong></div>
+                                <div class="relationship-card-divider"></div>
+                                <div class="mt-2">${status}</div>
+                        </article>`;
+                    }).join('');
+
+                }
+
+                async function loadRelationships() {
+                    if (!urls.list) {
+                        render();
+                        return;
+                    }
+                    try {
+                        const response = await fetch(urls.list, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+                        if (!response.ok) throw new Error('Relationship list could not be loaded.');
+                        const payload = await response.json();
+                        if (payload.success === false) throw new Error(payload.message || 'Relationship list could not be loaded.');
+                        relationships = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
+                        render();
+                    } catch (error) {
+                        showResultMessage(error.message || 'Unable to load relationships.', true);
+                    } finally {
+                        // No loading panel is rendered on this page.
+                    }
+                }
+
+                function openUpdate(id) {
+                    relationshipFormMode = 'update';
+                    const d = relationships.find(x => Number(get(x, 'RelationshipID', 'relationshipID')) === Number(id));
+                    if (!d) return;
+                    document.getElementById('editRelationshipId').value = get(d, 'RelationshipID', 'relationshipID') ?? '';
+                    document.getElementById('editRelationshipCode').value = get(d, 'RelationshipCode', 'relationshipCode') ?? '';
+                    document.getElementById('relationshipCodeFieldGroup').style.display = '';
+                    document.getElementById('editRelationshipCode').disabled = false;
+                    document.getElementById('editRelationshipCode').required = true;
+                    document.getElementById('editRelationshipCode').readOnly = true;
+                    document.getElementById('updateRelationshipTitle').textContent = 'Update Relationship';
+                    document.getElementById('saveRelationshipButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                    document.getElementById('editRelationshipTitle').value = get(d, 'RelationshipTitle', 'relationshipTitle') ?? '';
+                    document.getElementById('editRelationshipInitial').value = get(d, 'RelationshipInitial', 'relationshipInitial') ?? '';
+                    document.getElementById('relationshipModalSubtitle').textContent = `${get(d, 'RelationshipCode', 'relationshipCode') ?? ''} · ${get(d, 'RelationshipTitle', 'relationshipTitle') ?? ''}`;
+                    document.getElementById('relationshipFormError').classList.add('d-none');
+                    originalFormValues = Array.from(new FormData(document.getElementById('updateRelationshipForm')).entries())
+                        .map(x => x.join('=')).join('&');
+                    document.getElementById('saveRelationshipButton').disabled = true;
+                    editModal.show();
+                }
+
+                function openCreate() {
+                    relationshipFormMode = 'create';
+                    const form = document.getElementById('updateRelationshipForm');
+                    form.reset();
+                    document.getElementById('editRelationshipId').value = '';
+                    document.getElementById('relationshipCodeFieldGroup').style.display = 'none';
+                    // Relationship Code is generated by the server for new relationships.
+                    // Disable and remove required validation while its field is hidden.
+                    document.getElementById('editRelationshipCode').required = false;
+                    document.getElementById('editRelationshipCode').disabled = true;
+                    document.getElementById('editRelationshipCode').readOnly = true;
+                    document.getElementById('updateRelationshipTitle').textContent = 'New Relationship';
+                    document.getElementById('relationshipModalSubtitle').textContent = 'Enter the new relationship information';
+                    document.getElementById('relationshipFormError').classList.add('d-none');
+                    document.getElementById('saveRelationshipButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Relationship';
+                    document.getElementById('saveRelationshipButton').disabled = true;
+                    originalFormValues = '';
+                    editModal.show();
+                }
+
+                function askAction(action, id) {
+                    const d = relationships.find(x => Number(get(x, 'RelationshipID', 'relationshipID')) === Number(id));
+                    if (!d) return;
+                    pendingAction = { action, id: Number(id) };
+                    const title = get(d, 'RelationshipTitle', 'relationshipTitle') || 'this relationship';
+                    const code = get(d, 'RelationshipCode', 'relationshipCode') || '';
+                    const initial = get(d, 'RelationshipInitial', 'relationshipInitial') || '';
+                    document.getElementById('relationshipConfirmTitle').textContent =
+                        action === 'disable' ? 'Confirm Relationship Disable' :
+                        action === 'enable' ? 'Confirm Relationship Enable' : 'Confirm Relationship Delete';
+                    document.getElementById('relationshipConfirmMessage').textContent =
+                        action === 'disable'
+                            ? 'Are you sure you want to disable the following relationship record?'
+                            : action === 'enable'
+                                ? 'Are you sure you want to enable the following relationship record?'
+                                : 'Are you sure you want to delete the following relationship record?';
+                    document.getElementById('confirmRelationshipCode').textContent = code;
+                    document.getElementById('confirmRelationshipName').textContent = title;
+                    document.getElementById('confirmRelationshipInitial').textContent = initial;
+                    document.getElementById('relationshipConfirmNote').textContent =
+                        action === 'disable'
+                            ? 'The relationship will be marked as inactive and will no longer be available for new employee assignments. The relationship record will remain in the system.'
+                            : action === 'enable'
+                                ? 'The relationship will be marked as active and will be available for employee assignments.'
+                                : 'The relationship will be marked as deleted and removed from the active relationship list. The relationship record will be retained in the system.';
+                    document.getElementById('confirmRelationshipAction').textContent =
+                        action === 'disable' ? 'Yes, Disable' :
+                        action === 'enable' ? 'Yes, Enable' : 'Yes, Delete';
+                    document.getElementById('confirmRelationshipAction').className =
+                        action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                    confirmModal.show();
+                }
+
+                async function postJson(url, body) {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken(),
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || payload.success === false) {
+                        throw new Error(payload.message || 'The relationship operation could not be completed.');
+                    }
+                    return payload;
+                }
+
+                cards.addEventListener('click', event => {
+                    const actionButton = event.target.closest('[data-action]');
+                    if (!actionButton) return;
+                    const { action, id } = actionButton.dataset;
+                    if (action === 'update') openUpdate(id);
+                    else askAction(action, id);
+                });
+
+                document.getElementById('updateRelationshipForm').addEventListener('input', () => {
+                    const form = document.getElementById('updateRelationshipForm');
+                    const current = Array.from(new FormData(form).entries()).map(x => x.join('=')).join('&');
+                    const complete = (relationshipFormMode === 'create' || document.getElementById('editRelationshipCode').value.trim()) &&
+                        document.getElementById('editRelationshipTitle').value.trim() &&
+                        document.getElementById('editRelationshipInitial').value.trim();
+                    document.getElementById('saveRelationshipButton').disabled = !complete ||
+                        (relationshipFormMode === 'update' && current === originalFormValues);
+                });
+
+                document.getElementById('updateRelationshipForm').addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const button = document.getElementById('saveRelationshipButton');
+                    button.disabled = true;
+                    try {
+                        const payload = {
+                            RelationshipID: Number(document.getElementById('editRelationshipId').value) || 0,
+                            RelationshipCode: relationshipFormMode === 'create' ? null : document.getElementById('editRelationshipCode').value.trim(),
+                            RelationshipTitle: document.getElementById('editRelationshipTitle').value.trim(),
+                            RelationshipInitial: document.getElementById('editRelationshipInitial').value.trim().toUpperCase()
+                        };
+                        const savedAsNew = relationshipFormMode === 'create';
+                        await postJson(savedAsNew ? urls.create : urls.update, payload);
+                        editModal.hide();
+                        await loadRelationships();
+                        showResultMessage(savedAsNew
+                            ? 'Relationship created successfully.'
+                            : 'Relationship updated successfully.');
+                    } catch (error) {
+                        document.getElementById('relationshipFormError').textContent = error.message;
+                        document.getElementById('relationshipFormError').classList.remove('d-none');
+                        button.disabled = false;
+                    }
+                });
+
+                document.getElementById('confirmRelationshipAction').addEventListener('click', async () => {
+                    if (!pendingAction) return;
+                    const button = document.getElementById('confirmRelationshipAction');
+                    button.disabled = true;
+                    try {
+                        // Normalize the action so comparisons work regardless of casing or whitespace.
+                        const selectedAction = String(pendingAction.action || '')
+                            .trim()
+                            .toLowerCase();
+
+                        const url = selectedAction === 'delete' ? urls.delete : urls.status;
+                        let payload;
+
+                        if (selectedAction === 'delete') {
+                            payload = { RelationshipID: pendingAction.id };
+                        } else if (selectedAction === 'enable' || selectedAction === 'disable') {
+                            // Enable must send true; Disable must send false.
+                            const isActive = selectedAction === 'enable';
+
+                            payload = {
+                                RelationshipID: pendingAction.id,
+                                IsActive: isActive
+                            };
+                        } else {
+                            throw new Error('Invalid relationship action.');
+                        }
+
+                        await postJson(url, payload);
+                        confirmModal.hide();
+                        pendingAction = null;
+                        await loadRelationships();
+                        showResultMessage(
+                            selectedAction === 'disable'
+                                ? 'Relationship disabled successfully.'
+                                : selectedAction === 'enable'
+                                    ? 'Relationship enabled successfully.'
+                                    : 'Relationship deleted successfully.'
+                        );
+                    } catch (error) {
+                        showResultMessage(error.message, true);
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            // Relationship Action dropdown: same click-only behaviour as MyLeaves.
+                const actionDropdown = document.getElementById('relationshipActionDropdownContainer');
+                const actionToggle = document.getElementById('relationshipActionToggle');
+                const actionMenu = document.getElementById('relationshipActionMenu');
+
+                function setRelationshipActionMenuOpen(isOpen) {
+                    actionMenu.hidden = !isOpen;
+                    actionToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                }
+
+                actionToggle.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setRelationshipActionMenuOpen(actionMenu.hidden);
+                });
+
+                actionMenu.addEventListener('click', event => {
+                    if (event.target.closest('#newRelationshipButton')) {
+                        setRelationshipActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('click', event => {
+                    if (!actionDropdown.contains(event.target)) {
+                        setRelationshipActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        setRelationshipActionMenuOpen(false);
+                    }
+                });
+
+                document.getElementById('newRelationshipButton').addEventListener('click', openCreate);
+                document.getElementById('refreshRelationships').addEventListener('click', loadRelationships);
+
+                render();
+                loadRelationships();
+            })();
+        </script>
+}

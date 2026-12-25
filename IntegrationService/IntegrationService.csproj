@@ -183,6 +183,7 @@
     <Compile Include="Controllers\LeaveApprovalsController.cs" />
     <Compile Include="Controllers\MasterDataManagementController.cs" />
     <Compile Include="Controllers\PublicHolidaysController.cs" />
+    <Compile Include="Controllers\RelationshipMasterDataManagementController.cs" />
     <Compile Include="Controllers\SessionInactivityController.cs" />
     <Compile Include="Controllers\SystemStatusController.cs" />
     <Compile Include="Controllers\ValuesController.cs" />

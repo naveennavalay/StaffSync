@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.OleDb;
 using System.Data;
@@ -27,7 +27,6 @@ namespace dbStaffSync
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = strQuery;
-                cmd.ExecuteNonQuery();
 
                 OleDbDataAdapter da = new OleDbDataAdapter(cmd);
                 da.Fill(dt);
@@ -54,12 +53,12 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "SELECT * FROM RelationshipMas WHERE IsDeleted = false AND RelationshipTitle LIKE '" + filterText + "%'";
+                string strQuery = "SELECT * FROM RelationshipMas WHERE IsDeleted = false AND RelationshipTitle LIKE ?";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = strQuery;
-                cmd.ExecuteNonQuery();
+                cmd.Parameters.AddWithValue("@RelationshipTitle", (filterText ?? string.Empty).Trim() + "%");
 
                 OleDbDataAdapter da = new OleDbDataAdapter(cmd);
                 da.Fill(dt);
@@ -85,13 +84,12 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "SELECT RelationShipID FROM RelationshipMas WHERE RelationshipTitle = '" + RelationshipTitle + "'";
+                string strQuery = "SELECT RelationshipID FROM RelationshipMas WHERE RelationshipTitle = ? AND IsDeleted = false";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = strQuery;
-
-                cmd.Parameters.AddWithValue("@RelationshipTitle", RelationshipTitle.Trim());
+                cmd.Parameters.AddWithValue("@RelationshipTitle", (RelationshipTitle ?? string.Empty).Trim());
                 object result = cmd.ExecuteScalar();
                 if (result != null && result != DBNull.Value)
                 {
@@ -120,26 +118,40 @@ namespace dbStaffSync
             int affectedRows = 0;
             try
             {
-
                 Response<int> maxRowCount = objGenFunc.getMaxRowCount("RelationshipMas", "RelationshipID");
+                if (maxRowCount == null || maxRowCount.Data <= 0)
+                    return 0;
 
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "INSERT INTO RelationshipMas (RelationshipID, RelationshipCode, RelationshipTitle, RelationshipInitial, IsActive, IsDeleted) VALUES " +
-                 "(" + maxRowCount.Data  + ",'" + "STT-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "','" + txtRelationshipTitle.Trim() + "','" + txtRelationshipInitial.Trim() + "'," + IsActive + "," + IsDeleted + ")";
+                // Preserve the existing desktop Relationship Master code convention.
+                string relationshipCode = string.IsNullOrWhiteSpace(txtRelationshipCode)
+                    ? "STT-" + maxRowCount.Data.ToString().PadLeft(4, '0').Trim()
+                    : txtRelationshipCode.Trim();
+
+                const string strQuery =
+                    "INSERT INTO RelationshipMas " +
+                    "(RelationshipID, RelationshipCode, RelationshipTitle, RelationshipInitial, IsActive, IsDeleted) " +
+                    "VALUES (?, ?, ?, ?, ?, ?)";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = strQuery;
+                cmd.Parameters.AddWithValue("@RelationshipID", maxRowCount.Data);
+                cmd.Parameters.AddWithValue("@RelationshipCode", relationshipCode);
+                cmd.Parameters.AddWithValue("@RelationshipTitle", (txtRelationshipTitle ?? string.Empty).Trim());
+                cmd.Parameters.AddWithValue("@RelationshipInitial", (txtRelationshipInitial ?? string.Empty).Trim());
+                cmd.Parameters.AddWithValue("@IsActive", IsActive);
+                cmd.Parameters.AddWithValue("@IsDeleted", IsDeleted);
+
                 affectedRows = cmd.ExecuteNonQuery();
                 if (affectedRows > 0)
                     affectedRows = maxRowCount.Data;
             }
             catch (Exception ex)
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                System.Diagnostics.Trace.TraceError("InsertRelationship failed: {0}", ex);
             }
             finally
             {
@@ -157,19 +169,25 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "UPDATE RelationshipMas SET " +
-                 "RelationshipCode = '" + txtRelationshipCode.Trim() + "', RelationshipTitle = '" + txtRelationshipTitle.Trim() + "', RelationshipInitial = '" + txtRelationshipInitial.Trim() + "', IsActive = " + IsActive +
-                 " WHERE RelationshipID = " + txtRelationshipID.ToString().Trim();
+                const string strQuery =
+                    "UPDATE RelationshipMas SET RelationshipCode = ?, RelationshipTitle = ?, " +
+                    "RelationshipInitial = ?, IsActive = ?, IsDeleted = ? WHERE RelationshipID = ?";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = strQuery;
+                cmd.Parameters.AddWithValue("@RelationshipCode", (txtRelationshipCode ?? string.Empty).Trim());
+                cmd.Parameters.AddWithValue("@RelationshipTitle", (txtRelationshipTitle ?? string.Empty).Trim());
+                cmd.Parameters.AddWithValue("@RelationshipInitial", (txtRelationshipInitial ?? string.Empty).Trim());
+                cmd.Parameters.AddWithValue("@IsActive", IsActive);
+                cmd.Parameters.AddWithValue("@IsDeleted", IsDeleted);
+                cmd.Parameters.AddWithValue("@RelationshipID", txtRelationshipID);
+
                 affectedRows = cmd.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                System.Diagnostics.Trace.TraceError("UpdateRelationship failed for {0}: {1}", txtRelationshipID, ex);
             }
             finally
             {
