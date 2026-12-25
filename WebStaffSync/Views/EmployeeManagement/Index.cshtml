@@ -2105,14 +2105,14 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 <h6 class="new-employee-section-title">Employee Information</h6>
                 <div class="new-employee-form-grid">
                     <div class="new-employee-field">
-                        <label for="newEmployeeName">Name</label>
+                        <label for="newEmployeeName">Name<span class="new-employee-required">*</span></label>
                         <input type="text" class="form-control" id="newEmployeeName"
-                               maxlength="150" autocomplete="name" placeholder="Enter employee name" />
+                               maxlength="150" autocomplete="name" placeholder="Enter employee name" required aria-required="true" />
                     </div>
                     <div class="new-employee-field">
-                        <label for="newEmployeeMailId">Mail ID</label>
+                        <label for="newEmployeeMailId">Mail ID<span class="new-employee-required">*</span></label>
                         <input type="email" class="form-control" id="newEmployeeMailId"
-                               maxlength="150" autocomplete="email" placeholder="Enter email address" />
+                               maxlength="150" autocomplete="email" placeholder="Enter email address" required aria-required="true" />
                     </div>
                     <div class="new-employee-field">
                         <label for="newEmployeeDesignation">Designation<span class="new-employee-required">*</span></label>
@@ -2353,6 +2353,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             var saveEmployeeBankAccountUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeBankAccount", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeeStatutoryUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeStatutoryInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveEmployeeSalaryProfileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeSalaryProfile", "EmployeeManagement", new { client = clientSlug })));
+            var createEmployeeUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("CreateEmployee", "EmployeeManagement", new { client = clientSlug })));
 
             var disableUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Disable", "EmployeeManagement", new { client = clientSlug })));
             var deleteUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "EmployeeManagement", new { client = clientSlug })));
@@ -2638,6 +2639,10 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 });
             }
 
+            function markNewEmployeePopupChanged() {
+                $("#newEmployeeSave").prop("disabled", false);
+            }
+
             function openNewEmployeePopup() {
                 closeEmployeeActionMenu();
                 $("#newEmployeeName, #newEmployeeMailId, #newEmployeeDesignation, #newEmployeeDepartment").val("");
@@ -2698,6 +2703,101 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             $(document).on("click.employeeAction", function (e) {
                 if (!$(e.target).closest("#employeeActionDropdown").length) closeEmployeeActionMenu();
             });
+            // New Employee popup: enable Save Changes only after a field is edited.
+            $("#newEmployeeName, #newEmployeeMailId, #newEmployeeDesignation, #newEmployeeDepartment")
+                .on("input change", markNewEmployeePopupChanged);
+
+            $("#newEmployeeSave").on("click", function () {
+                var $button = $(this);
+                if ($button.prop("disabled")) return;
+
+                var employeeName = $.trim($("#newEmployeeName").val() || "");
+                var email = $.trim($("#newEmployeeMailId").val() || "");
+                var designationId = parseInt($("#newEmployeeDesignation").val(), 10) || 0;
+                var departmentId = parseInt($("#newEmployeeDepartment").val(), 10) || 0;
+                var reportingManagerId = newEmployeeSelectedManager
+                    ? (parseInt(newEmployeeSelectedManager.EmpID, 10) || 0)
+                    : 0;
+
+                if (!employeeName) {
+                    showEmployeeMessage("Employee Name is mandatory.", false, false);
+                    $("#newEmployeeName").trigger("focus");
+                    return;
+                }
+
+                if (!email) {
+                    showEmployeeMessage("Mail ID is mandatory.", false, false);
+                    $("#newEmployeeMailId").trigger("focus");
+                    return;
+                }
+
+                var emailInput = document.getElementById("newEmployeeMailId");
+                if (!emailInput || !emailInput.checkValidity()) {
+                    showEmployeeMessage("Please enter a valid Mail ID.", false, false);
+                    $("#newEmployeeMailId").trigger("focus");
+                    return;
+                }
+
+                if (designationId <= 0) {
+                    showEmployeeMessage("Please select a Designation.", false, false);
+                    $("#newEmployeeDesignation").trigger("focus");
+                    return;
+                }
+
+                if (departmentId <= 0) {
+                    showEmployeeMessage("Please select a Department.", false, false);
+                    $("#newEmployeeDepartment").trigger("focus");
+                    return;
+                }
+
+                var token = $("input[name='__RequestVerificationToken']").first().val() || "";
+                var payload = {
+                    EmployeeName: employeeName,
+                    Email: email,
+                    DesignationId: designationId,
+                    DepartmentId: departmentId,
+                    ReportingManagerId: reportingManagerId
+                };
+
+                $button.prop("disabled", true).text("Saving...");
+                $.ajax({
+                    url: createEmployeeUrl,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    data: JSON.stringify(payload),
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "Accept": "application/json"
+                    }
+                }).done(function (result) {
+                    if (!result || result.success !== true) {
+                        showEmployeeMessage(
+                            (result && result.message) || "Employee could not be created.",
+                            false,
+                            false
+                        );
+                        $button.text("Save Changes");
+                        markNewEmployeePopupChanged();
+                        return;
+                    }
+
+                    closeNewEmployeePopup();
+                    showEmployeeMessage(
+                        result.message || "Employee created successfully.",
+                        true,
+                        false
+                    );
+                    loadEmployees();
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Employee could not be created. Please try again.";
+                    showEmployeeMessage(message, false, false);
+                    $button.text("Save Changes");
+                    markNewEmployeePopupChanged();
+                });
+            });
+
             $("#newEmployeeClose, #newEmployeeCancel").on("click", closeNewEmployeePopup);
             $("#newEmployeeModal").on("click", function (e) {
                 if (e.target === this) closeNewEmployeePopup();
@@ -3320,6 +3420,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             $("#clearNewEmployeeReportingManager").on("click", function () {
                 newEmployeeSelectedManager = null;
                 renderNewEmployeeManagerSelection();
+                markNewEmployeePopupChanged();
             });
             $("#closeReportingManagerPicker, #cancelReportingManagerPicker").on("click", function () {
                 newEmployeeManagerSelectionMode = false;
@@ -3338,6 +3439,7 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                         photoBase64: selectedReportingManagerRecord.photoBase64 || ""
                     };
                     renderNewEmployeeManagerSelection();
+                    markNewEmployeePopupChanged();
                     newEmployeeManagerSelectionMode = false;
                     closeReportingManagerPicker();
                     $("#browseNewEmployeeReportingManager").trigger("focus");
