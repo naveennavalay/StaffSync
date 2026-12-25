@@ -54,40 +54,44 @@
         </div>
     </div>
 
-    <div class="department-summary-grid mb-4">
-        <div>
-            <div class="department-summary-card">
-                <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+    <div class="card department-summary-panel mb-4">
+        <div class="card-body">
+            <div class="department-summary-grid">
                 <div>
-                    <div class="summary-label">Total Departments</div>
-                    <div class="summary-value" id="totalDepartmentCount">—</div>
+                    <div class="department-summary-card">
+                        <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                        <div>
+                            <div class="summary-label">Total Departments</div>
+                            <div class="summary-value" id="totalDepartmentCount">—</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <div>
-            <div class="department-summary-card">
-                <div class="summary-icon employees"><i class="fa fa-users"></i></div>
                 <div>
-                    <div class="summary-label">Employees Allocated</div>
-                    <div class="summary-value" id="totalDepartmentEmployees">—</div>
+                    <div class="department-summary-card">
+                        <div class="summary-icon employees"><i class="fa fa-users"></i></div>
+                        <div>
+                            <div class="summary-label">Employees Allocated</div>
+                            <div class="summary-value" id="totalDepartmentEmployees">—</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <div>
-            <div class="department-summary-card">
-                <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
                 <div>
-                    <div class="summary-label">Active Departments</div>
-                    <div class="summary-value" id="activeDepartmentCount">—</div>
+                    <div class="department-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Active Departments</div>
+                            <div class="summary-value" id="activeDepartmentCount">—</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <div>
-            <div class="department-summary-card">
-                <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
                 <div>
-                    <div class="summary-label">Inactive Departments</div>
-                    <div class="summary-value" id="inactiveDepartmentCount">—</div>
+                    <div class="department-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div>
+                            <div class="summary-label">Inactive Departments</div>
+                            <div class="summary-value" id="inactiveDepartmentCount">—</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -482,6 +486,17 @@
 
             .department-search .input-group-text {
                 color: #8292a8;
+            }
+
+        .department-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .department-summary-panel > .card-body {
+                padding: 16px;
             }
 
         .department-summary-grid {
