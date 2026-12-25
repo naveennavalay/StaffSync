@@ -1,0 +1,1408 @@
+@{
+    ViewData["Title"] = "Department List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+    var departmentsJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.Departments ?? new List<object>());
+}
+
+<div class="container-fluid department-page"
+     id="departmentPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("DepartmentListData", "MasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateDepartment", "MasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateDepartment", "MasterDataManagement", new { client = clientSlug })"
+     data-disable-url="@Url.Action("DisableDepartment", "MasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteDepartment", "MasterDataManagement", new { client = clientSlug })">
+
+    <div class="department-page-header mb-4">
+        <div class="department-heading-row">
+            <div>
+                <div class="department-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="department-heading mb-1">Department List</h3>
+                <div class="department-subtitle">Manage departments and view their employee strength.</div>
+            </div>
+            <div class="department-toolbar-actions">
+                <span class="department-overview-label">
+                    <i class="fa fa-circle" aria-hidden="true"></i> Department overview
+                </span>
+                <div class="department-action-dropdown" id="departmentActionDropdownContainer">
+                    <button type="button"
+                            class="department-action-toggle"
+                            id="departmentActionToggle"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="departmentActionMenu">
+                        <span>Action</span><span class="department-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="department-action-menu"
+                         id="departmentActionMenu"
+                         role="menu"
+                         aria-labelledby="departmentActionToggle"
+                         hidden>
+                        <button type="button"
+                                class="department-action-menu-item"
+                                role="menuitem"
+                                id="newDepartmentButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Department
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="department-page-refresh" id="refreshDepartments"
+                        title="Refresh department list" aria-label="Refresh department list">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="department-summary-grid mb-4">
+        <div>
+            <div class="department-summary-card">
+                <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                <div>
+                    <div class="summary-label">Total Departments</div>
+                    <div class="summary-value" id="totalDepartmentCount">—</div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="department-summary-card">
+                <div class="summary-icon employees"><i class="fa fa-users"></i></div>
+                <div>
+                    <div class="summary-label">Employees Allocated</div>
+                    <div class="summary-value" id="totalDepartmentEmployees">—</div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="department-summary-card">
+                <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                <div>
+                    <div class="summary-label">Active Departments</div>
+                    <div class="summary-value" id="activeDepartmentCount">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">DEPARTMENTS</div>
+        <div class="small text-muted" id="departmentResultCount"></div>
+    </div>
+
+    <div id="departmentCards" class="department-card-grid" aria-live="polite"></div>
+    <!-- Update Department Modal -->
+    <div class="modal fade" id="updateDepartmentModal" tabindex="-1" aria-labelledby="updateDepartmentTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content department-modal">
+                <div class="modal-header department-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="updateDepartmentTitle">Update Department</h5>
+                        <div class="small text-muted" id="departmentModalSubtitle">Edit department information</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="updateDepartmentForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="editDepartmentId" name="DepartmentID">
+                        <div class="mb-3" id="departmentCodeFieldGroup">
+                            <label for="editDepartmentCode" class="form-label">Department Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editDepartmentCode" name="DepCode" maxlength="30" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editDepartmentTitle" class="form-label">Department Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editDepartmentTitle" name="DepartmentTitle" maxlength="100" required>
+                        </div>
+                        <div class="mb-0">
+                            <label for="editDepartmentInitial" class="form-label">Department Initial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control text-uppercase" id="editDepartmentInitial" name="DepartmentInitial" maxlength="10" required>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="departmentFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer department-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveDepartmentButton" disabled>
+                            <i class="fa fa-save me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Disable/Delete Confirmation Modal -->
+    <div class="modal fade" id="departmentConfirmModal" tabindex="-1" aria-labelledby="departmentConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content department-confirm-modal">
+                <div class="modal-header department-confirm-header">
+                    <h5 class="modal-title" id="departmentConfirmTitle">Confirm Department Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body department-confirm-body">
+                    <p class="department-confirm-question" id="departmentConfirmMessage"></p>
+                    <div class="department-confirm-details">
+                        <div class="department-confirm-detail-row">
+                            <span>Department Code</span>
+                            <strong id="confirmDepartmentCode">—</strong>
+                        </div>
+                        <div class="department-confirm-detail-row">
+                            <span>Department Title</span>
+                            <strong id="confirmDepartmentName">—</strong>
+                        </div>
+                        <div class="department-confirm-detail-row">
+                            <span>Department Initial</span>
+                            <strong id="confirmDepartmentInitial">—</strong>
+                        </div>
+                    </div>
+                    <p class="department-confirm-note" id="departmentConfirmNote"></p>
+                </div>
+                <div class="modal-footer department-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelDepartmentAction">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmDepartmentAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="position-fixed top-0 end-0 p-3" style="z-index:1090">
+        <div id="departmentToast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="departmentToastMessage"></div>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .department-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .department-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .department-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .department-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .department-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .department-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .department-action-toggle:hover, .department-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .department-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .department-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .department-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .department-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .department-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .department-action-menu-item:hover, .department-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .department-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .department-page-refresh:hover, .department-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .department-page-header {
+            width: 100%;
+        }
+
+        .department-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .department-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .department-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .department-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .department-search-row {
+            margin-top: 12px;
+        }
+
+        .department-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .department-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .department-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .department-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .department-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .department-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .department-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .department-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .department-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .department-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .department-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .department-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .department-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .department-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .department-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .department-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .department-search {
+            width: min(330px, 65vw);
+        }
+
+            .department-search .input-group-text, .department-search .form-control, .department-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .department-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .department-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .department-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .department-summary-grid > div:nth-child(2) .department-summary-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+        .department-summary-grid > div:nth-child(3) .department-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .department-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .department-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .department-card {
+            overflow: visible;
+        }
+
+            .department-card:has(.department-menu.show) {
+                z-index: 1065;
+            }
+
+        .department-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #departmentCards, .department-list-content, .department-page-content {
+            overflow: visible !important;
+        }
+
+        .department-card-grid > .department-card {
+            min-width: 0;
+        }
+
+        .department-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .department-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .department-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .department-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .department-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .department-initial {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .department-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .department-menu-button:hover, .department-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .department-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .department-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .department-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .department-employee-count {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .department-employee-count strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .department-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .department-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .department-status.inactive {
+                color: #a27b35;
+            }
+
+                .department-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .department-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .department-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .department-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .department-card .dropdown {
+            position: relative;
+        }
+
+        .department-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .department-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .department-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .department-menu .dropdown-item:hover, .department-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .department-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .department-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .department-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .department-menu .dropdown-item.text-danger, .department-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .department-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .department-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #updateDepartmentModal,
+        #departmentConfirmModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #updateDepartmentModal.show,
+            #departmentConfirmModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #updateDepartmentModal .modal-dialog,
+        #departmentConfirmModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #departmentConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #updateDepartmentModal .modal-content,
+        #departmentConfirmModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #updateDepartmentModal .modal-header,
+        #departmentConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #updateDepartmentModal .modal-body,
+        #departmentConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #updateDepartmentModal .modal-footer,
+        #departmentConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateDepartmentModal .btn,
+        #departmentConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #updateDepartmentModal .btn-primary,
+        #departmentConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #departmentConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #updateDepartmentModal .btn-light,
+        #departmentConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #updateDepartmentModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #updateDepartmentModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #updateDepartmentModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #updateDepartmentModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #updateDepartmentModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #updateDepartmentModal .text-danger {
+            color: #c84d58;
+        }
+
+        #updateDepartmentModal .btn-close,
+        #departmentConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #updateDepartmentModal .btn-close::before,
+            #departmentConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #updateDepartmentModal .modal-dialog, #departmentConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .department-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .department-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .department-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .department-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateDepartmentForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateDepartmentForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateDepartmentForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .department-card-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .department-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .department-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .department-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .department-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .department-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .department-page {
+                padding: 16px 12px 24px;
+            }
+
+            .department-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .department-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .department-search-row {
+                margin-top: 10px;
+            }
+
+            .department-toolbar {
+                width: 100%;
+            }
+
+            .department-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .department-refresh {
+                white-space: nowrap;
+            }
+        }
+    </style>
+
+@section Scripts {
+        <!-- Bootstrap 5 JavaScript bundle is required for Modal, Toast and Dropdown APIs used below.
+             The application layout currently provides the Bootstrap styling, but Bootstrap's
+             JavaScript bundle is not available on this page (bootstrap is undefined). -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+                integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+                crossorigin="anonymous"></script>
+        <script>
+            (() => {
+                const root = document.getElementById('departmentPage');
+                if (!root) return;
+
+                // The MVC actions below are the same-origin endpoints expected by this view.
+                const urls = {
+                    list: root.dataset.listUrl,
+                    create: root.dataset.createUrl,
+                    update: root.dataset.updateUrl,
+                    disable: root.dataset.disableUrl,
+                    delete: root.dataset.deleteUrl
+                };
+
+                const initialDepartments = @Html.Raw(departmentsJson);
+                let departments = Array.isArray(initialDepartments) ? initialDepartments : [];
+                let pendingAction = null;
+                let originalFormValues = '';
+                let departmentFormMode = 'update';
+
+                const cards = document.getElementById('departmentCards');
+                const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateDepartmentModal'));
+                const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('departmentConfirmModal'));
+                const toast = bootstrap.Toast.getOrCreateInstance(document.getElementById('departmentToast'));
+
+                const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
+                const antiForgeryToken = () => document.querySelector('#updateDepartmentForm input[name="__RequestVerificationToken"]')?.value || '';
+
+                function showToast(message, isError = false) {
+                    const el = document.getElementById('departmentToast');
+                    el.classList.toggle('text-bg-danger', isError);
+                    el.classList.toggle('text-bg-success', !isError);
+                    document.getElementById('departmentToastMessage').textContent = message;
+                    toast.show();
+                }
+
+                function escapeHtml(value) {
+                    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[ch]));
+                }
+
+                function render() {
+                    const filtered = departments;
+
+                    const totalEmployees = departments.reduce((sum, d) => sum + Number(get(d, 'EmployeeCount', 'employeeCount') ?? 0), 0);
+                    document.getElementById('totalDepartmentCount').textContent = departments.length;
+                    document.getElementById('totalDepartmentEmployees').textContent = totalEmployees;
+                    document.getElementById('activeDepartmentCount').textContent =
+                        departments.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
+                    document.getElementById('departmentResultCount').textContent =
+                        `${filtered.length} department${filtered.length === 1 ? '' : 's'}`;
+
+                    cards.innerHTML = filtered.map(d => {
+                        const id = Number(get(d, 'DepartmentID', 'departmentID'));
+                        const code = escapeHtml(get(d, 'DepCode', 'depCode'));
+                        const title = escapeHtml(get(d, 'DepartmentTitle', 'departmentTitle'));
+                        const initial = escapeHtml(get(d, 'DepartmentInitial', 'departmentInitial'));
+                        const count = Number(get(d, 'EmployeeCount', 'employeeCount') ?? 0);
+                        const active = get(d, 'IsActive', 'isActive') === true;
+                        const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const status = active && !deleted
+                            ? '<span class="department-status">Active</span>'
+                            : '<span class="department-status inactive">Inactive</span>';
+
+                        return `<article class="department-card">
+                                <div class="department-card-top">
+                                    <div class="department-initial">${initial || '—'}</div>
+                                    <div class="dropdown">
+                                        <button class="department-menu-button" type="button" data-bs-toggle="dropdown"
+                                                aria-expanded="false" aria-label="Department options">
+                                            <i class="fa fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark department-menu">
+                                            <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}">
+                                                <i class="fa fa-pencil"></i> Update</button></li>
+                                            <li><button class="dropdown-item" type="button" data-action="disable" data-id="${id}" ${!active || deleted ? 'disabled' : ''}>
+                                                <i class="fa fa-ban"></i> Disable</button></li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa fa-trash"></i> Delete</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <h5 class="department-card-title">${title}</h5>
+                                <div class="department-code">Department Code: <strong>${code}</strong></div>
+                                <div class="department-card-divider"></div>
+                                <div class="department-employee-count mt-auto">
+                                    <span><i class="fa fa-users me-1"></i> Employees</span>
+                                    <strong>${count}</strong>
+                                </div>
+                                <div class="mt-2">${status}</div>
+                        </article>`;
+                    }).join('');
+
+                }
+
+                async function loadDepartments() {
+                    if (!urls.list) {
+                        render();
+                        return;
+                    }
+                    try {
+                        const response = await fetch(urls.list, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+                        if (!response.ok) throw new Error('Department list could not be loaded.');
+                        const payload = await response.json();
+                        if (payload.success === false) throw new Error(payload.message || 'Department list could not be loaded.');
+                        departments = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
+                        render();
+                    } catch (error) {
+                        showToast(error.message || 'Unable to load departments.', true);
+                    } finally {
+                        // No loading panel is rendered on this page.
+                    }
+                }
+
+                function openUpdate(id) {
+                    departmentFormMode = 'update';
+                    const d = departments.find(x => Number(get(x, 'DepartmentID', 'departmentID')) === Number(id));
+                    if (!d) return;
+                    document.getElementById('editDepartmentId').value = get(d, 'DepartmentID', 'departmentID') ?? '';
+                    document.getElementById('editDepartmentCode').value = get(d, 'DepCode', 'depCode') ?? '';
+                    document.getElementById('departmentCodeFieldGroup').style.display = '';
+                    document.getElementById('editDepartmentCode').disabled = false;
+                    document.getElementById('editDepartmentCode').required = true;
+                    document.getElementById('editDepartmentCode').readOnly = true;
+                    document.getElementById('updateDepartmentTitle').textContent = 'Update Department';
+                    document.getElementById('saveDepartmentButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                    document.getElementById('editDepartmentTitle').value = get(d, 'DepartmentTitle', 'departmentTitle') ?? '';
+                    document.getElementById('editDepartmentInitial').value = get(d, 'DepartmentInitial', 'departmentInitial') ?? '';
+                    document.getElementById('departmentModalSubtitle').textContent = `${get(d, 'DepCode', 'depCode') ?? ''} · ${get(d, 'DepartmentTitle', 'departmentTitle') ?? ''}`;
+                    document.getElementById('departmentFormError').classList.add('d-none');
+                    originalFormValues = Array.from(new FormData(document.getElementById('updateDepartmentForm')).entries())
+                        .map(x => x.join('=')).join('&');
+                    document.getElementById('saveDepartmentButton').disabled = true;
+                    editModal.show();
+                }
+
+                function openCreate() {
+                    departmentFormMode = 'create';
+                    const form = document.getElementById('updateDepartmentForm');
+                    form.reset();
+                    document.getElementById('editDepartmentId').value = '';
+                    document.getElementById('departmentCodeFieldGroup').style.display = 'none';
+                    // Department Code is generated by the server for new departments.
+                    // Disable and remove required validation while its field is hidden.
+                    document.getElementById('editDepartmentCode').required = false;
+                    document.getElementById('editDepartmentCode').disabled = true;
+                    document.getElementById('editDepartmentCode').readOnly = true;
+                    document.getElementById('updateDepartmentTitle').textContent = 'New Department';
+                    document.getElementById('departmentModalSubtitle').textContent = 'Enter the new department information';
+                    document.getElementById('departmentFormError').classList.add('d-none');
+                    document.getElementById('saveDepartmentButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Department';
+                    document.getElementById('saveDepartmentButton').disabled = true;
+                    originalFormValues = '';
+                    editModal.show();
+                }
+
+                function askAction(action, id) {
+                    const d = departments.find(x => Number(get(x, 'DepartmentID', 'departmentID')) === Number(id));
+                    if (!d) return;
+                    pendingAction = { action, id: Number(id) };
+                    const title = get(d, 'DepartmentTitle', 'departmentTitle') || 'this department';
+                    const code = get(d, 'DepCode', 'depCode') || '';
+                    const initial = get(d, 'DepartmentInitial', 'departmentInitial') || '';
+                    document.getElementById('departmentConfirmTitle').textContent =
+                        action === 'disable' ? 'Confirm Department Disable' : 'Confirm Department Delete';
+                    document.getElementById('departmentConfirmMessage').textContent =
+                        action === 'disable'
+                            ? 'Are you sure you want to disable the following department record?'
+                            : 'Are you sure you want to delete the following department record?';
+                    document.getElementById('confirmDepartmentCode').textContent = code;
+                    document.getElementById('confirmDepartmentName').textContent = title;
+                    document.getElementById('confirmDepartmentInitial').textContent = initial;
+                    document.getElementById('departmentConfirmNote').textContent =
+                        action === 'disable'
+                            ? 'The department will be marked as inactive and will no longer be available for new employee assignments. The department record will remain in the system.'
+                            : 'The department will be marked as deleted and removed from the active department list. The department record will be retained in the system.';
+                    document.getElementById('confirmDepartmentAction').textContent =
+                        action === 'disable' ? 'Yes, Disable' : 'Yes, Delete';
+                    document.getElementById('confirmDepartmentAction').className =
+                        action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                    confirmModal.show();
+                }
+
+                async function postJson(url, body) {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken(),
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || payload.success === false) {
+                        throw new Error(payload.message || 'The department operation could not be completed.');
+                    }
+                    return payload;
+                }
+
+                cards.addEventListener('click', event => {
+                    const actionButton = event.target.closest('[data-action]');
+                    if (!actionButton) return;
+                    const { action, id } = actionButton.dataset;
+                    if (action === 'update') openUpdate(id);
+                    else askAction(action, id);
+                });
+
+                document.getElementById('updateDepartmentForm').addEventListener('input', () => {
+                    const form = document.getElementById('updateDepartmentForm');
+                    const current = Array.from(new FormData(form).entries()).map(x => x.join('=')).join('&');
+                    const complete = (departmentFormMode === 'create' || document.getElementById('editDepartmentCode').value.trim()) &&
+                        document.getElementById('editDepartmentTitle').value.trim() &&
+                        document.getElementById('editDepartmentInitial').value.trim();
+                    document.getElementById('saveDepartmentButton').disabled = !complete ||
+                        (departmentFormMode === 'update' && current === originalFormValues);
+                });
+
+                document.getElementById('updateDepartmentForm').addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const button = document.getElementById('saveDepartmentButton');
+                    button.disabled = true;
+                    try {
+                        const payload = {
+                            DepartmentID: Number(document.getElementById('editDepartmentId').value) || 0,
+                            DepCode: departmentFormMode === 'create' ? null : document.getElementById('editDepartmentCode').value.trim(),
+                            DepartmentTitle: document.getElementById('editDepartmentTitle').value.trim(),
+                            DepartmentInitial: document.getElementById('editDepartmentInitial').value.trim().toUpperCase()
+                        };
+                        const savedAsNew = departmentFormMode === 'create';
+                        await postJson(savedAsNew ? urls.create : urls.update, payload);
+                        editModal.hide();
+                        showToast(savedAsNew ? 'Department created successfully.' : 'Department updated successfully.');
+                        await loadDepartments();
+                    } catch (error) {
+                        document.getElementById('departmentFormError').textContent = error.message;
+                        document.getElementById('departmentFormError').classList.remove('d-none');
+                        button.disabled = false;
+                    }
+                });
+
+                document.getElementById('confirmDepartmentAction').addEventListener('click', async () => {
+                    if (!pendingAction) return;
+                    const button = document.getElementById('confirmDepartmentAction');
+                    button.disabled = true;
+                    try {
+                        const url = pendingAction.action === 'disable' ? urls.disable : urls.delete;
+                        await postJson(url, { DepartmentID: pendingAction.id });
+                        confirmModal.hide();
+                        showToast(pendingAction.action === 'disable' ? 'Department disabled successfully.' : 'Department deleted successfully.');
+                        pendingAction = null;
+                        await loadDepartments();
+                    } catch (error) {
+                        showToast(error.message, true);
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            // Department Action dropdown: same click-only behaviour as MyLeaves.
+                const actionDropdown = document.getElementById('departmentActionDropdownContainer');
+                const actionToggle = document.getElementById('departmentActionToggle');
+                const actionMenu = document.getElementById('departmentActionMenu');
+
+                function setDepartmentActionMenuOpen(isOpen) {
+                    actionMenu.hidden = !isOpen;
+                    actionToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                }
+
+                actionToggle.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDepartmentActionMenuOpen(actionMenu.hidden);
+                });
+
+                actionMenu.addEventListener('click', event => {
+                    if (event.target.closest('#newDepartmentButton')) {
+                        setDepartmentActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('click', event => {
+                    if (!actionDropdown.contains(event.target)) {
+                        setDepartmentActionMenuOpen(false);
+                    }
+                });
+
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        setDepartmentActionMenuOpen(false);
+                    }
+                });
+
+                document.getElementById('newDepartmentButton').addEventListener('click', openCreate);
+                document.getElementById('refreshDepartments').addEventListener('click', loadDepartments);
+
+                render();
+                loadDepartments();
+            })();
+        </script>
+}
