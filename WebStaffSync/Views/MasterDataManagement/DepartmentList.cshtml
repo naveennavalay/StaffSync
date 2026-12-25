@@ -1231,13 +1231,13 @@
                 if (!root) return;
 
                 // The MVC actions below are the same-origin endpoints expected by this view.
-                const urls = {
-                    list: root.dataset.listUrl,
-                    update: root.dataset.updateUrl,
-                    disable: root.dataset.disableUrl,
-                    delete: root.dataset.deleteUrl
-                };
-
+            const urls = {
+                list: root.dataset.listUrl,
+                create: root.dataset.createUrl, // Required correction
+                update: root.dataset.updateUrl,
+                disable: root.dataset.disableUrl,
+                delete: root.dataset.deleteUrl
+            };
                 const initialDepartments = @Html.Raw(departmentsJson);
                 let departments = Array.isArray(initialDepartments) ? initialDepartments : [];
                 let pendingAction = null;
