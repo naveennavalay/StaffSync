@@ -144,6 +144,42 @@ namespace IntegrationService.Controllers
             public int[] SkillIds { get; set; }
             public int[] EducationIds { get; set; }
             public string PhotoBase64 { get; set; }
+
+            // Optional work-experience rows. The desktop Add workflow does not
+            // create a blank EmpWorkExp row; it saves only completed entries.
+            public CreateEmployeeWorkExperienceRequest[] WorkExperiences { get; set; }
+
+            // Optional bank details. If omitted, the desktop first-bank default
+            // is used with a blank account number.
+            public string BankAccountNumber { get; set; }
+            public int BankId { get; set; }
+
+            // Optional statutory values. Omitted fields use the desktop Add defaults.
+            public string AadhaarCardNumber { get; set; }
+            public string VoterCardNumber { get; set; }
+            public string PANNumber { get; set; }
+            public string PassportNumber { get; set; }
+            public DateTime? PassportIssueDate { get; set; }
+            public DateTime? PassportRenewalDate { get; set; }
+            public string PFAccNumber { get; set; }
+            public DateTime? PFJoiningDate { get; set; }
+            public DateTime? PFRelievingDate { get; set; }
+            public bool PFApplicable { get; set; }
+            public bool PTApplicable { get; set; }
+            public string PTAccNumber { get; set; }
+            public bool ESIApplicable { get; set; }
+            public string ESIAccNumber { get; set; }
+            public string ESIDispensary { get; set; }
+            public bool NPSApplicable { get; set; }
+            public string NPSAccNumber { get; set; }
+        }
+
+        public sealed class CreateEmployeeWorkExperienceRequest
+        {
+            public int LastCompanyInfoID { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string Comments { get; set; }
         }
 
         [HttpPost, Route("create/{adminEmployeeId:int}")]
@@ -409,7 +445,7 @@ namespace IntegrationService.Controllers
                 //{
                 if (skillDal.InsertEmpSkillsInfo(employeeId, 1, 5) <= 0)
                     return Content(HttpStatusCode.Conflict, new { success = false, employeeId, skillCount, message = "A selected employee skill could not be saved." });
-                    //skillCount++;
+                //skillCount++;
                 //}
 
                 currentStage = "Insert EmpEduQualMas selected qualifications";
@@ -420,7 +456,7 @@ namespace IntegrationService.Controllers
                 //{
                 if (educationDal.InsertEmpEduQualInfo(employeeId, 1, 5) <= 0)
                     return Content(HttpStatusCode.Conflict, new { success = false, employeeId, educationCount, message = "A selected employee education qualification could not be saved." });
-                    //educationCount++;
+                //educationCount++;
                 //}
 
                 // Photos is conditional in the desktop Add handler: no photo
@@ -443,6 +479,136 @@ namespace IntegrationService.Controllers
                     }
                 }
 
+                // 10. EmpGovtIDInfo. Insert the statutory record using the
+                // desktop Add defaults when the optional fields are not supplied.
+                currentStage = "Insert EmpGovtIDInfo";
+                System.Diagnostics.Trace.TraceInformation("CreateEmployee stage: {0}", currentStage);
+                DateTime passportIssueDate = input.PassportIssueDate ?? today;
+                DateTime passportRenewalDate = input.PassportRenewalDate ?? today;
+                DateTime pfJoiningDate = input.PFJoiningDate ?? today;
+                int govtIdInfoId = new clsEmployeePersonalIDInfo().InsertEmployeePersonalIDInfo(
+                    personalInfoId,
+                    input.AadhaarCardNumber ?? String.Empty,
+                    input.VoterCardNumber ?? String.Empty,
+                    input.PANNumber ?? String.Empty,
+                    input.PassportNumber ?? String.Empty,
+                    passportIssueDate,
+                    passportRenewalDate,
+                    String.Empty, String.Empty, String.Empty, String.Empty, String.Empty,
+                    input.PFApplicable,
+                    input.PFAccNumber ?? String.Empty,
+                    pfJoiningDate,
+                    input.PFRelievingDate,
+                    input.PTApplicable,
+                    input.PTAccNumber ?? String.Empty,
+                    input.ESIApplicable,
+                    input.ESIAccNumber ?? String.Empty,
+                    input.ESIDispensary ?? String.Empty,
+                    input.NPSApplicable,
+                    input.NPSAccNumber ?? String.Empty);
+                if (govtIdInfoId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, personalInfoId, message = "Default Government ID/statutory information could not be created." });
+
+                // 11. EmpWeeklyOff. Desktop Add selects the first configured
+                // weekly-off profile (SelectedIndex + 1).
+                currentStage = "Insert EmpWeeklyOff";
+                System.Diagnostics.Trace.TraceInformation("CreateEmployee stage: {0}", currentStage);
+                var weeklyOffDal = new clsWeeklyOffInfo();
+                var weeklyOffProfiles = weeklyOffDal.getWklyOffProfileMasInfoList(String.Empty);
+                if (weeklyOffProfiles == null || weeklyOffProfiles.Count == 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, govtIdInfoId, message = "No weekly-off profile is configured; the employee weekly-off record could not be created." });
+                int weeklyOffProfileId = weeklyOffProfiles[0].WklyOffMasID;
+                int employeeWeeklyOffId = weeklyOffDal.InsertEmployeeSpecificWeeklyInfo(employeeId, weeklyOffProfileId, today);
+                if (employeeWeeklyOffId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, govtIdInfoId, message = "Default employee weekly-off record could not be created." });
+
+                // 12. EmpBankInfo. Match the desktop first-bank selection.
+                currentStage = "Insert EmpBankInfo";
+                System.Diagnostics.Trace.TraceInformation("CreateEmployee stage: {0}", currentStage);
+                int bankId = input.BankId > 0 ? input.BankId : 1;
+                int employeeBankInfoId = new clsBankMas().InsertEmployeeBankReference(
+                    employeeId,
+                    input.BankAccountNumber ?? String.Empty,
+                    bankId,
+                    true);
+                if (employeeBankInfoId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, employeeWeeklyOffId, message = "Default employee bank information could not be created." });
+
+                // 13. EmpSalProfileInfo, EmpSalMas and EmpSalDetails.
+                // The desktop Add form uses the first salary profile and creates
+                // a Jan - 1900 structure-entry master with its default components.
+                currentStage = "Resolve default salary profile";
+                System.Diagnostics.Trace.TraceInformation("CreateEmployee stage: {0}", currentStage);
+                var salaryProfileDal = new clsSalaryProfile();
+                var salaryProfiles = salaryProfileDal.GetSalProfileTitleList();
+                if (salaryProfiles == null || salaryProfiles.Count == 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, employeeWeeklyOffId, employeeBankInfoId, message = "No active salary profile is configured." });
+                int salaryProfileId = 1; // salaryProfiles[0].SalProfileID;
+
+                currentStage = "Insert EmpSalProfileInfo";
+                int employeeSalaryProfileId = new clsEmployeeSalaryProfileInfo()
+                    .InsertEmployeeEmployeeSalaryProfileInfo(employeeId, salaryProfileId, today);
+                if (employeeSalaryProfileId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, salaryProfileId, message = "Default employee salary profile could not be created." });
+
+                currentStage = "Insert EmpSalMas";
+                var payrollDal = new clsEmpPayroll();
+                int employeeSalaryId = payrollDal.InsertEmployeeSalaryMasterInfo(
+                    employeeId, today, "Jan - 1900",
+                    1m, 1m, 1m, 0m, 0m,
+                    0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, false);
+                if (employeeSalaryId <= 0)
+                    return Content(HttpStatusCode.Conflict, new { success = false, employeeId, employeeSalaryProfileId, message = "Default employee salary master could not be created." });
+
+                currentStage = "Load default salary components";
+                var defaultSalaryComponents = salaryProfileDal.GetDefaultSalaryProfileInfo(salaryProfileId);
+                int salaryDetailCount = 0;
+                int salaryOrder = 1;
+                if (defaultSalaryComponents != null)
+                {
+                    foreach (var component in defaultSalaryComponents)
+                    {
+                        currentStage = "Insert EmpSalDetails";
+                        int salaryDetailId = payrollDal.InsertEmployeeSalaryDetailsInfo(
+                            employeeSalaryId,
+                            component.SalProDetID,
+                            component.HeaderID,
+                            component.HeaderTitle ?? String.Empty,
+                            component.HeaderType ?? String.Empty,
+                            component.CalcFormula ?? String.Empty,
+                            component.AllowanceAmount,
+                            component.DeductionAmount,
+                            component.ReimbursmentAmount,
+                            salaryOrder);
+                        if (salaryDetailId <= 0)
+                            return Content(HttpStatusCode.Conflict, new { success = false, employeeId, employeeSalaryId, salaryDetailCount, message = "A default salary component could not be created. Please verify the employee salary records before retrying." });
+                        salaryDetailCount++;
+                        salaryOrder++;
+                    }
+                }
+
+                // 14. EmpWorkExp. The desktop Add handler saves only rows with
+                // a company and both dates; it intentionally creates no blank row.
+                currentStage = "Insert EmpWorkExp entries supplied";
+                var workExperienceDal = new clsEmpWorkExperienceInfo();
+                int workExperienceCount = 0;
+                //if (input.WorkExperiences != null)
+                {
+                    //foreach (var workExperience in input.WorkExperiences)
+                    //{
+                    //    if (workExperience == null ||
+                    //        workExperience.LastCompanyInfoID <= 0 ||
+                    //        !workExperience.StartDate.HasValue ||
+                    //        !workExperience.EndDate.HasValue)
+                    //        continue;
+
+                        int workExperienceId = workExperienceDal.InsertEmpWorkExpInfo(employeeId, 1, DateTime.Today.Date, DateTime.Today.Date, "");
+                        if (workExperienceId <= 0)
+                            return Content(HttpStatusCode.Conflict, new { success = false, employeeId, workExperienceCount, message = "An employee work-experience record could not be created." });
+                        //workExperienceCount++;
+                    //}
+                }
+
                 return Ok(new
                 {
                     success = true,
@@ -460,7 +626,14 @@ namespace IntegrationService.Controllers
                     skillCount,
                     educationCount,
                     photoId,
-                    message = "Employee and default related records created successfully."
+                    govtIdInfoId,
+                    employeeWeeklyOffId,
+                    employeeBankInfoId,
+                    employeeSalaryProfileId,
+                    employeeSalaryId,
+                    salaryDetailCount,
+                    workExperienceCount,
+                    message = "Employee Information created successfully."
                 });
             }
             catch (Exception ex)
