@@ -209,19 +209,36 @@ namespace IntegrationService.Controllers
 
                 int affected = departmentDal.UpdateDepartment(
                     current.DepartmentID, current.DepCode, current.DepartmentTitle,
-                    current.DepartmentInitial, false, current.IsDeleted);
+                    current.DepartmentInitial, input.IsActive, current.IsDeleted);
+
+                string actionMessage = input.IsActive
+                    ? "enabled"
+                    : "disabled";
 
                 if (affected <= 0)
                     return Content(HttpStatusCode.Conflict,
-                        new { success = false, message = "The department could not be disabled." });
+                        new { success = false, message = "The department could not be " + actionMessage + "." });
 
-                return Ok(new { success = true, message = "Department disabled successfully." });
+                return Ok(new
+                {
+                    success = true,
+                    message = "Department " + actionMessage + " successfully."
+                });
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError("Department disable failed for {0}: {1}", input.DepartmentID, ex);
+                System.Diagnostics.Trace.TraceError(
+                    "Department status update failed for {0} (IsActive: {1}): {2}",
+                    input.DepartmentID, input.IsActive, ex);
+
                 return Content(HttpStatusCode.Conflict,
-                    new { success = false, message = "The department could not be disabled." });
+                    new
+                    {
+                        success = false,
+                        message = input.IsActive
+                            ? "The department could not be enabled."
+                            : "The department could not be disabled."
+                    });
             }
         }
 
@@ -281,6 +298,7 @@ namespace IntegrationService.Controllers
         public sealed class DepartmentIdRequest
         {
             public int DepartmentID { get; set; }
+            public bool IsActive { get; set; }
         }
 
         private IHttpActionResult UnauthorizedResult(string message)

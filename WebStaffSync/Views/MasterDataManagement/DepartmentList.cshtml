@@ -177,11 +177,21 @@
         </div>
     </div>
 
-    <div class="position-fixed top-0 end-0 p-3" style="z-index:1090">
-        <div id="departmentToast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1095;">
+        <div id="departmentToast"
+             class="toast align-items-center text-bg-success border-0 shadow"
+             role="alert"
+             aria-live="assertive"
+             aria-atomic="true"
+             data-bs-autohide="true"
+             data-bs-delay="3500">
             <div class="d-flex">
-                <div class="toast-body" id="departmentToastMessage"></div>
-                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                <div class="toast-body d-flex align-items-center gap-2" id="departmentToastMessage">
+                    <i class="fa fa-check-circle" aria-hidden="true"></i>
+                    <span></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                        data-bs-dismiss="toast" aria-label="Close"></button>
             </div>
         </div>
     </div>
@@ -1161,16 +1171,29 @@
                 const cards = document.getElementById('departmentCards');
                 const editModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('updateDepartmentModal'));
                 const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('departmentConfirmModal'));
-                const toast = bootstrap.Toast.getOrCreateInstance(document.getElementById('departmentToast'));
+                const toastElement = document.getElementById('departmentToast');
+                const toast = bootstrap.Toast.getOrCreateInstance(toastElement, {
+                    animation: true,
+                    autohide: true,
+                    delay: 3500
+                });
 
                 const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
                 const antiForgeryToken = () => document.querySelector('#updateDepartmentForm input[name="__RequestVerificationToken"]')?.value || '';
 
                 function showToast(message, isError = false) {
-                    const el = document.getElementById('departmentToast');
-                    el.classList.toggle('text-bg-danger', isError);
-                    el.classList.toggle('text-bg-success', !isError);
-                    document.getElementById('departmentToastMessage').textContent = message;
+                    toastElement.classList.toggle('text-bg-danger', isError);
+                    toastElement.classList.toggle('text-bg-success', !isError);
+
+                    const messageContainer = document.getElementById('departmentToastMessage');
+                    const icon = messageContainer.querySelector('i');
+                    const text = messageContainer.querySelector('span');
+
+                    icon.className = isError
+                        ? 'fa fa-exclamation-circle'
+                        : 'fa fa-check-circle';
+                    text.textContent = message;
+
                     toast.show();
                 }
 
@@ -1216,8 +1239,8 @@
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark department-menu">
                                             <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}">
                                                 <i class="fa fa-pencil"></i> Update</button></li>
-                                            <li><button class="dropdown-item" type="button" data-action="disable" data-id="${id}" ${!active || deleted ? 'disabled' : ''}>
-                                                <i class="fa fa-ban"></i> Disable</button></li>
+                                            <li><button class="dropdown-item" type="button" data-action="${active && !deleted ? 'disable' : 'enable'}" data-id="${id}" ${deleted ? 'disabled' : ''}>
+                                                <i class="fa ${active && !deleted ? 'fa-ban' : 'fa-check-circle'}"></i> ${active && !deleted ? 'Disable' : 'Enable'}</button></li>
                                             <li><hr class="dropdown-divider my-1"></li>
                                             <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${deleted ? 'disabled' : ''}>
                                                 <i class="fa fa-trash"></i> Delete</button></li>
@@ -1306,20 +1329,26 @@
                     const code = get(d, 'DepCode', 'depCode') || '';
                     const initial = get(d, 'DepartmentInitial', 'departmentInitial') || '';
                     document.getElementById('departmentConfirmTitle').textContent =
-                        action === 'disable' ? 'Confirm Department Disable' : 'Confirm Department Delete';
+                        action === 'disable' ? 'Confirm Department Disable' :
+                        action === 'enable' ? 'Confirm Department Enable' : 'Confirm Department Delete';
                     document.getElementById('departmentConfirmMessage').textContent =
                         action === 'disable'
                             ? 'Are you sure you want to disable the following department record?'
-                            : 'Are you sure you want to delete the following department record?';
+                            : action === 'enable'
+                                ? 'Are you sure you want to enable the following department record?'
+                                : 'Are you sure you want to delete the following department record?';
                     document.getElementById('confirmDepartmentCode').textContent = code;
                     document.getElementById('confirmDepartmentName').textContent = title;
                     document.getElementById('confirmDepartmentInitial').textContent = initial;
                     document.getElementById('departmentConfirmNote').textContent =
                         action === 'disable'
                             ? 'The department will be marked as inactive and will no longer be available for new employee assignments. The department record will remain in the system.'
-                            : 'The department will be marked as deleted and removed from the active department list. The department record will be retained in the system.';
+                            : action === 'enable'
+                                ? 'The department will be marked as active and will be available for employee assignments.'
+                                : 'The department will be marked as deleted and removed from the active department list. The department record will be retained in the system.';
                     document.getElementById('confirmDepartmentAction').textContent =
-                        action === 'disable' ? 'Yes, Disable' : 'Yes, Delete';
+                        action === 'disable' ? 'Yes, Disable' :
+                        action === 'enable' ? 'Yes, Enable' : 'Yes, Delete';
                     document.getElementById('confirmDepartmentAction').className =
                         action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
                     confirmModal.show();
@@ -1388,10 +1417,37 @@
                     const button = document.getElementById('confirmDepartmentAction');
                     button.disabled = true;
                     try {
-                        const url = pendingAction.action === 'disable' ? urls.disable : urls.delete;
-                        await postJson(url, { DepartmentID: pendingAction.id });
+                        // Normalize the action so comparisons work regardless of casing or whitespace.
+                        const selectedAction = String(pendingAction.action || '')
+                            .trim()
+                            .toLowerCase();
+
+                        const url = selectedAction === 'delete' ? urls.delete : urls.disable;
+                        let payload;
+
+                        if (selectedAction === 'delete') {
+                            payload = { DepartmentID: pendingAction.id };
+                        } else if (selectedAction === 'enable' || selectedAction === 'disable') {
+                            // Enable must send true; Disable must send false.
+                            const isActive = selectedAction === 'enable';
+
+                            payload = {
+                                DepartmentID: pendingAction.id,
+                                IsActive: isActive
+                            };
+                        } else {
+                            throw new Error('Invalid department action.');
+                        }
+
+                        await postJson(url, payload);
                         confirmModal.hide();
-                        showToast(pendingAction.action === 'disable' ? 'Department disabled successfully.' : 'Department deleted successfully.');
+                        showToast(
+                            selectedAction === 'disable'
+                                ? 'Department disabled successfully.'
+                                : selectedAction === 'enable'
+                                    ? 'Department enabled successfully.'
+                                    : 'Department deleted successfully.'
+                        );
                         pendingAction = null;
                         await loadDepartments();
                     } catch (error) {
