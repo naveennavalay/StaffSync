@@ -184,6 +184,49 @@ namespace dbStaffSync
                 return new AssetRequestInfo();
         }
 
+        // Returns distinct Asset Category IDs referenced by non-deleted assets for the client.
+        // Asset IsActive is intentionally not filtered: inactive assets still reference their category.
+        public List<int> GetReferencedAssetCategoryIds(int txtClientID)
+        {
+            var categoryIds = new List<int>();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                const string strQuery = @"SELECT DISTINCT AssetMas.AssetCatMasID
+                                          FROM AssetCategoryMas
+                                          INNER JOIN AssetMas
+                                              ON AssetCategoryMas.AssetCatMasID = AssetMas.AssetCatMasID
+                                          WHERE AssetCategoryMas.ClientID = ?
+                                            AND AssetCategoryMas.IsDeleted = False
+                                            AND AssetMas.IsDeleted = False
+                                            AND AssetMas.AssetCatMasID > 0";
+
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strQuery;
+                    cmd.Parameters.Add("?", OleDbType.Integer).Value = txtClientID;
+
+                    using (OleDbDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader[0] != DBNull.Value)
+                                categoryIds.Add(Convert.ToInt32(reader[0]));
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return categoryIds;
+        }
+
         public List<AssetInfoListing> getAssetsInfoList(int txtClientID)
         {
             List<AssetInfoListing> objAssetInfoListingList = new List<AssetInfoListing>();

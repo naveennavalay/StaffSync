@@ -67,6 +67,20 @@
                         <div><div class="summary-label">Inactive Categories</div><div class="summary-value" id="inactiveAssetCategoryCount">—</div></div>
                     </div>
                 </div>
+                <div class="assetCategory-summary-card assetCategory-referenced-summary-card active-referenced">
+                    <div class="summary-icon active"><i class="fa fa-link"></i></div>
+                    <div>
+                        <div class="summary-label">Active Categories Referenced by Assets</div>
+                        <div class="summary-value" id="referencedActiveAssetCategoryCount">—</div>
+                    </div>
+                </div>
+                <div class="assetCategory-summary-card assetCategory-referenced-summary-card inactive-referenced">
+                    <div class="summary-icon inactive"><i class="fa fa-link"></i></div>
+                    <div>
+                        <div class="summary-label">Inactive Categories Referenced by Assets</div>
+                        <div class="summary-value" id="referencedInactiveAssetCategoryCount">—</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -554,15 +568,34 @@
 
     .assetCategory-summary-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        align-items: stretch;
         gap: 12px;
     }
+
+        /* Keep all six summary cards at identical dimensions. */
+        .assetCategory-summary-grid > * {
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .assetCategory-summary-grid > div > .assetCategory-summary-card {
+            width: 100%;
+            height: 100%;
+            min-height: 96px;
+            box-sizing: border-box;
+        }
 
     .assetCategory-summary-card {
         display: flex;
         align-items: center;
         gap: 14px;
-        min-height: 88px;
+        width: 100%;
+        height: 100%;
+        min-height: 96px;
+        box-sizing: border-box;
         padding: 17px 19px;
         background: #edf5ff;
         border: 1px solid #dce9f8;
@@ -588,6 +621,19 @@
         border-color: #e6e0fb;
         border-left-color: #8068c8;
     }
+
+    .assetCategory-referenced-summary-card {
+        width: 100%;
+        background: #edf5ff;
+        border-color: #dce9f8;
+        border-left-color: #4b8bd1;
+    }
+
+        .assetCategory-referenced-summary-card.inactive-referenced {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
 
     .summary-icon {
         width: 44px;
@@ -1197,7 +1243,13 @@
         }
     }
 
-    @@media (max-width: 991.98px) {
+    @@media (max-width: 1199.98px) {
+        .assetCategory-summary-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
         .assetCategory-summary-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -1264,6 +1316,8 @@
 
             let categories = [];
             let parentItems = [];
+            let referencedActiveCategories = 0;
+            let referencedInactiveCategories = 0;
             let formMode = 'create';
             let originalValues = '';
             let pendingAction = null;
@@ -1294,6 +1348,8 @@
                 el('parentAssetCategoryCount').textContent = categories.filter(x => Number(get(x, 'ParentAssetCatMasID', 'parentAssetCatMasID')) === 1).length;
                 el('activeAssetCategoryCount').textContent = active.length;
                 el('inactiveAssetCategoryCount').textContent = inactive.length;
+                el('referencedActiveAssetCategoryCount').textContent = referencedActiveCategories;
+                el('referencedInactiveAssetCategoryCount').textContent = referencedInactiveCategories;
                 el('assetCategoryResultCount').textContent = `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`;
 
                 if (!categories.length) {
@@ -1384,11 +1440,15 @@
                     parentItems = Array.isArray(body?.parentItems) ? body.parentItems
                         : Array.isArray(body?.ParentItems) ? body.ParentItems
                         : [];
+                    referencedActiveCategories = Number(body?.referencedActiveCategories ?? body?.ReferencedActiveCategories ?? 0) || 0;
+                    referencedInactiveCategories = Number(body?.referencedInactiveCategories ?? body?.ReferencedInactiveCategories ?? 0) || 0;
                     render();
                 } catch (error) {
                     console.error('Asset Category list loading failed:', error);
                     categories = [];
                     parentItems = [];
+                    referencedActiveCategories = 0;
+                    referencedInactiveCategories = 0;
                     render();
                     showResult(error.message || 'Unable to load Asset Categories.', true);
                 }

@@ -30,6 +30,11 @@ namespace DALStaffSync
             return objAssetsInfo.getSelectedSpecificAssetRequetInfo(txtAssetRequestID);
         }
 
+        public List<int> GetReferencedAssetCategoryIds(int txtClientID)
+        {
+            return objAssetsInfo.GetReferencedAssetCategoryIds(txtClientID);
+        }
+
         public List<AssetInfoListing> getAssetsInfoList(int txtClientID)
         {
             return objAssetsInfo.getAssetsInfoList(txtClientID);

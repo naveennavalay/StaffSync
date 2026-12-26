@@ -1,4 +1,4 @@
-using DALStaffSync;
+﻿using DALStaffSync;
 using ModelStaffSync;
 using System;
 using System.Collections.Generic;
@@ -25,11 +25,34 @@ namespace IntegrationService.Controllers
                 if (clientId <= 0) return Content(HttpStatusCode.Conflict, new { success = false, message = "Client information could not be resolved." });
                 var dal = new clsAssetsCategory();
                 var items = dal.GetAllAssetsCategoryList(clientId) ?? new List<AssetsCategory>();
+
+                // Count each category once when at least one non-deleted asset references it.
+                // Asset status is not filtered, so inactive assets also count as references.
+                var referencedCategoryIds = new HashSet<int>(
+                    new clsAssetsInfo().GetReferencedAssetCategoryIds(clientId) ?? new List<int>());
+
+                int referencedActiveCategories = items.Count(x =>
+                    x.IsActive && !x.IsDeleted && referencedCategoryIds.Contains(x.AssetCatMasID));
+                int referencedInactiveCategories = items.Count(x =>
+                    !x.IsActive && !x.IsDeleted && referencedCategoryIds.Contains(x.AssetCatMasID));
+
                 // Build the parent selector from the same tenant-scoped list so an existing
                 // inactive parent remains selectable while editing a category.
                 var parentItems = items.Where(x => x.AssetCatMasID != 1)
                     .Select(x => new { id = x.AssetCatMasID, name = x.AssetName }).ToList();
-                return Ok(new { success = true, items, parentItems, totalCategories = items.Count, activeCategories = items.Count(x => x.IsActive), inactiveCategories = items.Count(x => !x.IsActive), parentCategories = items.Count(x => x.ParentAssetCatMasID == 1) });
+
+                return Ok(new
+                {
+                    success = true,
+                    items,
+                    parentItems,
+                    totalCategories = items.Count,
+                    activeCategories = items.Count(x => x.IsActive),
+                    inactiveCategories = items.Count(x => !x.IsActive),
+                    parentCategories = items.Count(x => x.ParentAssetCatMasID == 1),
+                    referencedActiveCategories,
+                    referencedInactiveCategories
+                });
             }
             catch (Exception ex)
             {
