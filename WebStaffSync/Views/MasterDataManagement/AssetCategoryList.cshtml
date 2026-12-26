@@ -106,15 +106,12 @@
                         </div>
                         <div class="mb-3">
                             <label for="editParentAssetCatMasID" class="form-label">Parent Category</label>
-                            <select class="form-select" id="editParentAssetCatMasID">
+                            <select class="form-select w-100" id="editParentAssetCatMasID">
                                 <option value="1">Root Category</option>
                             </select>
                             <small class="text-muted">Choose Root Category to create a top-level category.</small>
                         </div>
-                        <div class="mb-3">
-                            <label for="editAssetNote" class="form-label">Note</label>
-                            <textarea class="form-control" id="editAssetNote" rows="2" maxlength="255"></textarea>
-                        </div>
+                        <input type="hidden" id="editAssetNote">
                         <div class="mb-0">
                             <label for="editAssetStatus" class="form-label">Status</label>
                             <select class="form-select" id="editAssetStatus">
@@ -1138,6 +1135,44 @@
             box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
         }
 
+    /* Bootstrap-style dropdowns in the New/Update Asset Category popup. */
+    #assetCategoryForm #editParentAssetCatMasID,
+    #assetCategoryForm #editAssetStatus {
+        display: block;
+        min-height: 40px;
+        padding: 8px 38px 8px 12px;
+        color: #536277;
+        background-color: #fff;
+        border: 1px solid #dfe6ee;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.5;
+        box-shadow: none;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23536277' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 12px 9px;
+    }
+
+    #assetCategoryForm #editParentAssetCatMasID {
+        width: 100%;
+    }
+
+    #assetCategoryForm #editAssetStatus {
+        width: 140px;
+    }
+
+        #assetCategoryForm #editParentAssetCatMasID:focus,
+        #assetCategoryForm #editAssetStatus:focus {
+            border-color: #8eb3e8;
+            outline: 0;
+            box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+        }
+
     @@media (max-width: 1399.98px) {
         .assetCategory-card-grid {
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1269,7 +1304,7 @@
                 cards.innerHTML = categories.map(item => {
                     const id = Number(get(item, 'AssetCatMasID', 'assetCatMasID'));
                     const code = escapeHtml(get(item, 'AssetCode', 'assetCode'));
-                    const name = escapeHtml(get(item, 'AssetName', 'assetName'));
+                    const name = escapeHtml(String(get(item, 'AssetName', 'assetName') ?? '').replace(/^\s*-+\s*/, ''));
                     const description = escapeHtml(get(item, 'AssetDescription', 'assetDescription'));
                     const parentId = Number(get(item, 'ParentAssetCatMasID', 'parentAssetCatMasID') || 1);
                     const rawParentName = get(item, 'ParentCatMasName', 'parentCatMasName');
@@ -1305,6 +1340,10 @@
                         </div>
                     </article>`;
                 }).join('');
+            }
+
+            function getDisplayAssetCategoryName(value) {
+                return String(value ?? '').replace(/^\s*-+\s*/, '').trim();
             }
 
             function populateParentCategories(selectedId = 1, excludeId = 0) {
@@ -1356,7 +1395,16 @@
             }
 
             function currentFormValues() {
-                return Array.from(new FormData(el('assetCategoryForm')).entries()).map(x => x.join('=')).join('&');
+                // Read the actual controls directly. These popup controls use IDs (not
+                // name attributes), so FormData does not include their edited values.
+                return JSON.stringify({
+                    assetCatMasID: el('editAssetCatMasID').value,
+                    assetCode: el('editAssetCode').value,
+                    assetName: el('editAssetName').value.trim(),
+                    assetDescription: el('editAssetDescription').value.trim(),
+                    parentAssetCatMasID: el('editParentAssetCatMasID').value,
+                    assetStatus: el('editAssetStatus').value
+                });
             }
 
             function updateSaveState() {
@@ -1393,7 +1441,7 @@
                 el('editAssetCatMasID').value = get(item, 'AssetCatMasID', 'assetCatMasID') ?? '';
                 el('editAssetCode').value = get(item, 'AssetCode', 'assetCode') ?? '';
                 el('assetCategoryCodeFieldGroup').style.display = '';
-                el('editAssetName').value = get(item, 'AssetName', 'assetName') ?? '';
+                el('editAssetName').value = getDisplayAssetCategoryName(get(item, 'AssetName', 'assetName'));
                 el('editAssetDescription').value = get(item, 'AssetDescription', 'assetDescription') ?? '';
                 el('editAssetNote').value = get(item, 'AssetNote', 'assetNote') ?? '';
                 el('editAssetStatus').value = String(get(item, 'IsActive', 'isActive') === true);
@@ -1468,12 +1516,14 @@
                 const button = el('saveAssetCategoryButton');
                 button.disabled = true;
                 try {
+                    const selectedParentId = Number(el('editParentAssetCatMasID').value) || 1;
+                    const enteredAssetName = getDisplayAssetCategoryName(el('editAssetName').value);
                     const payload = {
                         AssetCatMasID: Number(el('editAssetCatMasID').value) || 0,
-                        AssetName: el('editAssetName').value.trim(),
+                        AssetName: selectedParentId > 1 ? `-----${enteredAssetName}` : enteredAssetName,
                         AssetDescription: el('editAssetDescription').value.trim(),
                         AssetNote: el('editAssetNote').value.trim(),
-                        ParentAssetCatMasID: Number(el('editParentAssetCatMasID').value) || 1,
+                        ParentAssetCatMasID: selectedParentId,
                         IsActive: el('editAssetStatus').value === 'true'
                     };
                     const creating = formMode === 'create';

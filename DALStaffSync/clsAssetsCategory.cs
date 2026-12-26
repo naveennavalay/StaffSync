@@ -75,9 +75,19 @@ namespace DALStaffSync
 
         public bool AssetCategoryNameExists(string assetName, int clientId, int excludeAssetCatMasID = 0)
         {
-            var existing = objAssetsCategory.getAssetsCategoryInfo(assetName, clientId);
+            string categoryName = (assetName ?? String.Empty).Trim();
+            if (String.IsNullOrWhiteSpace(categoryName))
+                return false;
 
-            return existing != null && existing.AssetCatMasID != excludeAssetCatMasID;
+            // Check the complete tenant-scoped category list rather than a single
+            // name lookup. This excludes the record being edited while still
+            // detecting another category with the same name.
+            var categories = objAssetsCategory.GetAllAssetsCategoryList(clientId);
+
+            return categories != null && categories.Any(x =>
+                x.AssetCatMasID != excludeAssetCatMasID &&
+                !String.IsNullOrWhiteSpace(x.AssetName) &&
+                String.Equals(x.AssetName.Trim(), categoryName, StringComparison.OrdinalIgnoreCase));
         }
 
         public int InsertAssetCategoryInfo(string txtAssetCode, string txtAssetName, string txtAssetDescription, string txtAssetNote, int ParentAssetCatMasID, bool IsActive, bool IsDeleted, int txtClientID)
