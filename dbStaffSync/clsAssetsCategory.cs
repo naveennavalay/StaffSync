@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -242,6 +242,51 @@ namespace dbStaffSync
             return objAssetsCategoryInfo;
         }
 
+        // WebStaffSync: retrieve by category ID for create/update read-back and
+        // status operations. Unlike the desktop lookup, this also returns inactive
+        // categories, but never returns deleted records.
+        public AssetsCategory GetAssetCategoryInfoForWeb(int txtAssetCatMasID, int txtClient)
+        {
+            AssetsCategory objAssetsCategoryInfo = null;
+            DataTable dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                string strQuery = "SELECT * FROM AssetCategoryMas " +
+                                  "WHERE AssetCatMasID = ? AND ClientID = ? AND IsDeleted = False";
+
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+                cmd.Parameters.AddWithValue("@AssetCatMasID", txtAssetCatMasID);
+                cmd.Parameters.AddWithValue("@ClientID", txtClient);
+
+                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
+                da.Fill(dt);
+
+                if (dt.Rows.Count > 0)
+                {
+                    string dataTableToJson = JsonConvert.SerializeObject(dt);
+                    var records = JsonConvert.DeserializeObject<List<AssetsCategory>>(dataTableToJson);
+                    objAssetsCategoryInfo = records != null && records.Count > 0 ? records[0] : null;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Keep the existing database-layer error handling convention.
+                conn = dbStaffSync.closeDBConnection();
+                throw;
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return objAssetsCategoryInfo;
+        }
+
         public AssetsCategory getAssetsCategoryInfo(string txtAssetName, int txtClient)
         {
             AssetsCategory objAssetsCategoryInfo = new AssetsCategory();
@@ -460,5 +505,76 @@ namespace dbStaffSync
             }
             return affectedRows;
         }
+        // WebStaffSync: returns all non-deleted categories (active and inactive).
+        // Kept separate so the existing desktop getAssetsCategoryList() query and
+        // its active-only behaviour remain completely unchanged.
+        public List<AssetsCategory> GetAllAssetsCategoryList(int txtClientID)
+        {
+            List<AssetsCategory> objAssetsCategoryList = new List<AssetsCategory>();
+            DataTable dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                string strQuery = "SELECT AssetCatMasID, AssetCode, AssetName, AssetDescription, " +
+                                  "ParentAssetCatMasID, IsActive, IsDeleted, AssetNote, ClientID " +
+                                  "FROM AssetCategoryMas " +
+                                  "WHERE ClientID = " + txtClientID + " AND IsDeleted = False " +
+                                  "ORDER BY AssetCatMasID ASC";
+
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+
+                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
+                da.Fill(dt);
+
+                string dataTableToJson = JsonConvert.SerializeObject(dt);
+                objAssetsCategoryList = JsonConvert.DeserializeObject<List<AssetsCategory>>(dataTableToJson)
+                                        ?? new List<AssetsCategory>();
+
+                // Resolve parent names and retain the desktop's child visual prefix.
+                Dictionary<int, string> categoryNames = new Dictionary<int, string>();
+                foreach (AssetsCategory category in objAssetsCategoryList)
+                {
+                    if (!categoryNames.ContainsKey(category.AssetCatMasID))
+                        categoryNames.Add(category.AssetCatMasID, category.AssetName ?? String.Empty);
+                }
+
+                foreach (AssetsCategory category in objAssetsCategoryList)
+                {
+                    if (category.ParentAssetCatMasID > 1)
+                    {
+                        string parentName;
+                        category.ParentCatMasName =
+                            categoryNames.TryGetValue(category.ParentAssetCatMasID, out parentName)
+                                ? parentName
+                                : String.Empty;
+
+                        if (!String.IsNullOrEmpty(category.AssetName) &&
+                            !category.AssetName.StartsWith("-----", StringComparison.Ordinal))
+                            category.AssetName = "-----" + category.AssetName;
+                    }
+                    else
+                    {
+                        category.ParentCatMasName = String.Empty;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "GetAllAssetsCategoryList failed for ClientID {0}: {1}", txtClientID, ex);
+                conn = dbStaffSync.closeDBConnection();
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return objAssetsCategoryList;
+        }
+
     }
 }

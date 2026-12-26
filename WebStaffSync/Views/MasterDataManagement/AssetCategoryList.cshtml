@@ -1,0 +1,1549 @@
+@{
+    ViewData["Title"] = "Asset Category List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+}
+
+<div class="container-fluid assetCategory-page"
+     id="assetCategoryPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("AssetCategoryListData", "AssetCategoryListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateAssetCategory", "AssetCategoryListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateAssetCategory", "AssetCategoryListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateAssetCategoryStatus", "AssetCategoryListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteAssetCategory", "AssetCategoryListMasterDataManagement", new { client = clientSlug })">
+
+    <div class="assetCategory-page-header mb-4">
+        <div class="assetCategory-heading-row">
+            <div>
+                <div class="assetCategory-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="assetCategory-heading mb-1">Asset Category List</h3>
+                <div class="assetCategory-subtitle">Manage asset categories and their parent category hierarchy.</div>
+            </div>
+            <div class="assetCategory-toolbar-actions">
+                <span class="assetCategory-overview-label"><i class="fa fa-circle" aria-hidden="true"></i> Asset Category overview</span>
+                <div class="assetCategory-action-dropdown" id="assetCategoryActionDropdownContainer">
+                    <button type="button" class="assetCategory-action-toggle" id="assetCategoryActionToggle"
+                            aria-haspopup="true" aria-expanded="false" aria-controls="assetCategoryActionMenu">
+                        <span>Action</span><span class="assetCategory-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="assetCategory-action-menu" id="assetCategoryActionMenu" role="menu"
+                         aria-labelledby="assetCategoryActionToggle" hidden>
+                        <button type="button" class="assetCategory-action-menu-item" id="newAssetCategoryButton" role="menuitem">
+                            <i class="fa fa-plus me-2"></i>New Asset Category
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="assetCategory-refresh-button" id="refreshAssetCategories">
+                    <i class="fa fa-refresh me-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card assetCategory-summary-panel mb-4">
+        <div class="card-body">
+            <div class="assetCategory-summary-grid">
+                <div>
+                    <div class="assetCategory-summary-card">
+                        <div class="summary-icon"><i class="fa fa-sitemap"></i></div>
+                        <div><div class="summary-label">Total Categories</div><div class="summary-value" id="totalAssetCategoryCount">—</div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="assetCategory-summary-card">
+                        <div class="summary-icon employees"><i class="fa fa-folder-open"></i></div>
+                        <div><div class="summary-label">Parent Categories</div><div class="summary-value" id="parentAssetCategoryCount">—</div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="assetCategory-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div><div class="summary-label">Active Categories</div><div class="summary-value" id="activeAssetCategoryCount">—</div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="assetCategory-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div><div class="summary-label">Inactive Categories</div><div class="summary-value" id="inactiveAssetCategoryCount">—</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">ASSET CATEGORIES</div>
+        <div class="small text-muted" id="assetCategoryResultCount"></div>
+    </div>
+    <div id="assetCategoryCards" class="assetCategory-card-grid" aria-live="polite"></div>
+
+    <!-- Create / Update Asset Category -->
+    <div class="modal fade" id="assetCategoryEditModal" tabindex="-1" aria-labelledby="assetCategoryModalTitle" aria-hidden="true" hidden>
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content assetCategory-modal">
+                <div class="modal-header assetCategory-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="assetCategoryModalTitle">New Asset Category</h5>
+                        <div class="small text-muted" id="assetCategoryModalSubtitle">Enter the new asset category information</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="assetCategoryForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="editAssetCatMasID">
+                        <div class="mb-3" id="assetCategoryCodeFieldGroup">
+                            <label for="editAssetCode" class="form-label">Asset Category Code</label>
+                            <input type="text" class="form-control" id="editAssetCode" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editAssetName" class="form-label">Asset Category Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editAssetName" maxlength="255" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editAssetDescription" class="form-label">Asset Category Description <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="editAssetDescription" rows="3" maxlength="255" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editParentAssetCatMasID" class="form-label">Parent Category</label>
+                            <select class="form-select" id="editParentAssetCatMasID">
+                                <option value="1">Root Category</option>
+                            </select>
+                            <small class="text-muted">Choose Root Category to create a top-level category.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editAssetNote" class="form-label">Note</label>
+                            <textarea class="form-control" id="editAssetNote" rows="2" maxlength="255"></textarea>
+                        </div>
+                        <div class="mb-0">
+                            <label for="editAssetStatus" class="form-label">Status</label>
+                            <select class="form-select" id="editAssetStatus">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="assetCategoryFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer assetCategory-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveAssetCategoryButton" disabled>
+                            <i class="fa fa-save me-1"></i> Save Asset Category
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enable / Disable / Delete Confirmation -->
+    <div class="modal fade" id="assetCategoryConfirmModal" tabindex="-1" aria-labelledby="assetCategoryConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content assetCategory-confirm-modal">
+                <div class="modal-header assetCategory-confirm-header">
+                    <h5 class="modal-title" id="assetCategoryConfirmTitle">Confirm Asset Category Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body assetCategory-confirm-body">
+                    <p class="assetCategory-confirm-question" id="assetCategoryConfirmMessage"></p>
+                    <div class="assetCategory-confirm-details">
+                        <div class="assetCategory-confirm-detail-row"><span>Asset Category Code</span><strong id="confirmAssetCode">—</strong></div>
+                        <div class="assetCategory-confirm-detail-row"><span>Asset Category Name</span><strong id="confirmAssetName">—</strong></div>
+                        <div class="assetCategory-confirm-detail-row"><span>Parent Category</span><strong id="confirmParentCategory">—</strong></div>
+                    </div>
+                    <p class="assetCategory-confirm-note" id="assetCategoryConfirmNote"></p>
+                </div>
+                <div class="modal-footer assetCategory-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmAssetCategoryAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered operation result -->
+    <div class="modal fade assetCategory-result-modal" id="assetCategoryResultModal" tabindex="-1"
+         aria-labelledby="assetCategoryResultTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered assetCategory-result-dialog">
+            <div class="modal-content assetCategory-result-content">
+                <div class="modal-body text-center">
+                    <div class="assetCategory-result-icon" id="assetCategoryResultIcon" aria-hidden="true">✓</div>
+                    <h5 class="assetCategory-result-title" id="assetCategoryResultTitle">Success</h5>
+                    <p class="assetCategory-result-message" id="assetCategoryResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary assetCategory-result-ok" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #assetCategoryResultModal {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+        #assetCategoryResultModal .assetCategory-result-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 1rem);
+            display: flex;
+            align-items: center;
+        }
+
+        #assetCategoryResultModal .modal-dialog {
+            pointer-events: none;
+        }
+
+        #assetCategoryResultModal .modal-content {
+            pointer-events: auto;
+        }
+
+    .assetCategory-result-content {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+    }
+
+        .assetCategory-result-content .modal-body {
+            padding: 22px 24px 20px;
+        }
+
+    .assetCategory-result-icon {
+        color: #26364a;
+        font-size: 48px;
+        font-weight: 400;
+        line-height: 1.15;
+        margin-bottom: 8px;
+    }
+
+        .assetCategory-result-icon.is-error {
+            color: #dc3545;
+        }
+
+    .assetCategory-result-title {
+        color: #26364a;
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 10px;
+    }
+
+    .assetCategory-result-message {
+        color: #7b8490;
+        font-size: 14px;
+        margin: 0 0 20px;
+    }
+
+    .assetCategory-result-ok {
+        min-width: 92px;
+        padding: 3px 18px;
+        border-color: #929292;
+        color: #333;
+        border-radius: 5px;
+    }
+
+    .assetCategory-page {
+        padding: 22px 24px 30px;
+        color: #26364a;
+    }
+
+    .assetCategory-eyebrow {
+        color: #8292a8;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.25px;
+        margin-bottom: 5px;
+    }
+
+    .assetCategory-heading {
+        color: #25364b;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .assetCategory-subtitle {
+        color: #8290a3;
+        font-size: 13px;
+    }
+
+    .assetCategory-action-dropdown {
+        position: relative;
+        display: inline-block;
+        flex: 0 0 auto;
+        z-index: 1050;
+    }
+
+    .assetCategory-action-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid #59636f;
+        border-radius: 6px;
+        background: #59636f;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+        .assetCategory-action-toggle:hover, .assetCategory-action-toggle:focus {
+            background: #48525d;
+            border-color: #48525d;
+            color: #fff;
+            outline: none;
+        }
+
+    .assetCategory-action-caret {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+    }
+
+    .assetCategory-action-menu {
+        position: absolute;
+        top: calc(100% + 3px);
+        right: 0;
+        left: auto;
+        z-index: 1060;
+        min-width: 190px;
+        padding: 5px 0;
+        margin: 0;
+        background: #fff;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 5px;
+        box-shadow: 0 5px 12px rgba(0,0,0,.16);
+    }
+
+        .assetCategory-action-menu[hidden] {
+            display: none !important;
+        }
+
+    .assetCategory-action-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 8px 13px;
+        border: 0;
+        background: transparent;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .assetCategory-action-menu-item > i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            min-width: 18px;
+            color: #397fb5;
+            font-size: 1rem;
+        }
+
+        .assetCategory-action-menu-item:hover, .assetCategory-action-menu-item:focus {
+            background: #f3f6fa;
+            color: #245b88;
+            outline: none;
+        }
+
+    .assetCategory-page-refresh {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #cbd5df;
+        border-radius: 6px;
+        background: #fff;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        cursor: pointer;
+    }
+
+        .assetCategory-page-refresh:hover, .assetCategory-page-refresh:focus {
+            background: #f3f6fa;
+            border-color: #aebdca;
+            outline: none;
+        }
+
+    .assetCategory-page-header {
+        width: 100%;
+    }
+
+    .assetCategory-heading-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .assetCategory-overview-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #d8e9df;
+        border-radius: 6px;
+        background: #f1faf5;
+        color: #438566;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .assetCategory-overview-label .fa-circle {
+            font-size: 8px;
+            color: #36a477;
+        }
+
+    .assetCategory-toolbar-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex: 0 0 auto;
+        margin-top: 25px;
+    }
+
+    .assetCategory-search-row {
+        margin-top: 12px;
+    }
+
+    .assetCategory-confirm-modal {
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24);
+    }
+
+    .assetCategory-confirm-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+        .assetCategory-confirm-header .modal-title {
+            margin: 0;
+            color: #343f50;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+    .assetCategory-confirm-body {
+        padding: 20px;
+        background: #fff;
+    }
+
+    .assetCategory-confirm-question {
+        margin: 0 0 14px;
+        color: #596579;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .assetCategory-confirm-details {
+        padding: 13px 14px;
+        background: #f7f9fc;
+        border: 1px solid #e6ebf1;
+        border-radius: 7px;
+    }
+
+    .assetCategory-confirm-detail-row {
+        display: grid;
+        grid-template-columns: 132px 1fr;
+        gap: 8px;
+        padding: 5px 0;
+        font-size: 13px;
+    }
+
+        .assetCategory-confirm-detail-row span {
+            color: #7b8797;
+        }
+
+        .assetCategory-confirm-detail-row strong {
+            color: #39465a;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+    .assetCategory-confirm-note {
+        margin: 14px 0 0;
+        color: #788496;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .assetCategory-confirm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 20px;
+        background: #fff;
+        border-top: 1px solid #e8edf3;
+    }
+
+        .assetCategory-confirm-footer .btn {
+            min-width: 82px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .assetCategory-confirm-footer .btn-secondary {
+            color: #fff;
+            background: #737e88;
+            border-color: #737e88;
+        }
+
+        .assetCategory-confirm-footer .btn-primary {
+            color: #fff;
+            background: #1674e8;
+            border-color: #1674e8;
+        }
+
+        .assetCategory-confirm-footer .btn-danger {
+            color: #fff;
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+
+    .assetCategory-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .assetCategory-search {
+        width: min(330px, 65vw);
+    }
+
+        .assetCategory-search .input-group-text, .assetCategory-search .form-control, .assetCategory-search .btn {
+            background: #fff;
+            border-color: #e4eaf1;
+        }
+
+        .assetCategory-search .input-group-text {
+            color: #8292a8;
+        }
+
+    .assetCategory-summary-panel {
+        border: 1px solid #e5eaf1;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+    }
+
+        .assetCategory-summary-panel > .card-body {
+            padding: 16px;
+        }
+
+    .assetCategory-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .assetCategory-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 88px;
+        padding: 17px 19px;
+        background: #edf5ff;
+        border: 1px solid #dce9f8;
+        border-left: 4px solid #4b8bd1;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+    }
+
+    .assetCategory-summary-grid > div:nth-child(2) .assetCategory-summary-card {
+        background: #eaf8f1;
+        border-color: #d9efe4;
+        border-left-color: #3d9c78;
+    }
+
+    .assetCategory-summary-grid > div:nth-child(3) .assetCategory-summary-card {
+        background: #fff4e7;
+        border-color: #f5e7d2;
+        border-left-color: #d89b36;
+    }
+
+    .assetCategory-summary-grid > div:nth-child(4) .assetCategory-summary-card {
+        background: #f2efff;
+        border-color: #e6e0fb;
+        border-left-color: #8068c8;
+    }
+
+    .summary-icon {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-size: 18px;
+    }
+
+        .summary-icon.employees {
+            background: #eaf7f5;
+            color: #299887;
+        }
+
+        .summary-icon.active {
+            background: #eef8f0;
+            color: #3d9a5b;
+        }
+
+        .summary-icon.inactive {
+            background: #eeeaff;
+            color: #8068c8;
+        }
+
+    .summary-label {
+        color: #8592a4;
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+
+    .summary-value {
+        color: #26364a;
+        font-size: 23px;
+        line-height: 1.1;
+        font-weight: 700;
+    }
+
+    .section-caption {
+        color: #718096;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .assetCategory-card-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .assetCategory-card {
+        height: 100%;
+        min-height: 205px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e7edf4;
+        border-radius: 13px;
+        padding: 18px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        transition: box-shadow .18s ease, transform .18s ease;
+    }
+
+    .assetCategory-card {
+        overflow: visible;
+    }
+
+        .assetCategory-card:has(.assetCategory-menu.show) {
+            z-index: 1065;
+        }
+
+    .assetCategory-card-grid {
+        position: relative;
+        overflow: visible;
+    }
+
+    #assetCategoryCards, .assetCategory-list-content, .assetCategory-page-content {
+        overflow: visible !important;
+    }
+
+    .assetCategory-card-grid > .assetCategory-card {
+        min-width: 0;
+    }
+
+    .assetCategory-card .dropdown {
+        position: relative;
+        z-index: 1066;
+    }
+
+    .assetCategory-card .dropdown-menu {
+        z-index: 1067 !important;
+    }
+
+        .assetCategory-card .dropdown-menu.show {
+            display: block;
+        }
+
+    .assetCategory-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(35,55,80,.09);
+    }
+
+    .assetCategory-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .assetCategory-initial {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        padding: 0 11px;
+        border-radius: 9px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: .2px;
+        white-space: nowrap;
+    }
+
+    .assetCategory-menu-button {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #75849a;
+    }
+
+        .assetCategory-menu-button:hover, .assetCategory-menu-button:focus {
+            background: #f1f5fa;
+            color: #34465e;
+        }
+
+    .assetCategory-card-title {
+        color: #2d3d52;
+        font-size: 16px;
+        font-weight: 700;
+        margin: 14px 0 4px;
+        padding-right: 8px;
+    }
+
+    .assetCategory-code {
+        color: #8a97a8;
+        font-size: 12px;
+    }
+
+    .assetCategory-card-divider {
+        border-top: 1px solid #edf1f5;
+        margin: 14px 0 12px;
+    }
+
+    .assetCategory-employee-count {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #8290a3;
+        font-size: 12px;
+    }
+
+        .assetCategory-employee-count strong {
+            color: #34465e;
+            font-size: 15px;
+        }
+
+    .assetCategory-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #32915a;
+    }
+
+        .assetCategory-status:before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #40ad6b;
+        }
+
+        .assetCategory-status.inactive {
+            color: #a27b35;
+        }
+
+            .assetCategory-status.inactive:before {
+                background: #d6a84d;
+            }
+
+    .assetCategory-menu {
+        min-width: 165px;
+        padding: 6px;
+        margin: 0;
+        list-style: none !important;
+        border: 1px solid #343a40;
+        border-radius: 7px;
+        background: #f5f7fb;
+        border-color: #e3e9f1;
+        box-shadow: 0 8px 24px rgba(30,45,65,.14);
+        z-index: 1080;
+    }
+
+        .assetCategory-menu li {
+            display: block;
+            list-style: none !important;
+            margin: 0;
+            padding: 0;
+        }
+
+        .assetCategory-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #34465e;
+            text-align: left;
+        }
+
+    .assetCategory-card .dropdown {
+        position: relative;
+    }
+
+    .assetCategory-card .dropdown-menu {
+        position: absolute;
+        display: none;
+    }
+
+        .assetCategory-card .dropdown-menu.show {
+            display: block;
+        }
+
+    .assetCategory-menu .dropdown-item {
+        border-radius: 4px;
+        padding: 8px 10px;
+        font-size: 13px;
+        color: #34465e;
+    }
+
+        .assetCategory-menu .dropdown-item:hover, .assetCategory-menu .dropdown-item:focus {
+            background: #e9eef5;
+            color: #26364a;
+        }
+
+        .assetCategory-menu .dropdown-item:disabled {
+            color: #8b9299;
+            opacity: .65;
+        }
+
+    .assetCategory-menu .dropdown-divider {
+        border-top-color: #d8e0ea;
+    }
+
+    .assetCategory-menu .dropdown-item i {
+        width: 19px;
+        color: #718096;
+    }
+
+    .assetCategory-menu .dropdown-item.text-danger, .assetCategory-menu .dropdown-item.text-danger i {
+        color: #c84d58;
+    }
+
+    .assetCategory-empty {
+        text-align: center;
+        padding: 55px 15px;
+        border: 1px dashed #dce4ed;
+        border-radius: 12px;
+        background: #fbfcfe;
+    }
+
+    .empty-icon {
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 13px;
+        border-radius: 15px;
+        background: #edf4ff;
+        color: #5b83c1;
+        font-size: 22px;
+    }
+
+    .assetCategory-loading {
+        text-align: center;
+        padding: 35px;
+        color: #7e8da1;
+        font-size: 13px;
+    }
+    /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+    #assetCategoryEditModal[hidden],
+    #assetCategoryConfirmModal[hidden],
+    #assetCategoryResultModal[hidden] {
+        display: none !important;
+    }
+
+    #assetCategoryEditModal,
+    #assetCategoryConfirmModal,
+    #assetCategoryResultModal {
+        display: none !important;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+        outline: 0;
+        background: rgba(25, 38, 56, .42);
+    }
+
+        #assetCategoryEditModal.show,
+        #assetCategoryConfirmModal.show,
+        #assetCategoryResultModal.show {
+            display: block !important;
+        }
+    /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+    .d-none {
+        display: none !important;
+    }
+
+    #assetCategoryEditModal .modal-dialog,
+    #assetCategoryConfirmModal .modal-dialog,
+    #assetCategoryResultModal .modal-dialog {
+        position: relative;
+        width: auto;
+        margin: 1.75rem auto;
+        pointer-events: none;
+        max-width: 520px;
+        padding: 0 12px;
+    }
+
+    #assetCategoryConfirmModal .modal-dialog {
+        max-width: 420px;
+    }
+
+    #assetCategoryResultModal .modal-dialog {
+        max-width: 390px;
+        min-height: calc(100% - 3.5rem);
+        margin: 1.75rem auto;
+        display: flex;
+        align-items: center;
+    }
+
+    #assetCategoryEditModal .modal-content,
+    #assetCategoryConfirmModal .modal-content,
+    #assetCategoryResultModal .modal-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        pointer-events: auto;
+        background: #fff;
+        background-clip: padding-box;
+        border: 1px solid rgba(0,0,0,.12);
+        border-radius: 14px;
+        outline: 0;
+    }
+
+    #assetCategoryEditModal .modal-header,
+    #assetCategoryConfirmModal .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 18px 22px;
+        border-bottom: 1px solid #e9eef4;
+    }
+
+    #assetCategoryEditModal .modal-body,
+    #assetCategoryConfirmModal .modal-body {
+        position: relative;
+        flex: 1 1 auto;
+        padding: 22px;
+        color: #34465e;
+    }
+
+    #assetCategoryEditModal .modal-footer,
+    #assetCategoryConfirmModal .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 22px;
+        border-top: 1px solid #edf1f5;
+    }
+
+    #assetCategoryEditModal .btn,
+    #assetCategoryConfirmModal .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+
+    #assetCategoryEditModal .btn-primary,
+    #assetCategoryConfirmModal .btn-primary {
+        color: #fff;
+        background: #3979c6;
+        border-color: #3979c6;
+    }
+
+    #assetCategoryConfirmModal .btn-danger {
+        color: #fff;
+        background: #c94e59;
+        border-color: #c94e59;
+    }
+
+    #assetCategoryEditModal .btn-light,
+    #assetCategoryConfirmModal .btn-light {
+        color: #40516a;
+        background: #f5f7fa;
+        border-color: #dce3eb;
+    }
+
+    #assetCategoryEditModal .btn:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
+    #assetCategoryEditModal .form-control {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 11px;
+        color: #34465e;
+        background: #fff;
+        border: 1px solid #dfe6ee;
+        border-radius: 7px;
+        font: inherit;
+        font-size: 13px;
+    }
+
+    #assetCategoryEditModal .form-label {
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    #assetCategoryEditModal .mb-3 {
+        margin-bottom: 16px;
+    }
+
+    #assetCategoryEditModal .mb-0 {
+        margin-bottom: 0;
+    }
+
+    #assetCategoryEditModal .text-danger {
+        color: #c84d58;
+    }
+
+    #assetCategoryEditModal .btn-close,
+    #assetCategoryConfirmModal .btn-close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #68788e;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+        #assetCategoryEditModal .btn-close::before,
+        #assetCategoryConfirmModal .btn-close::before {
+            content: "×";
+        }
+
+    body.modal-open {
+        overflow: hidden;
+    }
+
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1990;
+        background: #192638;
+        opacity: .42;
+    }
+
+        .modal-backdrop.show {
+            opacity: .42;
+        }
+
+    @@media (max-width: 575.98px) {
+        #assetCategoryEditModal .modal-dialog, #assetCategoryConfirmModal .modal-dialog {
+            margin: .75rem auto;
+        }
+    }
+
+    .assetCategory-modal {
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 15px 45px rgba(25,40,60,.18);
+    }
+
+    .assetCategory-modal-header {
+        padding: 18px 22px;
+        background: #f5f8fc;
+        border-bottom: 1px solid #e9eef4;
+    }
+
+        .assetCategory-modal-header .modal-title {
+            color: #2d3d52;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+    .assetCategory-modal-footer {
+        padding: 14px 22px;
+        background: #fbfcfe;
+        border-top: 1px solid #edf1f5;
+    }
+
+    #updateAssetCategoryForm .form-label {
+        color: #536277;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    #updateAssetCategoryForm .form-control {
+        min-height: 40px;
+        border-color: #dfe6ee;
+        border-radius: 7px;
+        font-size: 13px;
+    }
+
+        #updateAssetCategoryForm .form-control:focus {
+            border-color: #8eb3e8;
+            box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+        }
+
+    @@media (max-width: 1399.98px) {
+        .assetCategory-card-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 1199.98px) {
+        .assetCategory-card-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .assetCategory-card-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .assetCategory-card-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 991.98px) {
+        .assetCategory-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .assetCategory-summary-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .assetCategory-page {
+            padding: 16px 12px 24px;
+        }
+
+        .assetCategory-heading-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .assetCategory-toolbar-actions {
+            justify-content: flex-start;
+        }
+
+        .assetCategory-search-row {
+            margin-top: 10px;
+        }
+
+        .assetCategory-toolbar {
+            width: 100%;
+        }
+
+        .assetCategory-search {
+            flex: 1;
+            width: auto;
+        }
+
+        .assetCategory-refresh {
+            white-space: nowrap;
+        }
+    }
+</style>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            const root = document.getElementById('assetCategoryPage');
+            if (!root) return;
+
+            const urls = {
+                list: root.dataset.listUrl,
+                create: root.dataset.createUrl,
+                update: root.dataset.updateUrl,
+                status: root.dataset.statusUrl,
+                delete: root.dataset.deleteUrl
+            };
+            const el = id => document.getElementById(id);
+            const get = (item, pascal, camel) => item?.[pascal] ?? item?.[camel];
+            const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+            const token = () => document.querySelector('#assetCategoryForm input[name="__RequestVerificationToken"]')?.value || '';
+
+            let categories = [];
+            let parentItems = [];
+            let formMode = 'create';
+            let originalValues = '';
+            let pendingAction = null;
+
+            const cards = el('assetCategoryCards');
+            const editModal = bootstrap.Modal.getOrCreateInstance(el('assetCategoryEditModal'));
+            const confirmModal = bootstrap.Modal.getOrCreateInstance(el('assetCategoryConfirmModal'));
+            el('assetCategoryEditModal').addEventListener('hidden.bs.modal', () => {
+                el('assetCategoryEditModal').hidden = true;
+            });
+
+            const resultElement = el('assetCategoryResultModal');
+            if (resultElement.parentElement !== document.body) document.body.appendChild(resultElement);
+            const resultModal = bootstrap.Modal.getOrCreateInstance(resultElement);
+
+            function showResult(message, isError = false) {
+                el('assetCategoryResultIcon').textContent = isError ? '!' : '✓';
+                el('assetCategoryResultIcon').classList.toggle('is-error', isError);
+                el('assetCategoryResultTitle').textContent = isError ? 'Unable to Complete' : 'Success';
+                el('assetCategoryResultMessage').textContent = message;
+                resultModal.show();
+            }
+
+            function render() {
+                const active = categories.filter(x => get(x, 'IsActive', 'isActive') === true && get(x, 'IsDeleted', 'isDeleted') !== true);
+                const inactive = categories.filter(x => get(x, 'IsActive', 'isActive') !== true || get(x, 'IsDeleted', 'isDeleted') === true);
+                el('totalAssetCategoryCount').textContent = categories.length;
+                el('parentAssetCategoryCount').textContent = categories.filter(x => Number(get(x, 'ParentAssetCatMasID', 'parentAssetCatMasID')) === 1).length;
+                el('activeAssetCategoryCount').textContent = active.length;
+                el('inactiveAssetCategoryCount').textContent = inactive.length;
+                el('assetCategoryResultCount').textContent = `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`;
+
+                if (!categories.length) {
+                    cards.innerHTML = '<div class="text-muted small py-4">No asset categories found.</div>';
+                    return;
+                }
+
+                cards.innerHTML = categories.map(item => {
+                    const id = Number(get(item, 'AssetCatMasID', 'assetCatMasID'));
+                    const code = escapeHtml(get(item, 'AssetCode', 'assetCode'));
+                    const name = escapeHtml(get(item, 'AssetName', 'assetName'));
+                    const description = escapeHtml(get(item, 'AssetDescription', 'assetDescription'));
+                    const parentId = Number(get(item, 'ParentAssetCatMasID', 'parentAssetCatMasID') || 1);
+                    const rawParentName = get(item, 'ParentCatMasName', 'parentCatMasName');
+                    const hasParent = parentId > 1 && !!String(rawParentName || '').trim();
+                    const parentName = hasParent ? escapeHtml(rawParentName) : 'Default Parent';
+                    const isActive = get(item, 'IsActive', 'isActive') === true;
+                    const isDeleted = get(item, 'IsDeleted', 'isDeleted') === true;
+                    const status = isActive && !isDeleted
+                        ? '<span class="assetCategory-status">Active</span>'
+                        : '<span class="assetCategory-status inactive">Inactive</span>';
+
+                    return `<article class="assetCategory-card">
+                        <div class="assetCategory-card-top">
+                            <div class="assetCategory-initial">${code}</div>
+                            <div class="dropdown">
+                                <button class="assetCategory-menu-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Asset Category options">
+                                    <i class="fa fa-ellipsis-v"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark assetCategory-menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}"><i class="fa fa-pencil"></i> Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${isActive && !isDeleted ? 'disable' : 'enable'}" data-id="${id}" ${isDeleted ? 'disabled' : ''}>
+                                        <i class="fa ${isActive && !isDeleted ? 'fa-ban' : 'fa-check-circle'}"></i> ${isActive && !isDeleted ? 'Disable' : 'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}" ${isDeleted ? 'disabled' : ''}><i class="fa fa-trash"></i> Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h5 class="assetCategory-card-title">${name}</h5>
+                        <div class="assetCategory-description">${description}</div>
+                        ${hasParent ? `<div class="assetCategory-card-divider"></div><div class="assetCategory-parent-label">Parent: ${parentName}</div>` : ''}
+                        <div class="assetCategory-card-bottom">
+                            ${status}
+                        </div>
+                    </article>`;
+                }).join('');
+            }
+
+            function populateParentCategories(selectedId = 1, excludeId = 0) {
+                const select = el('editParentAssetCatMasID');
+                const options = parentItems
+                    .filter(item => Number(item.id) !== excludeId)
+                    .map(item => `<option value="${Number(item.id)}">${escapeHtml(item.name)}</option>`)
+                    .join('');
+                select.innerHTML = '<option value="1">Root Category</option>' + options;
+                select.value = String(selectedId || 1);
+                if (!select.value) select.value = '1';
+            }
+
+            async function loadCategories() {
+                try {
+                    if (!urls.list) {
+                        throw new Error('Asset Category list URL is not configured. Check the MVC data-list-url mapping.');
+                    }
+
+                    const response = await fetch(urls.list, {
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || payload?.success === false) {
+                        throw new Error(payload?.message || `Asset Category list could not be loaded (HTTP ${response.status}).`);
+                    }
+
+                    const body = payload?.data ?? payload?.Data ?? payload;
+                    categories = Array.isArray(body) ? body
+                        : Array.isArray(body?.items) ? body.items
+                        : Array.isArray(body?.Items) ? body.Items
+                        : Array.isArray(body?.assetCategories) ? body.assetCategories
+                        : Array.isArray(body?.AssetCategories) ? body.AssetCategories
+                        : [];
+                    parentItems = Array.isArray(body?.parentItems) ? body.parentItems
+                        : Array.isArray(body?.ParentItems) ? body.ParentItems
+                        : [];
+                    render();
+                } catch (error) {
+                    console.error('Asset Category list loading failed:', error);
+                    categories = [];
+                    parentItems = [];
+                    render();
+                    showResult(error.message || 'Unable to load Asset Categories.', true);
+                }
+            }
+
+            function currentFormValues() {
+                return Array.from(new FormData(el('assetCategoryForm')).entries()).map(x => x.join('=')).join('&');
+            }
+
+            function updateSaveState() {
+                const complete = el('editAssetName').value.trim() && el('editAssetDescription').value.trim();
+                const current = currentFormValues();
+                el('saveAssetCategoryButton').disabled = !complete || (formMode === 'update' && current === originalValues);
+            }
+
+            function openCreate() {
+                const modalElement = el('assetCategoryEditModal');
+                modalElement.hidden = false;
+                formMode = 'create';
+                el('assetCategoryForm').reset();
+                el('editAssetCatMasID').value = '';
+                el('editAssetCode').value = 'Generated on save';
+                el('assetCategoryCodeFieldGroup').style.display = 'none';
+                el('assetCategoryModalTitle').textContent = 'New Asset Category';
+                el('assetCategoryModalSubtitle').textContent = 'Enter the new asset category information';
+                populateParentCategories(1, 0);
+                el('editAssetStatus').value = 'true';
+                el('assetCategoryFormError').classList.add('d-none');
+                el('saveAssetCategoryButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Asset Category';
+                el('saveAssetCategoryButton').disabled = true;
+                originalValues = '';
+                editModal.show();
+            }
+
+            function openUpdate(id) {
+                const modalElement = el('assetCategoryEditModal');
+                modalElement.hidden = false;
+                const item = categories.find(x => Number(get(x, 'AssetCatMasID', 'assetCatMasID')) === Number(id));
+                if (!item) return;
+                formMode = 'update';
+                el('editAssetCatMasID').value = get(item, 'AssetCatMasID', 'assetCatMasID') ?? '';
+                el('editAssetCode').value = get(item, 'AssetCode', 'assetCode') ?? '';
+                el('assetCategoryCodeFieldGroup').style.display = '';
+                el('editAssetName').value = get(item, 'AssetName', 'assetName') ?? '';
+                el('editAssetDescription').value = get(item, 'AssetDescription', 'assetDescription') ?? '';
+                el('editAssetNote').value = get(item, 'AssetNote', 'assetNote') ?? '';
+                el('editAssetStatus').value = String(get(item, 'IsActive', 'isActive') === true);
+                populateParentCategories(get(item, 'ParentAssetCatMasID', 'parentAssetCatMasID'), Number(get(item, 'AssetCatMasID', 'assetCatMasID')));
+                el('assetCategoryModalTitle').textContent = 'Update Asset Category';
+                el('assetCategoryModalSubtitle').textContent = `${el('editAssetCode').value} · ${el('editAssetName').value}`;
+                el('assetCategoryFormError').classList.add('d-none');
+                originalValues = currentFormValues();
+                el('saveAssetCategoryButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                el('saveAssetCategoryButton').disabled = true;
+                editModal.show();
+            }
+
+            function askAction(action, id) {
+                const item = categories.find(x => Number(get(x, 'AssetCatMasID', 'assetCatMasID')) === Number(id));
+                if (!item) return;
+                pendingAction = { action, id: Number(id) };
+                const name = get(item, 'AssetName', 'assetName') || 'this asset category';
+                const code = get(item, 'AssetCode', 'assetCode') || '';
+                const parentId = Number(get(item, 'ParentAssetCatMasID', 'parentAssetCatMasID') || 1);
+                const parent = parentId > 1 ? (get(item, 'ParentCatMasName', 'parentCatMasName') || '') : 'Default Parent';
+
+                el('assetCategoryConfirmTitle').textContent = action === 'disable' ? 'Confirm Asset Category Disable'
+                    : action === 'enable' ? 'Confirm Asset Category Enable' : 'Confirm Asset Category Delete';
+                el('assetCategoryConfirmMessage').textContent = action === 'disable'
+                    ? 'Are you sure you want to disable the following asset category record?'
+                    : action === 'enable'
+                        ? 'Are you sure you want to enable the following asset category record?'
+                        : 'Are you sure you want to delete the following asset category record?';
+                el('confirmAssetCode').textContent = code;
+                el('confirmAssetName').textContent = name;
+                el('confirmParentCategory').textContent = parent;
+                el('assetCategoryConfirmNote').textContent = action === 'disable'
+                    ? 'The asset category will be marked as inactive and will no longer be available for new asset assignments. The record will remain in the system.'
+                    : action === 'enable'
+                        ? 'The asset category will be marked as active and available for use.'
+                        : 'The category will be permanently deleted if it has no child categories or linked assets.';
+                el('confirmAssetCategoryAction').textContent = action === 'disable' ? 'Yes, Disable'
+                    : action === 'enable' ? 'Yes, Enable' : 'Yes, Delete';
+                el('confirmAssetCategoryAction').className = action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                confirmModal.show();
+            }
+
+            async function postJson(url, body) {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(body)
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok || payload.success === false) {
+                    throw new Error(payload.message || 'The Asset Category operation could not be completed.');
+                }
+                return payload;
+            }
+
+            cards.addEventListener('click', event => {
+                const button = event.target.closest('[data-action]');
+                if (!button) return;
+                if (button.dataset.action === 'update') openUpdate(button.dataset.id);
+                else askAction(button.dataset.action, button.dataset.id);
+            });
+
+            el('assetCategoryForm').addEventListener('input', updateSaveState);
+            el('assetCategoryForm').addEventListener('change', updateSaveState);
+            el('assetCategoryForm').addEventListener('submit', async event => {
+                event.preventDefault();
+                const button = el('saveAssetCategoryButton');
+                button.disabled = true;
+                try {
+                    const payload = {
+                        AssetCatMasID: Number(el('editAssetCatMasID').value) || 0,
+                        AssetName: el('editAssetName').value.trim(),
+                        AssetDescription: el('editAssetDescription').value.trim(),
+                        AssetNote: el('editAssetNote').value.trim(),
+                        ParentAssetCatMasID: Number(el('editParentAssetCatMasID').value) || 1,
+                        IsActive: el('editAssetStatus').value === 'true'
+                    };
+                    const creating = formMode === 'create';
+                    await postJson(creating ? urls.create : urls.update, payload);
+                    editModal.hide();
+                    await loadCategories();
+                    showResult(creating ? 'Asset Category created successfully.' : 'Asset Category updated successfully.');
+                } catch (error) {
+                    el('assetCategoryFormError').textContent = error.message;
+                    el('assetCategoryFormError').classList.remove('d-none');
+                    button.disabled = false;
+                }
+            });
+
+            el('confirmAssetCategoryAction').addEventListener('click', async () => {
+                if (!pendingAction) return;
+                const button = el('confirmAssetCategoryAction');
+                button.disabled = true;
+                try {
+                    const action = String(pendingAction.action || '').trim().toLowerCase();
+                    if (action === 'delete') {
+                        await postJson(urls.delete, { AssetCatMasID: pendingAction.id });
+                    } else if (action === 'enable' || action === 'disable') {
+                        await postJson(urls.status, { AssetCatMasID: pendingAction.id, IsActive: action === 'enable' });
+                    } else {
+                        throw new Error('Invalid Asset Category action.');
+                    }
+                    confirmModal.hide();
+                    pendingAction = null;
+                    await loadCategories();
+                    showResult(action === 'disable' ? 'Asset Category disabled successfully.'
+                        : action === 'enable' ? 'Asset Category enabled successfully.'
+                        : 'Asset Category deleted successfully.');
+                } catch (error) {
+                    confirmModal.hide();
+                    showResult(error.message, true);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            const actionDropdown = el('assetCategoryActionDropdownContainer');
+            const actionToggle = el('assetCategoryActionToggle');
+            const actionMenu = el('assetCategoryActionMenu');
+            function setActionMenuOpen(isOpen) {
+                actionMenu.hidden = !isOpen;
+                actionToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+            actionToggle.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setActionMenuOpen(actionMenu.hidden);
+            });
+            document.addEventListener('click', event => {
+                const createButton = event.target.closest('#newAssetCategoryButton');
+                if (createButton) {
+                    event.preventDefault();
+                    setActionMenuOpen(false);
+                    openCreate();
+                }
+            });
+            document.addEventListener('click', event => {
+                if (!actionDropdown.contains(event.target)) setActionMenuOpen(false);
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') setActionMenuOpen(false);
+            });
+
+            el('refreshAssetCategories').addEventListener('click', loadCategories);
+            loadCategories();
+        })();
+    </script>
+}

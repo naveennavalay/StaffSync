@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -35,9 +35,23 @@ namespace DALStaffSync
             return objAssetsCategory.getAssetsCategoryList(txtClientID);
         }
 
+        // WebStaffSync: returns active and inactive categories for the master-data list.
+        // Existing getAssetsCategoryList() remains unchanged for desktop callers.
+        public List<AssetsCategory> GetAllAssetsCategoryList(int txtClientID)
+        {
+            return objAssetsCategory.GetAllAssetsCategoryList(txtClientID);
+        }
+
         public AssetsCategory getAssetsCategoryInfo(int txtAssetCatMasID, int txtClientID)
         {
             return objAssetsCategory.getAssetsCategoryInfo(txtAssetCatMasID, txtClientID);
+        }
+
+        // WebStaffSync: read a category by ID, including inactive records.
+        // Kept separate so the existing desktop lookup behaviour is unchanged.
+        public AssetsCategory GetAssetCategoryInfoForWeb(int txtAssetCatMasID, int txtClientID)
+        {
+            return objAssetsCategory.GetAssetCategoryInfoForWeb(txtAssetCatMasID, txtClientID);
         }
 
         public AssetsCategory getAssetsCategoryInfo(string txtAssetName, int txtClientID)
@@ -57,6 +71,13 @@ namespace DALStaffSync
             AssetCatMasID = objAssetsCategory.GetAssetsCategoryInfoByName(AssetName);
 
             return AssetCatMasID;
+        }
+
+        public bool AssetCategoryNameExists(string assetName, int clientId, int excludeAssetCatMasID = 0)
+        {
+            var existing = objAssetsCategory.getAssetsCategoryInfo(assetName, clientId);
+
+            return existing != null && existing.AssetCatMasID != excludeAssetCatMasID;
         }
 
         public int InsertAssetCategoryInfo(string txtAssetCode, string txtAssetName, string txtAssetDescription, string txtAssetNote, int ParentAssetCatMasID, bool IsActive, bool IsDeleted, int txtClientID)
