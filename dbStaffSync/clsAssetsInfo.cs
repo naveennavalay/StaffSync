@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -827,37 +827,49 @@ namespace dbStaffSync
 
         public int UpdateAssetInfo(int AssetID, string txtAssetCode, string txtAssetName, string txtAssetDescription, bool IsActive, bool IsDeleted, int txtAssetCatMasID, bool IsRecoverable, bool IsRequireReturn, bool IsCriticalAsset, int RecoveryTypeID, bool AffectsPayroll, string txtPayrollImpact, int PayrollHeaderID, int CurrentAssetStatusID)
         {
-            int affectedRows = 0;
             try
             {
                 conn = dbStaffSync.openDBConnection();
-                dtDataset = new DataSet();
-
-                string strQuery = "UPDATE AssetMas SET " +
-                                        " AssetCode = '" + txtAssetCode + "', AssetName = '" + txtAssetName + "', AssetDescription = '" + txtAssetDescription + "', IsActive = " + IsActive + ", AssetCatMasID = " + txtAssetCatMasID + ", IsRecoverable = " + IsRecoverable + ", IsRequireReturn = " + IsRequireReturn + ", IsCriticalAsset = " + IsCriticalAsset + ", RecoveryTypeID = " + RecoveryTypeID +
-                                        ", AffectsPayroll = " + AffectsPayroll + ", PayrollImpact = '" + txtPayrollImpact + "', PayrollHeaderID = " + PayrollHeaderID + ", CurrentAssetStatusID = " + CurrentAssetStatusID +
-                                  " WHERE " +
-                                        " AssetID = " + AssetID;
-
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                affectedRows = cmd.ExecuteNonQuery();
-                if (affectedRows > 0)
-                    affectedRows = AssetID;
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "UPDATE AssetMas SET AssetCode=?, AssetName=?, AssetDescription=?, IsActive=?, IsDeleted=?, AssetCatMasID=?, IsRecoverable=?, IsRequireReturn=?, IsCriticalAsset=?, RecoveryTypeID=?, AffectsPayroll=?, PayrollImpact=?, PayrollHeaderID=?, CurrentAssetStatusID=? WHERE AssetID=?";
+                    cmd.Parameters.Add("@AssetCode", OleDbType.VarWChar).Value = txtAssetCode ?? String.Empty;
+                    cmd.Parameters.Add("@AssetName", OleDbType.VarWChar).Value = txtAssetName ?? String.Empty;
+                    cmd.Parameters.Add("@AssetDescription", OleDbType.LongVarWChar).Value = txtAssetDescription ?? String.Empty;
+                    cmd.Parameters.Add("@IsActive", OleDbType.Boolean).Value = IsActive;
+                    cmd.Parameters.Add("@IsDeleted", OleDbType.Boolean).Value = IsDeleted;
+                    cmd.Parameters.Add("@AssetCatMasID", OleDbType.Integer).Value = txtAssetCatMasID;
+                    cmd.Parameters.Add("@IsRecoverable", OleDbType.Boolean).Value = IsRecoverable;
+                    cmd.Parameters.Add("@IsRequireReturn", OleDbType.Boolean).Value = IsRequireReturn;
+                    cmd.Parameters.Add("@IsCriticalAsset", OleDbType.Boolean).Value = IsCriticalAsset;
+                    cmd.Parameters.Add("@RecoveryTypeID", OleDbType.Integer).Value = RecoveryTypeID;
+                    cmd.Parameters.Add("@AffectsPayroll", OleDbType.Boolean).Value = AffectsPayroll;
+                    cmd.Parameters.Add("@PayrollImpact", OleDbType.VarWChar).Value = txtPayrollImpact ?? String.Empty;
+                    cmd.Parameters.Add("@PayrollHeaderID", OleDbType.Integer).Value = PayrollHeaderID;
+                    cmd.Parameters.Add("@CurrentAssetStatusID", OleDbType.Integer).Value = CurrentAssetStatusID;
+                    cmd.Parameters.Add("@AssetID", OleDbType.Integer).Value = AssetID;
+                    return cmd.ExecuteNonQuery() > 0 ? AssetID : 0;
+                }
             }
-            catch (Exception ex)
-            {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
-            }
-            finally
-            {
-                conn = dbStaffSync.closeDBConnection();
-            }
-            return affectedRows;
+            finally { conn = dbStaffSync.closeDBConnection(); }
         }
 
+        public int SoftDeleteAssetInfo(int assetID)
+        {
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "UPDATE AssetMas SET IsActive=False, IsDeleted=True WHERE AssetID=? AND IsDeleted=False";
+                    cmd.Parameters.Add("@AssetID", OleDbType.Integer).Value = assetID;
+                    return cmd.ExecuteNonQuery() > 0 ? assetID : 0;
+                }
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+        }
 
         public int UpdateAssetRegisterBalanceInfo(int txtAssetID, decimal OutstandingQuantity)
         {
@@ -955,48 +967,29 @@ namespace dbStaffSync
 
         public int UpdateAssetMoreInfo(int AssetMasMoreDetID, int AssetID, string txtSerialNumber, string txtModelNumber, string txtManufacturerInfo, string txtAssetTag, DateTime dtPurchaseDate, decimal txtPurchaseValue, string txtVendorName, string txtInvoiceNumber, string txtLocation, bool HasWarranty, DateTime dtWarrantyStartDate, DateTime dtWarrantyEndDate, DateTime dtLastServiceDate, DateTime dtNextServiceDate)
         {
-            int affectedRows = 0;
             try
             {
                 conn = dbStaffSync.openDBConnection();
-                dtDataset = new DataSet();
-
-                string strQuery = "UPDATE AssetMasMoreDetails SET " + 
-                                            " AssetID = " + AssetID + ", " + 
-                                            " SerialNumber = '" + txtSerialNumber + "', " + 
-                                            " ModelNumber = '" + txtModelNumber + "', " + 
-                                            " ManufacturerInfo = '" + txtManufacturerInfo + "', " + 
-                                            " AssetTag = '', " + 
-                                            " PurchaseDate = #" + dtPurchaseDate.ToString("dd-MMM-yyyy") + "#, " + 
-                                            " PurchaseValue = 0, " + 
-                                            " VendorName = '" + txtVendorName + "', " +
-                                            " InvoiceNumber = '" + txtInvoiceNumber + "', " +
-                                            " Location = '', " +
-                                            " WarrantyStartDate = #" + dtWarrantyStartDate.ToString("dd-MMM-yyyy") + "#, " +
-                                            " WarrantyEndDate  = #" + dtWarrantyEndDate.ToString("dd-MMM-yyyy") + "#, " +
-                                            " HasWarranty = " + HasWarranty + ", " +
-                                            " LastServiceDate = #" + dtLastServiceDate.ToString("dd-MMM-yyyy") + "#, " +
-                                            " NextServiceDate = #" + dtNextServiceDate.ToString("dd-MMM-yyyy") + "# " +
-                                        " WHERE " +
-                                            " AssetID = " + AssetID;
-
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                affectedRows = cmd.ExecuteNonQuery();
-                if (affectedRows > 0)
-                    affectedRows = AssetID;
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "UPDATE AssetMasMoreDetails SET SerialNumber=?, ModelNumber=?, ManufacturerInfo=?, PurchaseDate=?, VendorName=?, InvoiceNumber=?, WarrantyStartDate=?, WarrantyEndDate=?, HasWarranty=?, LastServiceDate=?, NextServiceDate=? WHERE AssetID=?";
+                    cmd.Parameters.Add("@SerialNumber", OleDbType.VarWChar).Value = txtSerialNumber ?? String.Empty;
+                    cmd.Parameters.Add("@ModelNumber", OleDbType.VarWChar).Value = txtModelNumber ?? String.Empty;
+                    cmd.Parameters.Add("@ManufacturerInfo", OleDbType.LongVarWChar).Value = txtManufacturerInfo ?? String.Empty;
+                    cmd.Parameters.Add("@PurchaseDate", OleDbType.Date).Value = dtPurchaseDate;
+                    cmd.Parameters.Add("@VendorName", OleDbType.VarWChar).Value = txtVendorName ?? String.Empty;
+                    cmd.Parameters.Add("@InvoiceNumber", OleDbType.VarWChar).Value = txtInvoiceNumber ?? String.Empty;
+                    cmd.Parameters.Add("@WarrantyStartDate", OleDbType.Date).Value = dtWarrantyStartDate;
+                    cmd.Parameters.Add("@WarrantyEndDate", OleDbType.Date).Value = dtWarrantyEndDate;
+                    cmd.Parameters.Add("@HasWarranty", OleDbType.Boolean).Value = HasWarranty;
+                    cmd.Parameters.Add("@LastServiceDate", OleDbType.Date).Value = dtLastServiceDate;
+                    cmd.Parameters.Add("@NextServiceDate", OleDbType.Date).Value = dtNextServiceDate;
+                    cmd.Parameters.Add("@AssetID", OleDbType.Integer).Value = AssetID;
+                    return cmd.ExecuteNonQuery() > 0 ? AssetID : 0;
+                }
             }
-            catch (Exception ex)
-            {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
-            }
-            finally
-            {
-                conn = dbStaffSync.closeDBConnection();
-            }
-            return affectedRows;
+            finally { conn = dbStaffSync.closeDBConnection(); }
         }
 
         public int DeleteAssetMoreInfo(int AssetID)
@@ -1342,5 +1335,47 @@ namespace dbStaffSync
             }
         }
 
+
+        // WebStaffSync: tenant-scoped asset master list including inactive assets.
+        // Existing getAssetsInfoList() is intentionally unchanged for desktop callers.
+        public List<AssetInfoListing> GetAssetsInfoListForWeb(int clientId)
+        {
+            var items = new List<AssetInfoListing>();
+            DataTable dt = new DataTable();
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                const string sql = @"SELECT
+                    AssetMas.AssetID, AssetMas.AssetCode, AssetMas.AssetName,
+                    AssetMas.AssetDescription, AssetMas.AssetCatMasID,
+                    AssetCategoryMas.AssetName AS AssetCategoryName,
+                    CStr(AssetMas.OutstandingQuantity) AS OutstandingQuantity,
+                    AssetCategoryMas.ParentAssetCatMasID,
+                    CurrentAssetStatus.CurrentAssetStatusName,
+                    AssetMas.IsActive, AssetMas.IsDeleted
+                FROM (AssetCategoryMas INNER JOIN AssetMas
+                    ON AssetCategoryMas.AssetCatMasID = AssetMas.AssetCatMasID)
+                    LEFT JOIN CurrentAssetStatus
+                    ON CurrentAssetStatus.CurrentAssetStatusID = AssetMas.CurrentAssetStatusID
+                WHERE AssetCategoryMas.ClientID = ? AND AssetMas.IsDeleted = False
+                ORDER BY AssetMas.AssetID ASC";
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = sql;
+                    cmd.Parameters.Add("?", OleDbType.Integer).Value = clientId;
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd)) da.Fill(dt);
+                }
+                string json = JsonConvert.SerializeObject(dt);
+                items = JsonConvert.DeserializeObject<List<AssetInfoListing>>(json) ?? new List<AssetInfoListing>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("GetAssetsInfoListForWeb failed for ClientID {0}: {1}", clientId, ex);
+                throw;
+            }
+            finally { conn = dbStaffSync.closeDBConnection(); }
+            return items;
+        }
     }
 }

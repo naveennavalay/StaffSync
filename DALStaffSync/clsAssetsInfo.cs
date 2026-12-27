@@ -1,4 +1,4 @@
-﻿using ModelStaffSync;
+using ModelStaffSync;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -91,6 +91,11 @@ namespace DALStaffSync
             return objAssetsInfo.DeleteAssetInfo(AssetID);
         }
 
+        public int SoftDeleteAssetInfo(int assetID)
+        {
+            return objAssetsInfo.SoftDeleteAssetInfo(assetID);
+        }
+
         public int InsertAssetMoreInfo(int AssetID, string txtSerialNumber, string txtModelNumber, string txtManufacturerInfo, string txtAssetTag, DateTime dtPurchaseDate, decimal txtPurchaseValue, string txtVendorName, string txtInvoiceNumber, string txtLocation, bool HasWarranty, DateTime dtWarrantyStartDate, DateTime dtWarrantyEndDate, DateTime dtLastServiceDate, DateTime dtNextServiceDate)
         {
             return objAssetsInfo.InsertAssetMoreInfo(AssetID, txtSerialNumber, txtModelNumber, txtManufacturerInfo, txtAssetTag, dtPurchaseDate, txtPurchaseValue, txtVendorName, txtInvoiceNumber, txtLocation, HasWarranty, dtWarrantyStartDate, dtWarrantyEndDate, dtLastServiceDate, dtNextServiceDate);
@@ -135,5 +140,14 @@ namespace DALStaffSync
         {
             return objAssetsInfo.UpdateAssetRequestSecondApprover(AssetRequestID, SecondApproverStatus);
         }
+
+        // WebStaffSync-only list; includes inactive assets while preserving desktop list behavior.
+        public List<AssetInfoListing> GetAssetsInfoListForWeb(int clientId)
+        {
+            return objAssetsInfo.GetAssetsInfoListForWeb(clientId);
+        }
+
     }
+
+
 }

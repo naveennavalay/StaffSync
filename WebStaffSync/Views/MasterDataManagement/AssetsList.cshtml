@@ -1,0 +1,2311 @@
+@{
+    ViewData["Title"] = "Assets List";
+    var clientSlug = (string)(ViewBag.ClientSlug ?? "");
+}
+
+<div class="container-fluid assets-page"
+     id="assetsPage"
+     data-list-url="@Url.Action("AssetsListData", "AssetsListMasterDataManagement", new { client = clientSlug })"
+     data-details-url="@Url.Action("AssetDetails", "AssetsListMasterDataManagement", new { client = clientSlug })"
+     data-save-url="@Url.Action("SaveAsset", "AssetsListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateAssetStatus", "AssetsListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteAsset", "AssetsListMasterDataManagement", new { client = clientSlug })">
+
+    @Html.AntiForgeryToken()
+
+    <div class="assets-page-header mb-4">
+        <div class="assets-heading-row">
+            <div>
+                <div class="assets-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h2 class="assets-heading mb-2">Assets List</h2>
+                <div class="assets-subtitle">Manage asset master information, categories and availability.</div>
+            </div>
+            <div class="assets-toolbar-actions">
+                <div class="assets-overview-label"><i class="fa fa-circle"></i> Asset overview</div>
+                <div class="assets-action-dropdown">
+                    <button type="button" class="assets-action-toggle" id="assetsActionToggle" aria-expanded="false">
+                        <i class="fa fa-bolt"></i> Action <span class="assets-action-caret"></span>
+                    </button>
+                    <div class="assets-action-menu" id="assetsActionMenu" hidden>
+                        <button type="button" class="assets-action-menu-item" id="newAssetAction">
+                            <i class="fa fa-plus-circle"></i> New Asset
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="assets-page-refresh" id="refreshAssetsButton">
+                    <i class="fa fa-refresh"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card assets-summary-panel mb-4">
+        <div class="card-body">
+            <div class="assets-summary-grid">
+                <div class="assets-summary-card category-card">
+                    <div class="assets-summary-icon category"><i class="fa fa-folder-open"></i></div>
+                    <div><div class="assets-summary-label">Asset Categories</div><div class="assets-summary-value" id="assetCategoriesCount">—</div></div>
+                </div>
+                <div class="assets-summary-card">
+                    <div class="assets-summary-icon"><i class="fa fa-cubes"></i></div>
+                    <div><div class="assets-summary-label">Total Assets</div><div class="assets-summary-value" id="totalAssetsCount">—</div></div>
+                </div>
+                <div class="assets-summary-card active-card">
+                    <div class="assets-summary-icon active"><i class="fa fa-check-circle"></i></div>
+                    <div><div class="assets-summary-label">Active Assets</div><div class="assets-summary-value" id="activeAssetsCount">—</div></div>
+                </div>
+                <div class="assets-summary-card inactive-card">
+                    <div class="assets-summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                    <div><div class="assets-summary-label">Inactive Assets</div><div class="assets-summary-value" id="inactiveAssetsCount">—</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="assets-list-toolbar mb-3">
+        <div>
+            <div class="assets-section-caption">ASSETS</div>
+            <div class="small text-muted" id="assetsResultCount">Loading assets...</div>
+        </div>
+    </div>
+
+    <div id="assetsCards" class="assets-card-grid" aria-live="polite">
+        <div class="assets-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading assets...</div>
+    </div>
+
+    <!-- New / Modify Asset -->
+    <div class="modal fade" id="assetEditModal" tabindex="-1" aria-labelledby="assetModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content assets-modal">
+                <div class="modal-header assets-modal-header">
+                    <div>
+                        <h5 class="modal-title" id="assetModalTitle">New Asset</h5>
+                        <div class="small text-muted" id="assetModalSubtitle">Enter the asset master information.</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="assetForm" autocomplete="off">
+                    <div class="modal-body assets-edit-body">
+                        <input type="hidden" id="editAssetID" value="0" />
+                        <input type="hidden" id="editTotalQuantity" value="0" />
+                        <input type="hidden" id="editOutstandingQuantity" value="0" />
+
+                        <div class="assets-code-row" id="assetCodeRow" hidden>
+                            <label>Asset Code</label>
+                            <input type="text" class="form-control" id="editAssetCode" readonly />
+                        </div>
+
+                        <ul class="nav nav-tabs assets-tabs" id="assetInfoTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="asset-master-tab" data-bs-toggle="tab" data-bs-target="#asset-master-pane" type="button" role="tab" aria-controls="asset-master-pane" aria-selected="true">Asset Master Information</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="asset-more-tab" data-bs-toggle="tab" data-bs-target="#asset-more-pane" type="button" role="tab" aria-controls="asset-more-pane" aria-selected="false">Assets More Information</button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content assets-tab-content">
+                            <div class="tab-pane fade show active" id="asset-master-pane" role="tabpanel" aria-labelledby="asset-master-tab" tabindex="0">
+                                <div class="assets-master-panel">
+                                    <div class="assets-field-row assets-field-row-wide">
+                                        <label for="editAssetName">Asset Name <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="editAssetName" maxlength="150" required />
+                                    </div>
+                                    <div class="assets-field-row assets-field-row-wide assets-description-row">
+                                        <label for="editAssetDescription">Asset Description</label>
+                                        <textarea class="form-control" id="editAssetDescription" maxlength="255" rows="4"></textarea>
+                                    </div>
+                                    <div class="assets-field-row">
+                                        <label for="editAssetCategory">Asset Category <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="editAssetCategory" required></select>
+                                    </div>
+                                    <div class="assets-field-row">
+                                        <label for="editIsActive">Is Active</label>
+                                        <select class="form-select" id="editIsActive">
+                                            <option value="">Select</option>
+                                            <option value="true">Yes</option>
+                                            <option value="false">No</option>
+                                        </select>
+                                    </div>
+                                    <div class="assets-field-row">
+                                        <label for="editAssetStatus">Current Status <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="editAssetStatus" required></select>
+                                    </div>
+
+                                    <div class="assets-subsection-title">Asset Information</div>
+                                    <div class="assets-check-grid">
+                                        <div class="form-check"><input class="form-check-input" type="checkbox" id="editCriticalAsset" /><label class="form-check-label" for="editCriticalAsset">Is Critical Asset</label></div>
+                                        <div class="form-check"><input class="form-check-input" type="checkbox" id="editReturnRequired" /><label class="form-check-label" for="editReturnRequired">Is Required Return</label></div>
+                                        <div class="form-check"><input class="form-check-input" type="checkbox" id="editRecoverable" /><label class="form-check-label" for="editRecoverable">Is Recoverable</label></div>
+                                        <div class="form-check"><input class="form-check-input" type="checkbox" id="editAffectsPayroll" /><label class="form-check-label" for="editAffectsPayroll">Affects Payroll</label></div>
+                                    </div>
+                                    <div class="assets-field-row assets-inline-field">
+                                        <label for="editRecoveryType">Recover Type <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="editRecoveryType" required></select>
+                                    </div>
+                                    <div class="assets-field-row assets-inline-field">
+                                        <label for="editPayrollImpact">Payroll Affects As</label>
+                                        <select class="form-select" id="editPayrollImpact">
+                                            <option value="">Select</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="asset-more-pane" role="tabpanel" aria-labelledby="asset-more-tab" tabindex="0">
+                                <div class="assets-more-panel">
+                                    <div class="assets-more-grid">
+                                        <div class="assets-field-row">
+                                            <label for="editModelNumber">Model Number</label>
+                                            <input class="form-control" id="editModelNumber" maxlength="255" />
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editSerialNumber">Serial Number</label>
+                                            <input class="form-control" id="editSerialNumber" maxlength="255" />
+                                        </div>
+                                        <div class="assets-field-row assets-textarea-field">
+                                            <label for="editManufacturerInfo">Manufacturer Info</label>
+                                            <textarea class="form-control" id="editManufacturerInfo" rows="4" maxlength="255"></textarea>
+                                        </div>
+                                        <div class="assets-field-row assets-textarea-field">
+                                            <label for="editVendorName">Vendor Info</label>
+                                            <textarea class="form-control" id="editVendorName" rows="4" maxlength="255"></textarea>
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editPurchaseDate">Purchase Date</label>
+                                            <input type="date" class="form-control assets-date-input" id="editPurchaseDate" placeholder="dd-MMM-yyyy" aria-label="Date in dd-MMM-yyyy format" />
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editInvoiceNumber">Invoice Number</label>
+                                            <input class="form-control" id="editInvoiceNumber" maxlength="100" />
+                                        </div>
+                                        <div class="assets-field-row assets-warranty-check">
+                                            <div class="form-check"><input class="form-check-input" type="checkbox" id="editHasWarranty" /><label class="form-check-label" for="editHasWarranty">Has Warranty</label></div>
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editWarrantyStartDate">Warranty Start Date</label>
+                                            <input type="date" class="form-control assets-date-input" id="editWarrantyStartDate" placeholder="dd-MMM-yyyy" aria-label="Date in dd-MMM-yyyy format" />
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editWarrantyEndDate">Warranty End Date</label>
+                                            <input type="date" class="form-control assets-date-input" id="editWarrantyEndDate" placeholder="dd-MMM-yyyy" aria-label="Date in dd-MMM-yyyy format" />
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editLastServiceDate">Last Service Date</label>
+                                            <input type="date" class="form-control assets-date-input" id="editLastServiceDate" placeholder="dd-MMM-yyyy" aria-label="Date in dd-MMM-yyyy format" />
+                                        </div>
+                                        <div class="assets-field-row">
+                                            <label for="editNextServiceDate">Next Service Date</label>
+                                            <input type="date" class="form-control assets-date-input" id="editNextServiceDate" placeholder="dd-MMM-yyyy" aria-label="Date in dd-MMM-yyyy format" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0 d-none" id="assetFormError" role="alert"></div>
+                    </div>
+                    <div class="modal-footer assets-modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="saveAssetButton" disabled><i class="fa fa-save me-1"></i> Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enable / Disable confirmation -->
+    <div class="modal fade" id="assetConfirmModal" tabindex="-1" aria-labelledby="assetConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content assets-confirm-modal">
+                <div class="modal-header assets-confirm-header">
+                    <h5 class="modal-title" id="assetConfirmTitle">Confirm Asset Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body assets-confirm-body">
+                    <p id="assetConfirmMessage" class="assets-confirm-question"></p>
+                    <div class="assets-confirm-details">
+                        <div><span>Asset Code</span><strong id="confirmAssetCode">—</strong></div>
+                        <div><span>Asset Name</span><strong id="confirmAssetName">—</strong></div>
+                        <div><span>Asset Category</span><strong id="confirmAssetCategory">—</strong></div>
+                    </div>
+                    <p class="assets-confirm-note" id="assetConfirmNote"></p>
+                </div>
+                <div class="modal-footer assets-confirm-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                    <button type="button" class="btn btn-primary" id="confirmAssetAction">Yes, Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered operation result -->
+    <div class="modal fade assets-result-modal" id="assetsResultModal" tabindex="-1" aria-labelledby="assetsResultTitle" aria-hidden="true" hidden>
+        <div class="modal-dialog modal-dialog-centered assets-result-dialog">
+            <div class="modal-content assets-result-content">
+                <div class="modal-body text-center">
+                    <div class="assets-result-icon" id="assetsResultIcon">✓</div>
+                    <h5 class="assets-result-title" id="assetsResultTitle">Success</h5>
+                    <p class="assets-result-message" id="assetsResultMessage"></p>
+                    <button type="button" class="btn btn-outline-secondary assets-result-ok" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .assets-page {
+        padding: 22px 24px 30px;
+        color: #26364a;
+    }
+
+    .assets-eyebrow {
+        color: #8292a8;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.25px;
+        margin-bottom: 5px;
+    }
+
+    .assets-heading {
+        color: #25364b;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .assets-subtitle {
+        color: #8290a3;
+        font-size: 13px;
+    }
+
+    .assets-heading-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .assets-toolbar-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex: 0 0 auto;
+        margin-top: 25px;
+    }
+
+    .assets-overview-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #d8e9df;
+        border-radius: 6px;
+        background: #f1faf5;
+        color: #438566;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .assets-overview-label .fa-circle {
+            font-size: 8px;
+            color: #36a477;
+        }
+
+    .assets-action-dropdown {
+        position: relative;
+        display: inline-block;
+        z-index: 1050;
+    }
+
+    .assets-action-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid #59636f;
+        border-radius: 6px;
+        background: #59636f;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .assets-action-toggle:hover, .assets-action-toggle:focus {
+            background: #48525d;
+            border-color: #48525d;
+            color: #fff;
+            outline: none;
+        }
+
+    .assets-action-caret {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+    }
+
+    .assets-action-menu {
+        position: absolute;
+        top: calc(100% + 3px);
+        right: 0;
+        z-index: 1060;
+        min-width: 190px;
+        padding: 5px 0;
+        background: #fff;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 5px;
+        box-shadow: 0 5px 12px rgba(0,0,0,.16);
+    }
+
+        .assets-action-menu[hidden] {
+            display: none !important;
+        }
+
+    .assets-action-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 8px 13px;
+        border: 0;
+        background: transparent;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .assets-action-menu-item i {
+            width: 18px;
+            color: #397fb5;
+        }
+
+        .assets-action-menu-item:hover {
+            background: #f3f6fa;
+            color: #245b88;
+        }
+
+    .assets-page-refresh {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #cbd5df;
+        border-radius: 6px;
+        background: #fff;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        cursor: pointer;
+    }
+
+        .assets-page-refresh:hover {
+            background: #f3f6fa;
+            border-color: #aebdca;
+        }
+
+    .assets-summary-panel {
+        border: 1px solid #e5eaf1;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(35,55,80,.045);
+    }
+
+        .assets-summary-panel > .card-body {
+            padding: 16px;
+        }
+
+    .assets-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .assets-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        min-height: 96px;
+        padding: 17px 16px;
+        background: #edf5ff;
+        border: 1px solid #dce9f8;
+        border-left: 4px solid #4b8bd1;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+    }
+
+        .assets-summary-card.active-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+        .assets-summary-card.inactive-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .assets-summary-card.category-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .assets-summary-card.status-card {
+            background: #edf5ff;
+            border-color: #dce9f8;
+            border-left-color: #4b8bd1;
+        }
+
+        .assets-summary-card.recovery-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+    .assets-summary-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-size: 17px;
+    }
+
+        .assets-summary-icon.active {
+            background: #eef8f0;
+            color: #3d9a5b;
+        }
+
+        .assets-summary-icon.inactive {
+            background: #eeeaff;
+            color: #8068c8;
+        }
+
+        .assets-summary-icon.category {
+            background: #fff0dc;
+            color: #c58b2d;
+        }
+
+        .assets-summary-icon.status {
+            background: #e8f1ff;
+            color: #4779c8;
+        }
+
+        .assets-summary-icon.recovery {
+            background: #eaf7f5;
+            color: #299887;
+        }
+
+    .assets-summary-label {
+        color: #8592a4;
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+
+    .assets-summary-value {
+        color: #26364a;
+        font-size: 23px;
+        line-height: 1.1;
+        font-weight: 700;
+    }
+
+    .assets-list-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .assets-section-caption {
+        color: #718096;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .assets-card-grid {
+        display: grid;
+        grid-template-columns: repeat(5,minmax(0,1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .assets-card {
+        min-width: 0;
+        min-height: 205px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e7edf4;
+        border-radius: 13px;
+        padding: 18px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        transition: box-shadow .18s ease,transform .18s ease;
+    }
+
+        .assets-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+    .assets-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .assets-code {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        padding: 0 11px;
+        border-radius: 9px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-weight: 700;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .assets-menu-button {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #75849a;
+    }
+
+        .assets-menu-button:hover {
+            background: #f1f5fa;
+            color: #34465e;
+        }
+
+    .assets-card-title {
+        color: #2d3d52;
+        font-size: 16px;
+        font-weight: 700;
+        margin: 14px 0 4px;
+        overflow-wrap: anywhere;
+    }
+
+    .assets-card-category {
+        color: #8a97a8;
+        font-size: 12px;
+    }
+
+    .assets-card-description {
+        color: #65758a;
+        font-size: 12px;
+        margin-top: 8px;
+        line-height: 1.45;
+    }
+
+    .assets-card-divider {
+        border-top: 1px solid #edf1f5;
+        margin: 14px 0 10px;
+    }
+
+    .assets-card-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: #8290a3;
+        font-size: 12px;
+    }
+
+        .assets-card-meta strong {
+            color: #34465e;
+            font-size: 13px;
+        }
+
+    .assets-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #32915a;
+    }
+
+        .assets-status:before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #40ad6b;
+        }
+
+        .assets-status.inactive {
+            color: #a27b35;
+        }
+
+            .assets-status.inactive:before {
+                background: #d6a84d;
+            }
+
+    .assets-card .dropdown {
+        position: relative;
+        z-index: 1066;
+    }
+
+    .assets-card .dropdown-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 1067 !important;
+        min-width: 165px;
+        margin: 3px 0 0;
+        padding: 6px;
+        background: #f5f7fb;
+        border: 1px solid #e3e8ef;
+        border-radius: 7px;
+        box-shadow: 0 8px 24px rgba(30,45,65,.14);
+        list-style: none;
+    }
+
+        .assets-card .dropdown-menu.show {
+            display: block;
+        }
+
+    .assets-card .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        text-align: left;
+        font-size: 13px;
+        color: #34465e;
+        cursor: pointer;
+    }
+
+        .assets-card .dropdown-item i {
+            width: 15px;
+            color: #7b8797;
+        }
+
+        .assets-card .dropdown-item:hover, .assets-card .dropdown-item:focus {
+            background: #e9eef5;
+            color: #26364a;
+        }
+
+        .assets-card .dropdown-item.text-danger, .assets-card .dropdown-item.text-danger i {
+            color: #c6535d;
+        }
+
+    .assets-card .dropdown-divider {
+        height: 0;
+        margin: 5px 0;
+        border: 0;
+        border-top: 1px solid #d9dfe7;
+    }
+
+    .assets-empty {
+        text-align: center;
+        padding: 55px 15px;
+        border: 1px dashed #dce4ed;
+        border-radius: 12px;
+        background: #fbfcfe;
+        grid-column: 1/-1;
+    }
+
+    .assets-empty-icon {
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 13px;
+        border-radius: 15px;
+        background: #edf4ff;
+        color: #5b83c1;
+        font-size: 22px;
+    }
+
+    .assets-loading {
+        text-align: center;
+        padding: 35px;
+        color: #7e8da1;
+        font-size: 13px;
+        grid-column: 1/-1;
+    }
+    /* Self-contained modal positioning and scrolling.
+                   Bootstrap's modal plugin controls the .show state; these rules ensure
+                   every dialog is viewport-centred and its body scrolls independently. */
+    .assets-page .modal {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2055 !important;
+        display: none !important;
+        width: 100%;
+        height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 18px 14px !important;
+        background: rgba(27,39,54,.42);
+        -webkit-overflow-scrolling: touch;
+    }
+
+        .assets-page .modal.show {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+    .assets-page .modal-dialog {
+        width: 100%;
+        max-width: 1040px;
+        margin: auto !important;
+        position: relative;
+        pointer-events: none;
+        transform: none !important;
+    }
+
+    .assets-page .modal-content {
+        width: 100%;
+        max-height: calc(100vh - 36px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        pointer-events: auto;
+    }
+
+    .assets-page .modal-dialog-scrollable {
+        height: auto !important;
+        max-height: calc(100vh - 36px);
+        display: flex;
+        align-items: center;
+        margin-top: auto !important;
+        margin-bottom: auto !important;
+    }
+
+        .assets-page .modal-dialog-scrollable .modal-content {
+            max-height: calc(100vh - 36px);
+        }
+
+        .assets-page .modal-dialog-scrollable .modal-body {
+            min-height: 0;
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+    #assetConfirmModal .modal-dialog {
+        max-width: 500px;
+    }
+
+    #assetsResultModal .modal-dialog {
+        max-width: 420px;
+    }
+    /* The result modal is moved to document.body for correct stacking.
+                   Keep it hidden until showResult() explicitly opens it. */
+    #assetsResultModal[hidden] {
+        display: none !important;
+    }
+
+    #assetsResultModal:not(.show) {
+        display: none !important;
+    }
+
+    #assetsResultModal.show {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2065 !important;
+        width: 100%;
+        height: 100%;
+        padding: 18px 14px !important;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: rgba(27,39,54,.42);
+    }
+
+    #assetsResultModal .modal-dialog {
+        width: 100%;
+        max-width: 420px;
+        margin: auto !important;
+        pointer-events: none;
+    }
+
+    #assetsResultModal .modal-content,
+    #assetsResultModal .assets-result-content {
+        max-height: calc(100vh - 36px);
+        pointer-events: auto;
+    }
+
+    body.modal-open {
+        overflow: hidden !important;
+    }
+
+    @@media (max-width:767px) {
+        .assets-page .modal {
+            padding: 10px !important;
+        }
+
+        .assets-page .modal-dialog,
+        .assets-page .modal-dialog-scrollable {
+            max-height: calc(100vh - 20px);
+        }
+
+            .assets-page .modal-content,
+            .assets-page .modal-dialog-scrollable .modal-content {
+                max-height: calc(100vh - 20px);
+            }
+    }
+
+    .assets-edit-body {
+        padding: 18px 20px 16px !important;
+    }
+
+    .assets-code-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        max-width: 520px;
+        margin: 0 auto 16px;
+    }
+
+        .assets-code-row label {
+            min-width: 110px;
+            text-align: right;
+            font-weight: 700;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+        .assets-code-row input {
+            max-width: 240px;
+            background: #f1f4f8;
+        }
+
+    /* Asset information tabs: Bootstrap-style tabs with explicit resets so
+               application-wide list/button styles cannot introduce bullets or break alignment. */
+    #assetInfoTabs.assets-tabs {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0;
+        list-style: none !important;
+        margin: 0 !important;
+        padding: 0 0 0 0 !important;
+        border-bottom: 1px solid #8ca8c5;
+        background: transparent;
+    }
+
+        #assetInfoTabs.assets-tabs::before,
+        #assetInfoTabs.assets-tabs::after {
+            content: none !important;
+            display: none !important;
+        }
+
+        #assetInfoTabs.assets-tabs > .nav-item {
+            display: block !important;
+            list-style: none !important;
+            margin: 0 3px 0 0 !important;
+            padding: 0 !important;
+        }
+
+            #assetInfoTabs.assets-tabs > .nav-item::marker {
+                content: "" !important;
+            }
+
+        #assetInfoTabs.assets-tabs .nav-link {
+            display: block !important;
+            position: relative;
+            margin: 0 !important;
+            padding: 9px 15px !important;
+            color: #40566e !important;
+            border: 1px solid #b9cbdc !important;
+            border-bottom: 0 !important;
+            border-radius: 5px 5px 0 0 !important;
+            background: #eaf2f9 !important;
+            font-size: 13px !important;
+            font-weight: 500;
+            line-height: 1.35;
+            text-decoration: none !important;
+            box-shadow: none !important;
+            cursor: pointer;
+        }
+
+            #assetInfoTabs.assets-tabs .nav-link.active {
+                color: #164ca4 !important;
+                font-weight: 700 !important;
+                background: #fff !important;
+                border-color: #8ca8c5 !important;
+                border-bottom: 1px solid #fff !important;
+                margin-bottom: -1px !important;
+            }
+
+            #assetInfoTabs.assets-tabs .nav-link:focus {
+                outline: 0;
+                box-shadow: 0 0 0 .15rem rgba(49,115,185,.15) !important;
+            }
+
+    .assets-tab-content > .tab-pane {
+        display: none !important;
+    }
+
+        .assets-tab-content > .tab-pane.active {
+            display: block !important;
+        }
+
+        .assets-tab-content > .tab-pane.fade {
+            opacity: 1 !important;
+            transition: none !important;
+        }
+
+    .assets-tab-content {
+        border: 1px solid #8ca8c5;
+        border-top: 0;
+        background: #e8f2fa;
+        min-height: 360px;
+    }
+
+    .assets-master-panel {
+        padding: 22px 24px 24px;
+        min-height: 360px;
+    }
+
+    .assets-field-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        max-width: 620px;
+    }
+
+        .assets-field-row > label {
+            flex: 0 0 155px;
+            text-align: right;
+            color: #26364a;
+            font-size: 13px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .assets-field-row > .form-control, .assets-field-row > .form-select {
+            flex: 0 1 300px;
+            min-width: 0;
+            background: #f7fbff;
+            border: 1px solid #b9cbdc;
+            border-radius: 2px;
+            min-height: 30px;
+            padding: 4px 7px;
+            font-size: 13px;
+        }
+
+    .assets-field-row-wide {
+        max-width: 620px;
+    }
+
+        .assets-field-row-wide > .form-control {
+            flex: 1 1 auto;
+        }
+
+    .assets-description-row {
+        align-items: flex-start;
+    }
+
+        .assets-description-row > label {
+            padding-top: 7px;
+        }
+
+        .assets-description-row textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+
+    .assets-subsection-title {
+        margin: 18px 0 12px 165px;
+        color: #25364a;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .assets-check-grid {
+        display: grid;
+        grid-template-columns: 155px 190px;
+        gap: 16px 8px;
+        margin: 0 0 14px 165px;
+        max-width: 480px;
+    }
+
+        .assets-check-grid .form-check {
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-left: 0;
+        }
+
+        .assets-check-grid .form-check-input {
+            float: none;
+            margin: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        .assets-check-grid .form-check-label {
+            color: #26364a;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+    .assets-inline-field {
+        margin-left: 0;
+    }
+
+        .assets-inline-field > .form-control, .assets-inline-field > .form-select {
+            flex-basis: 190px;
+        }
+
+    .assets-more-panel {
+        padding: 26px 24px 30px;
+        min-height: 360px;
+    }
+
+    .assets-more-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 30px;
+        row-gap: 8px;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+        .assets-more-grid .assets-field-row {
+            max-width: none;
+            margin-bottom: 8px;
+        }
+
+            .assets-more-grid .assets-field-row > label {
+                flex-basis: 135px;
+            }
+
+            .assets-more-grid .assets-field-row > .form-control {
+                flex: 1 1 auto;
+                max-width: 320px;
+            }
+
+        .assets-more-grid .assets-textarea-field {
+            align-items: flex-start;
+        }
+
+            .assets-more-grid .assets-textarea-field > label {
+                padding-top: 7px;
+            }
+
+            .assets-more-grid .assets-textarea-field textarea {
+                min-height: 88px;
+                resize: vertical;
+            }
+
+        .assets-more-grid .assets-warranty-check {
+            grid-column: 1/-1;
+            margin-left: 135px;
+        }
+
+            .assets-more-grid .assets-warranty-check .form-check {
+                margin: 0;
+            }
+
+            .assets-more-grid .assets-warranty-check .form-check-label {
+                font-size: 13px;
+                font-weight: 700;
+                color: #26364a;
+            }
+
+    .assets-modal .k-datepicker, .assets-modal .k-picker {
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .assets-modal-footer {
+        background: #e8f2fa;
+    }
+
+    #assetConfirmModal .modal-dialog, #assetsResultModal .modal-dialog {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    @@media (max-width:767px) {
+        .assets-master-panel, .assets-more-panel {
+            padding: 16px 12px;
+        }
+
+        .assets-field-row {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+            .assets-field-row > label {
+                flex: 0 0 auto;
+                text-align: left;
+            }
+
+            .assets-field-row > .form-control, .assets-field-row > .form-select {
+                width: 100%;
+                max-width: none;
+                flex: auto;
+            }
+
+        .assets-subsection-title, .assets-check-grid {
+            margin-left: 0;
+        }
+
+        .assets-more-grid {
+            grid-template-columns: 1fr;
+        }
+
+            .assets-more-grid .assets-field-row > label {
+                flex-basis: auto;
+            }
+
+            .assets-more-grid .assets-warranty-check {
+                margin-left: 0;
+            }
+    }
+
+    .assets-modal {
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24);
+    }
+
+    .assets-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        position: relative;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+        .assets-modal-header .modal-title {
+            color: #343f50;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+    .assets-modal .form-label {
+        color: #536276;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .assets-modal .form-control, .assets-modal .form-select {
+        min-height: 38px;
+        border-color: #dce4ed;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+        .assets-modal .form-control:focus, .assets-modal .form-select:focus {
+            border-color: #8eb8df;
+            box-shadow: 0 0 0 .15rem rgba(71,137,194,.12);
+        }
+
+    .assets-form-section-title {
+        color: #31516f;
+        font-size: 14px;
+        font-weight: 700;
+        border-bottom: 1px solid #e4ebf2;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+    }
+
+    .assets-check {
+        padding-top: 30px;
+    }
+
+        .assets-check .form-check-label {
+            color: #536276;
+            font-size: 13px;
+        }
+
+    .assets-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 20px;
+        background: #fff;
+        border-top: 1px solid #e8edf3;
+    }
+
+        .assets-modal-footer .btn {
+            min-width: 95px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+    .assets-confirm-modal {
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24);
+    }
+
+    .assets-confirm-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        position: relative;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+        .assets-confirm-header .modal-title {
+            color: #343f50;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+    .assets-confirm-body {
+        padding: 20px;
+        background: #fff;
+    }
+
+    .assets-confirm-question {
+        margin: 0 0 14px;
+        color: #596579;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .assets-confirm-details {
+        padding: 13px 14px;
+        background: #f7f9fc;
+        border: 1px solid #e6ebf1;
+        border-radius: 7px;
+    }
+
+        .assets-confirm-details > div {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+        .assets-confirm-details span {
+            color: #7b8797;
+        }
+
+        .assets-confirm-details strong {
+            color: #39465a;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+    .assets-confirm-note {
+        margin: 13px 0 0;
+        color: #7b8797;
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    .assets-confirm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 20px;
+        background: #fff;
+        border-top: 1px solid #e8edf3;
+    }
+
+        .assets-confirm-footer .btn {
+            min-width: 82px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+    .assets-result-content {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 12px 36px rgba(25,42,70,.22);
+    }
+
+        .assets-result-content .modal-body {
+            padding: 22px 24px 20px;
+        }
+
+    .assets-result-icon {
+        color: #26364a;
+        font-size: 48px;
+        font-weight: 400;
+        line-height: 1.15;
+        margin-bottom: 8px;
+    }
+
+        .assets-result-icon.is-error {
+            color: #dc3545;
+        }
+
+    .assets-result-title {
+        color: #26364a;
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 10px;
+    }
+
+    .assets-result-message {
+        color: #7b8490;
+        font-size: 14px;
+        margin: 0 0 20px;
+    }
+
+    .assets-result-ok {
+        min-width: 92px;
+        padding: 3px 18px;
+        border-color: #929292;
+        color: #333;
+        border-radius: 5px;
+    }
+
+    @@media (max-width:1400px) {
+        .assets-summary-grid {
+            grid-template-columns: repeat(3,minmax(0,1fr));
+        }
+
+        .assets-card-grid {
+            grid-template-columns: repeat(4,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width:1050px) {
+        .assets-card-grid {
+            grid-template-columns: repeat(3,minmax(0,1fr));
+        }
+
+        .assets-toolbar-actions {
+            margin-top: 8px;
+        }
+    }
+
+    @@media (max-width:760px) {
+        .assets-page {
+            padding: 16px 12px 24px;
+        }
+
+        .assets-heading-row, .assets-list-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .assets-toolbar-actions {
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .assets-summary-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .assets-card-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width:480px) {
+        .assets-summary-grid, .assets-card-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    /* Targeted asset editor modal fix:
+               keep the dialog opaque like the Asset Category popup and scroll only
+               the form body when its controls exceed the available viewport height. */
+    #assetEditModal .assets-modal {
+        background-color: #ffffff !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: calc(100vh - 36px) !important;
+        overflow: hidden !important;
+    }
+
+    #assetEditModal .assets-modal-header {
+        flex: 0 0 auto !important;
+        background-color: #f3f8fc !important;
+        background: #f3f8fc !important;
+        opacity: 1 !important;
+    }
+
+    #assetEditModal #assetForm {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+    }
+
+    #assetEditModal .assets-edit-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: calc(100vh - 190px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-gutter: stable;
+    }
+
+    #assetEditModal .assets-modal-footer {
+        flex: 0 0 auto !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+        position: relative;
+        z-index: 1;
+    }
+
+    #assetEditModal .assets-tab-content,
+    #assetEditModal .assets-master-panel,
+    #assetEditModal .assets-more-panel {
+        opacity: 1 !important;
+    }
+
+    @@media (max-height: 700px) {
+        #assetEditModal .assets-edit-body {
+            max-height: calc(100vh - 150px) !important;
+        }
+    }
+
+    @@media (max-width: 767px) {
+        #assetEditModal .assets-modal {
+            max-height: calc(100vh - 20px) !important;
+        }
+
+        #assetEditModal .assets-edit-body {
+            max-height: calc(100vh - 145px) !important;
+        }
+    }
+
+
+    /* Final targeted presentation fixes requested for Assets List. */
+
+    /* Align Asset Code row with the left edge of the tab strip. */
+    #assetEditModal .assets-code-row {
+        width: 100% !important;
+        max-width: 520px !important;
+        margin: 0 auto 16px 0 !important;
+        justify-content: flex-start !important;
+    }
+
+    /* Match the common StaffSync screen typography across all asset controls. */
+    #assetEditModal,
+    #assetEditModal .modal-title,
+    #assetEditModal label,
+    #assetEditModal input,
+    #assetEditModal textarea,
+    #assetEditModal select,
+    #assetEditModal button,
+    #assetEditModal .form-check-label,
+    #assetConfirmModal,
+    #assetConfirmModal button,
+    #assetsResultModal,
+    #assetsResultModal button {
+        font-family: inherit !important;
+    }
+
+        #assetEditModal .assets-modal .form-control,
+        #assetEditModal .assets-modal .form-select,
+        #assetEditModal .assets-modal .form-check-label,
+        #assetEditModal .assets-code-row label,
+        #assetEditModal .assets-tabs .nav-link {
+            font-size: 14px !important;
+        }
+
+        #assetEditModal .assets-modal .form-control,
+        #assetEditModal .assets-modal .form-select {
+            line-height: 1.45 !important;
+        }
+
+        /* Keep the operation-result dialog fully opaque; only the page backdrop
+               should be translucent. */
+        #assetsResultModal .assets-result-content {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            opacity: 1 !important;
+            border: 0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24) !important;
+        }
+
+            #assetsResultModal .assets-result-content .modal-body {
+                background: #ffffff !important;
+                opacity: 1 !important;
+                padding: 24px 26px 22px !important;
+            }
+
+        #assetsResultModal .assets-result-title,
+        #assetsResultModal .assets-result-message,
+        #assetsResultModal .assets-result-icon {
+            opacity: 1 !important;
+        }
+
+        /* Confirmation dialog styled to match the Department Disable dialog. */
+        #assetConfirmModal .assets-confirm-modal {
+            width: 100%;
+            max-width: 500px;
+            background: #ffffff !important;
+            opacity: 1 !important;
+            border: 0 !important;
+            border-radius: 13px !important;
+            overflow: hidden !important;
+            box-shadow: 0 18px 48px rgba(25,40,60,.25) !important;
+        }
+
+        #assetConfirmModal .assets-confirm-header {
+            padding: 18px 22px !important;
+            background: #ffffff !important;
+            border-bottom: 1px solid #e8edf3 !important;
+        }
+
+            #assetConfirmModal .assets-confirm-header .modal-title {
+                color: #344255 !important;
+                font-size: 18px !important;
+                font-weight: 600 !important;
+            }
+
+        #assetConfirmModal .assets-confirm-body {
+            padding: 20px 22px !important;
+            background: #ffffff !important;
+        }
+
+        #assetConfirmModal .assets-confirm-question {
+            color: #596579 !important;
+            font-size: 14px !important;
+            line-height: 1.5 !important;
+            margin: 0 0 14px !important;
+        }
+
+        #assetConfirmModal .assets-confirm-details {
+            padding: 13px 14px !important;
+            background: #f7f9fc !important;
+            border: 1px solid #e6ebf1 !important;
+            border-radius: 7px !important;
+        }
+
+            #assetConfirmModal .assets-confirm-details > div {
+                display: grid !important;
+                grid-template-columns: 145px minmax(0, 1fr) !important;
+                gap: 10px !important;
+                padding: 5px 0 !important;
+                font-size: 14px !important;
+                line-height: 1.4 !important;
+            }
+
+            #assetConfirmModal .assets-confirm-details span {
+                color: #7b8797 !important;
+                font-weight: 400 !important;
+            }
+
+            #assetConfirmModal .assets-confirm-details strong {
+                color: #39465a !important;
+                font-weight: 600 !important;
+                overflow-wrap: anywhere !important;
+            }
+
+        #assetConfirmModal .assets-confirm-note {
+            margin: 14px 0 0 !important;
+            color: #7b8797 !important;
+            font-size: 13px !important;
+            line-height: 1.5 !important;
+        }
+
+        #assetConfirmModal .assets-confirm-footer {
+            padding: 14px 22px 18px !important;
+            background: #ffffff !important;
+            border-top: 1px solid #e8edf3 !important;
+            gap: 9px !important;
+        }
+
+            #assetConfirmModal .assets-confirm-footer .btn {
+                min-width: 82px !important;
+                padding: 8px 15px !important;
+                border-radius: 7px !important;
+                font-size: 14px !important;
+                font-weight: 600 !important;
+            }
+
+            #assetConfirmModal .assets-confirm-footer .btn-secondary {
+                color: #ffffff !important;
+                background: #6c7a89 !important;
+                border-color: #6c7a89 !important;
+            }
+
+            #assetConfirmModal .assets-confirm-footer #confirmAssetAction.btn-primary,
+            #assetConfirmModal .assets-confirm-footer #confirmAssetAction.btn-danger {
+                color: #ffffff !important;
+                background: #347fc5 !important;
+                border-color: #347fc5 !important;
+            }
+
+            #assetConfirmModal .assets-confirm-footer .btn:hover {
+                filter: brightness(.96);
+            }
+
+    @@media (max-width: 575px) {
+        #assetEditModal .assets-code-row {
+            max-width: 100% !important;
+            margin-left: 0 !important;
+        }
+
+        #assetConfirmModal .assets-confirm-details > div {
+            grid-template-columns: 1fr !important;
+            gap: 2px !important;
+        }
+    }
+
+
+    /* Asset Code is only displayed for existing assets in Modify mode. */
+    #assetCodeRow[hidden] {
+        display: none !important;
+    }
+
+    #assetEditModal .assets-date-input {
+        display: block;
+        width: 100%;
+        min-height: 38px;
+        padding: .375rem .75rem;
+        color: #26364a;
+        background-color: #f8fbfd;
+        border: 1px solid #d9e2ec;
+        border-radius: .375rem;
+        font: inherit;
+        line-height: 1.5;
+    }
+
+        #assetEditModal .assets-date-input:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13,110,253,.15);
+        }
+
+    .assets-modal-header .btn-close,
+    .assets-confirm-header .btn-close {
+        flex: 0 0 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0 0 0 auto;
+        padding: 0;
+        opacity: .75;
+        position: relative;
+        top: 0;
+        right: 0;
+        border: 0;
+        border-radius: .375rem;
+        background-color: transparent;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23212529'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 1rem;
+        box-shadow: none;
+    }
+
+        .assets-modal-header .btn-close:hover,
+        .assets-confirm-header .btn-close:hover {
+            opacity: 1;
+        }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const page = document.getElementById('assetsPage');
+            if (!page) return;
+
+            const urls = {
+                list: page.dataset.listUrl,
+                details: page.dataset.detailsUrl,
+                save: page.dataset.saveUrl,
+                status: page.dataset.statusUrl,
+                delete: page.dataset.deleteUrl
+            };
+            const token = page.querySelector('input[name="__RequestVerificationToken"]').value;
+            const byId = id => document.getElementById(id);
+            const editModal = bootstrap.Modal.getOrCreateInstance(byId('assetEditModal'));
+            const confirmModal = bootstrap.Modal.getOrCreateInstance(byId('assetConfirmModal'));
+            const resultElement = byId('assetsResultModal');
+            if (resultElement.parentElement !== document.body) document.body.appendChild(resultElement);
+            const resultModal = bootstrap.Modal.getOrCreateInstance(resultElement);
+            resultElement.addEventListener('hidden.bs.modal', function () {
+                resultElement.hidden = true;
+            });
+
+            let assets = [], categories = [], statuses = [], recoveryTypes = [];
+            let originalForm = '', pendingStatus = null, pendingConfirmAction = 'status';
+
+            function escapeHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+                }[ch]));
+            }
+
+            function getApiErrorMessage(data, rawText, fallback) {
+                if (data && typeof data === 'object') {
+                    const direct = data.message || data.Message || data.detail || data.Detail || data.title || data.Title;
+                    if (direct) return String(direct);
+                    if (data.errors) {
+                        if (Array.isArray(data.errors)) return data.errors.map(x => typeof x === 'string' ? x : (x.message || x.Message || JSON.stringify(x))).join(' ');
+                        if (typeof data.errors === 'object') return Object.values(data.errors).flat().join(' ');
+                        return String(data.errors);
+                    }
+                }
+                if (rawText && rawText.trim()) return rawText.trim();
+                return fallback || 'The request could not be completed.';
+            }
+
+            async function api(url, method, body) {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type':'application/json', 'RequestVerificationToken':token },
+                    body: body === undefined ? undefined : JSON.stringify(body)
+                });
+                const rawText = await response.text();
+                let data = {};
+                if (rawText) {
+                    try { data = JSON.parse(rawText); }
+                    catch (_) { data = {}; }
+                }
+                if (!response.ok || data.success === false || data.Success === false) {
+                    throw new Error(getApiErrorMessage(data, rawText, 'The request could not be completed.'));
+                }
+                return data;
+            }
+
+            function showResult(message, success) {
+                resultElement.hidden = false;
+                byId('assetsResultTitle').textContent = success ? 'Success' : 'Unable to complete';
+                byId('assetsResultIcon').textContent = success ? '✓' : '!';
+                byId('assetsResultIcon').classList.toggle('is-error', !success);
+                byId('assetsResultMessage').textContent = message || '';
+                resultModal.show();
+            }
+
+            function setFormError(message) {
+                const el = byId('assetFormError');
+                el.textContent = message || '';
+                el.classList.toggle('d-none', !message);
+            }
+
+            function dateDisplay(value) {
+                if (!value || String(value).startsWith('0001-') || String(value).startsWith('1999-12-31')) return '';
+                const date = new Date(value);
+                if (isNaN(date.getTime())) return '';
+                return date.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }).replace(/ /g, '-');
+            }
+
+            function dateInputValue(id) {
+                const raw = byId(id).value.trim();
+                if (!raw) return new Date(1999, 11, 31).toISOString();
+                const parsed = new Date(raw + (raw.length === 10 ? 'T00:00:00' : ''));
+                return isNaN(parsed.getTime()) ? new Date(2000, 0, 1).toISOString() : parsed.toISOString();
+            }
+
+            function initDatePickers() {
+                // Native date controls provide a calendar picker and retain Bootstrap form-control styling.
+            }
+
+            function setDate(id, value) {
+                const input = byId(id);
+                if (!input) return;
+                if (!value || String(value).startsWith('0001-') || String(value).startsWith('1999-12-31')) { input.value = ''; return; }
+                const date = new Date(value);
+                if (isNaN(date.getTime())) { input.value = ''; return; }
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                input.value = `${year}-${month}-${day}`;
+            }
+
+            function getDateIso(id) {
+                const raw = byId(id).value;
+                // Send a timezone-free calendar date so the browser timezone cannot shift it by one day.
+                // Blank optional dates retain the existing API/DAL sentinel.
+                return raw ? raw + 'T00:00:00' : '1999-12-31T00:00:00';
+            }
+
+            function parseLocalDate(id) {
+                const raw = byId(id).value;
+                if (!raw) return null;
+                const parts = raw.split('-').map(Number);
+                if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+                const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? date : null;
+            }
+
+            function dateToInputValue(date) {
+                if (!date || isNaN(date.getTime())) return '';
+                return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            }
+
+            function addYears(date, years) {
+                const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                const month = result.getMonth();
+                result.setFullYear(result.getFullYear() + years);
+                // Keep month-end dates valid (e.g. 29-Feb + 1 year becomes 28-Feb).
+                if (result.getMonth() !== month) result.setDate(0);
+                return result;
+            }
+
+            function syncWarrantyDatesWithPurchase() {
+                const purchase = parseLocalDate('editPurchaseDate');
+                if (!purchase) return;
+                setDate('editWarrantyStartDate', purchase);
+                setDate('editWarrantyEndDate', addYears(purchase, 1));
+            }
+
+            function validateAssetDates() {
+                const purchase = parseLocalDate('editPurchaseDate');
+                const dateFields = [
+                    ['Warranty Start Date', 'editWarrantyStartDate'],
+                    ['Warranty End Date', 'editWarrantyEndDate'],
+                    ['Last Service Date', 'editLastServiceDate'],
+                    ['Next Service Date', 'editNextServiceDate']
+                ];
+                if (!purchase) return 'Purchase Date is required.';
+                for (const item of dateFields) {
+                    const enteredDate = parseLocalDate(item[1]);
+                    if (!enteredDate) continue;
+                    // Warranty Start Date is intentionally the same as Purchase Date.
+                    if (item[1] === 'editWarrantyStartDate') {
+                        if (enteredDate < purchase)
+                            return item[0] + ' cannot be earlier than Purchase Date, or left blank.';
+                    } else if (enteredDate <= purchase) {
+                        return item[0] + ' must be later than Purchase Date, or left blank.';
+                    }
+                }
+                return '';
+            }
+
+            function fillSelect(id, rows, key, label) {
+                const select = byId(id);
+                select.innerHTML = '';
+                (rows || []).forEach(row => {
+                    const option = document.createElement('option');
+                    option.value = row[key];
+                    option.textContent = row[label];
+                    select.appendChild(option);
+                });
+            }
+
+            function updateSummary(data) {
+                byId('totalAssetsCount').textContent = data.totalAssets ?? assets.length;
+                byId('activeAssetsCount').textContent = data.activeAssets ?? assets.filter(x => x.IsActive).length;
+                byId('inactiveAssetsCount').textContent = data.inactiveAssets ?? assets.filter(x => !x.IsActive).length;
+                byId('assetCategoriesCount').textContent = categories.length;
+            }
+
+            function renderCards() {
+                const filtered = assets;
+                byId('assetsResultCount').textContent = filtered.length + (filtered.length === 1 ? ' asset' : ' assets');
+                const host = byId('assetsCards');
+                if (!filtered.length) {
+                    host.innerHTML = '<div class="assets-empty"><div class="assets-empty-icon"><i class="fa fa-cubes"></i></div><h5 class="mb-2">No assets found</h5><div class="text-muted small">Create a new asset to get started.</div></div>';
+                    return;
+                }
+                host.innerHTML = filtered.map(asset => `
+                    <div class="assets-card" data-asset-id="${asset.AssetID}">
+                        <div class="assets-card-top">
+                            <span class="assets-code">${escapeHtml(asset.AssetCode || '—')}</span>
+                            <div class="dropdown assets-card-actions">
+                                <button class="assets-menu-button" type="button" aria-expanded="false" aria-label="Asset options"><i class="fa fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end assets-menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${asset.AssetID}"><i class="fa fa-pencil"></i> Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${asset.IsActive ? 'disable' : 'enable'}" data-id="${asset.AssetID}"><i class="fa ${asset.IsActive ? 'fa-ban' : 'fa-check-circle'}"></i> ${asset.IsActive ? 'Disable' : 'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${asset.AssetID}"><i class="fa fa-trash"></i> Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="assets-card-title">${escapeHtml(asset.AssetName || '')}</div>
+                        <div class="assets-card-category">${escapeHtml(asset.AssetCategoryName || '')}</div>
+                        ${asset.AssetDescription ? `<div class="assets-card-description">${escapeHtml(asset.AssetDescription)}</div>` : ''}
+                        <div class="assets-card-divider"></div>
+                        <div class="assets-card-meta">
+                            <span>Outstanding Quantity</span>
+                            <div class="d-flex flex-column align-items-end text-end">
+                                <strong>${escapeHtml(asset.OutstandingQuantity ?? '0')}</strong>
+                                <span class="badge text-bg-primary mt-2">${escapeHtml(asset.CurrentAssetStatusName || '')}</span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <span class="assets-status ${asset.IsActive ? '' : 'inactive'}">${asset.IsActive ? 'Active' : 'Inactive'}</span>
+                        </div>
+                    </div>`).join('');
+            }
+
+            async function loadAssets(showMessage) {
+                byId('assetsCards').innerHTML = '<div class="assets-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading assets...</div>';
+                try {
+                    const data = await api(urls.list, 'GET');
+                    assets = data.items || [];
+                    categories = data.categories || [];
+                    statuses = data.statuses || [];
+                    recoveryTypes = data.recoveryTypes || [];
+                    fillSelect('editAssetCategory', categories, 'AssetCatMasID', 'AssetName');
+                    fillSelect('editAssetStatus', statuses, 'CurrentAssetStatusID', 'CurrentAssetStatusName');
+                    fillSelect('editRecoveryType', recoveryTypes, 'RecoveryTypeID', 'RecoveryTypeName');
+                    updateSummary(data);
+                    renderCards();
+                    if (showMessage) showResult('Asset list refreshed successfully.', true);
+                } catch (error) {
+                    byId('assetsCards').innerHTML = '<div class="assets-empty"><div class="assets-empty-icon"><i class="fa fa-exclamation-circle"></i></div><h5>Unable to load assets</h5><div class="text-muted small">' + escapeHtml(error.message) + '</div></div>';
+                    if (showMessage) showResult(error.message, false);
+                }
+            }
+
+            function formData() {
+                return {
+                    AssetID: Number(byId('editAssetID').value || 0),
+                    AssetCode: byId('editAssetCode') ? byId('editAssetCode').value : '',
+                    AssetName: byId('editAssetName').value.trim(),
+                    AssetDescription: byId('editAssetDescription').value.trim(),
+                    AssetCatMasID: Number(byId('editAssetCategory').value || 0),
+                    CurrentAssetStatusID: Number(byId('editAssetStatus').value || 0),
+                    RecoveryTypeID: Number(byId('editRecoveryType').value || 0),
+                    IsActive: byId('editIsActive').value === 'true',
+                    IsCriticalAsset: byId('editCriticalAsset').checked,
+                    IsRequireReturn: byId('editReturnRequired').checked,
+                    IsRecoverable: byId('editRecoverable').checked,
+                    AffectsPayroll: byId('editAffectsPayroll').checked,
+                    PayrollImpact: byId('editPayrollImpact').value.trim(),
+                    TotalQuantity: Number(byId('editTotalQuantity').value || 0),
+                    OutstandingQuantity: Number(byId('editOutstandingQuantity').value || 0),
+                    ModelNumber: byId('editModelNumber').value.trim(),
+                    SerialNumber: byId('editSerialNumber').value.trim(),
+                    ManufacturerInfo: byId('editManufacturerInfo').value.trim(),
+                    VendorName: byId('editVendorName').value.trim(),
+                    PurchaseDate: getDateIso('editPurchaseDate'),
+                    InvoiceNumber: byId('editInvoiceNumber').value.trim(),
+                    HasWarranty: byId('editHasWarranty').checked,
+                    WarrantyStartDate: getDateIso('editWarrantyStartDate'),
+                    WarrantyEndDate: getDateIso('editWarrantyEndDate'),
+                    LastServiceDate: getDateIso('editLastServiceDate'),
+                    NextServiceDate: getDateIso('editNextServiceDate')
+                };
+            }
+
+            function markChanged() {
+                byId('saveAssetButton').disabled = JSON.stringify(formData()) === originalForm;
+            }
+
+            function resetForm() {
+                byId('assetForm').reset();
+                byId('editAssetID').value = '0';
+                byId('editAssetCode').value = '';
+                byId('assetCodeRow').hidden = true;
+                byId('editIsActive').value = 'true';
+                byId('editTotalQuantity').disabled = false;
+                byId('editOutstandingQuantity').disabled = false;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                setDate('editPurchaseDate', today);
+                byId('editHasWarranty').checked = true;
+                syncWarrantyDatesWithPurchase();
+                ['editLastServiceDate', 'editNextServiceDate']
+                    .forEach(id => { byId(id).value = ''; });
+                if (categories.length) byId('editAssetCategory').value = categories[0].AssetCatMasID;
+                if (statuses.length) byId('editAssetStatus').value = statuses[0].CurrentAssetStatusID;
+                if (recoveryTypes.length) byId('editRecoveryType').value = recoveryTypes[0].RecoveryTypeID;
+                setFormError('');
+                originalForm = JSON.stringify(formData());
+                byId('saveAssetButton').disabled = true;
+            }
+
+            function activateAssetTab(tabId) {
+                const tabs = [
+                    { button: byId('asset-master-tab'), pane: byId('asset-master-pane') },
+                    { button: byId('asset-more-tab'), pane: byId('asset-more-pane') }
+                ];
+                tabs.forEach(item => {
+                    const active = item.button.id === tabId;
+                    item.button.classList.toggle('active', active);
+                    item.button.setAttribute('aria-selected', active ? 'true' : 'false');
+                    item.pane.classList.toggle('active', active);
+                    item.pane.classList.toggle('show', active);
+                    item.pane.hidden = !active;
+                });
+            }
+
+            byId('assetInfoTabs').addEventListener('click', function (event) {
+                const button = event.target.closest('.nav-link');
+                if (!button || !this.contains(button)) return;
+                event.preventDefault();
+                activateAssetTab(button.id);
+            });
+
+            activateAssetTab('asset-master-tab');
+
+            function openNewAsset() {
+                resetForm();
+                activateAssetTab('asset-master-tab');
+                byId('assetModalTitle').textContent = 'New Asset';
+                byId('assetModalSubtitle').textContent = 'Enter the new asset information.';
+                editModal.show();
+            }
+
+            async function openEditAsset(assetId) {
+                try {
+                    const separator = urls.details.includes('?') ? '&' : '?';
+                    const data = await api(urls.details + separator + 'assetId=' + encodeURIComponent(assetId), 'GET');
+                    const asset = data.asset || {};
+                    const more = data.moreInfo || {};
+                    resetForm();
+                    activateAssetTab('asset-master-tab');
+                    byId('editAssetID').value = asset.AssetID || assetId;
+                    byId('editAssetCode').value = asset.AssetCode || '';
+                    byId('assetCodeRow').hidden = false;
+                    byId('editAssetName').value = asset.AssetName || '';
+                    byId('editAssetDescription').value = asset.AssetDescription || '';
+                    byId('editAssetCategory').value = asset.AssetCatMasID;
+                    byId('editAssetStatus').value = asset.CurrentAssetStatusID;
+                    byId('editRecoveryType').value = asset.RecoveryTypeID;
+                    byId('editIsActive').value = String(!!asset.IsActive);
+                    byId('editCriticalAsset').checked = !!asset.IsCriticalAsset;
+                    byId('editReturnRequired').checked = !!asset.IsRequireReturn;
+                    byId('editRecoverable').checked = !!asset.IsRecoverable;
+                    byId('editAffectsPayroll').checked = !!asset.AffectsPayroll;
+                    byId('editPayrollImpact').value = asset.PayrollImpact || '';
+                    byId('editModelNumber').value = more.ModelNumber || '';
+                    byId('editSerialNumber').value = more.SerialNumber || '';
+                    byId('editManufacturerInfo').value = more.ManufacturerInfo || '';
+                    byId('editVendorName').value = more.VendorName || '';
+                    byId('editInvoiceNumber').value = more.InvoiceNumber || '';
+                    byId('editHasWarranty').checked = !!more.HasWarranty;
+                    ['editPurchaseDate','editWarrantyStartDate','editWarrantyEndDate','editLastServiceDate','editNextServiceDate'].forEach(id => setDate(id, more[id.replace('edit','')]));
+                    // Stock quantities are not changed by the existing desktop UpdateAssetInfo operation.
+                    byId('editTotalQuantity').value = '';
+                    byId('editOutstandingQuantity').value = '';
+                    byId('editTotalQuantity').disabled = true;
+                    byId('editOutstandingQuantity').disabled = true;
+                    byId('assetModalTitle').textContent = 'Modify Asset';
+                    byId('assetModalSubtitle').textContent = (asset.AssetCode || '') + ' · ' + (asset.AssetName || '');
+                    originalForm = JSON.stringify(formData());
+                    byId('saveAssetButton').disabled = true;
+                    setFormError('');
+                    editModal.show();
+                } catch (error) {
+                    showResult(error.message, false);
+                }
+            }
+
+            function openStatusConfirmation(assetId, isActive) {
+                const asset = assets.find(x => Number(x.AssetID) === Number(assetId));
+                if (!asset) return;
+                pendingStatus = { AssetID:Number(assetId), IsActive:!!isActive };
+                pendingConfirmAction = 'status';
+                byId('assetConfirmTitle').textContent = isActive ? 'Confirm Asset Enable' : 'Confirm Asset Disable';
+                byId('assetConfirmMessage').textContent = isActive
+                    ? 'Are you sure you want to enable the following asset record?'
+                    : 'Are you sure you want to disable the following asset record?';
+                byId('confirmAssetCode').textContent = asset.AssetCode || '';
+                byId('confirmAssetName').textContent = asset.AssetName || '';
+                byId('confirmAssetCategory').textContent = asset.AssetCategoryName || '—';
+                byId('assetConfirmNote').textContent = isActive
+                    ? 'The asset will be marked as active and available for use.'
+                    : 'The asset will be marked as inactive. The asset record and its history will remain in the system.';
+                byId('confirmAssetAction').textContent = isActive ? 'Yes, Enable' : 'Yes, Disable';
+                byId('confirmAssetAction').className = isActive ? 'btn btn-primary' : 'btn btn-danger';
+                confirmModal.show();
+            }
+
+            function openDeleteConfirmation(assetId) {
+                const asset = assets.find(x => Number(x.AssetID) === Number(assetId));
+                if (!asset) return;
+                pendingStatus = { AssetID:Number(assetId) };
+                pendingConfirmAction = 'delete';
+                byId('assetConfirmTitle').textContent = 'Confirm Asset Delete';
+                byId('assetConfirmMessage').textContent = 'Are you sure you want to delete the following asset record?';
+                byId('confirmAssetCode').textContent = asset.AssetCode || '—';
+                byId('confirmAssetName').textContent = asset.AssetName || '—';
+                byId('confirmAssetCategory').textContent = asset.AssetCategoryName || '—';
+                byId('assetConfirmNote').textContent = 'This action may permanently remove the asset record. Please confirm only if you intend to delete it.';
+                byId('confirmAssetAction').textContent = 'Yes, Delete';
+                byId('confirmAssetAction').className = 'btn btn-danger';
+                confirmModal.show();
+            }
+
+            page.querySelectorAll('[data-bs-dismiss="modal"]').forEach(button => {
+                button.addEventListener('click', function () {
+                    const modalElement = this.closest('.modal');
+                    if (modalElement === byId('assetEditModal')) editModal.hide();
+                    else if (modalElement === byId('assetConfirmModal')) confirmModal.hide();
+                    else if (modalElement === byId('assetsResultModal')) resultModal.hide();
+                });
+            });
+            [byId('assetEditModal'), byId('assetConfirmModal'), byId('assetsResultModal')].forEach(modalElement => {
+                modalElement.addEventListener('click', event => {
+                    if (event.target === modalElement) {
+                        if (modalElement === byId('assetEditModal')) editModal.hide();
+                        else if (modalElement === byId('assetConfirmModal')) confirmModal.hide();
+                        else resultModal.hide();
+                    }
+                });
+            });
+
+            byId('assetForm').addEventListener('input', markChanged);
+            byId('assetForm').addEventListener('change', markChanged);
+            byId('editPurchaseDate').addEventListener('change', function () {
+                if (byId('editHasWarranty').checked) syncWarrantyDatesWithPurchase();
+                markChanged();
+            });
+            byId('editHasWarranty').addEventListener('change', function () {
+                if (this.checked) syncWarrantyDatesWithPurchase();
+                markChanged();
+            });
+            byId('assetForm').addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const data = formData();
+                if (!data.AssetName) { setFormError('Asset Name is required.'); return; }
+                if (!data.AssetCatMasID || !data.CurrentAssetStatusID || !data.RecoveryTypeID) { setFormError('Select Asset Category, Current Status and Recovery Type.'); return; }
+                const dateValidationMessage = validateAssetDates();
+                if (dateValidationMessage) { setFormError(dateValidationMessage); return; }
+                if (data.AssetID === 0 && (data.TotalQuantity < 0 || data.OutstandingQuantity < 0 || data.OutstandingQuantity > data.TotalQuantity)) {
+                    setFormError('Enter valid quantities. Outstanding Quantity cannot exceed Total Quantity.'); return;
+                }
+                try {
+                    const result = await api(urls.save, 'POST', data);
+                    editModal.hide();
+                    await loadAssets(false);
+                    showResult(result.message || 'Asset saved successfully.', true);
+                } catch (error) {
+                    setFormError(error.message);
+                }
+            });
+
+            byId('confirmAssetAction').addEventListener('click', async function () {
+                if (!pendingStatus) return;
+                if (pendingConfirmAction === 'delete') {
+                    const assetId = Number(pendingStatus.AssetID);
+                    const deleteUrl = urls.delete + (urls.delete.includes('?') ? '&' : '?') + 'assetId=' + encodeURIComponent(assetId);
+                    this.disabled = true;
+                    try {
+                        const result = await api(deleteUrl, 'POST');
+                        confirmModal.hide();
+                        pendingStatus = null;
+                        pendingConfirmAction = 'status';
+                        await loadAssets(false);
+                        showResult(result.message || 'Asset deleted successfully.', true);
+                    } catch (error) {
+                        confirmModal.hide();
+                        pendingStatus = null;
+                        pendingConfirmAction = 'status';
+                        showResult(error.message || 'The asset could not be deleted.', false);
+                    } finally {
+                        this.disabled = false;
+                    }
+                    return;
+                }
+                try {
+                    const result = await api(urls.status, 'POST', pendingStatus);
+                    confirmModal.hide();
+                    pendingStatus = null;
+                    pendingConfirmAction = 'status';
+                    await loadAssets(false);
+                    showResult(result.message || 'Asset status updated successfully.', true);
+                } catch (error) {
+                    confirmModal.hide();
+                    pendingStatus = null;
+                    pendingConfirmAction = 'status';
+                    showResult(error.message, false);
+                }
+            });
+
+            byId('assetsActionToggle').addEventListener('click', function () {
+                const menu = byId('assetsActionMenu');
+                menu.hidden = !menu.hidden;
+                this.setAttribute('aria-expanded', String(!menu.hidden));
+            });
+            byId('newAssetAction').addEventListener('click', function () {
+                byId('assetsActionMenu').hidden = true;
+                byId('assetsActionToggle').setAttribute('aria-expanded', 'false');
+                openNewAsset();
+            });
+            byId('assetsCards').addEventListener('click', function (event) {
+                const menuToggle = event.target.closest('.assets-menu-button');
+                if (menuToggle) {
+                    const menu = menuToggle.parentElement.querySelector('.assets-menu');
+                    const willOpen = !menu.classList.contains('show');
+                    byId('assetsCards').querySelectorAll('.assets-menu.show').forEach(openMenu => openMenu.classList.remove('show'));
+                    byId('assetsCards').querySelectorAll('.assets-menu-button[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+                    if (willOpen) {
+                        menu.classList.add('show');
+                        menuToggle.setAttribute('aria-expanded', 'true');
+                    }
+                    event.stopPropagation();
+                    return;
+                }
+
+                const actionButton = event.target.closest('[data-action]');
+                if (!actionButton) return;
+                const action = String(actionButton.dataset.action || '').trim().toLowerCase();
+                const assetId = actionButton.dataset.id;
+                const menu = actionButton.closest('.assets-menu');
+                if (menu) menu.classList.remove('show');
+                const toggle = actionButton.closest('.assets-card-actions')?.querySelector('.assets-menu-button');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+
+                if (action === 'update') openEditAsset(assetId);
+                else if (action === 'enable') openStatusConfirmation(assetId, true);
+                else if (action === 'disable') openStatusConfirmation(assetId, false);
+                else if (action === 'delete') openDeleteConfirmation(assetId);
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!event.target.closest('.assets-card-actions')) {
+                    byId('assetsCards').querySelectorAll('.assets-menu.show').forEach(openMenu => openMenu.classList.remove('show'));
+                    byId('assetsCards').querySelectorAll('.assets-menu-button[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+                }
+            });
+
+            byId('refreshAssetsButton').addEventListener('click', () => loadAssets(true));
+
+            initDatePickers();
+            loadAssets(false);
+        })();
+    </script>
+}
