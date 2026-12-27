@@ -254,6 +254,26 @@
         font-weight: 650
     }
 
+    .shift-employee-count {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 10px;
+        color: #8290a3;
+        font-size: 12px
+    }
+
+        .shift-employee-count i {
+            color: #75849a;
+            font-size: 12px
+        }
+
+        .shift-employee-count strong {
+            color: #344054;
+            font-size: 13px;
+            font-weight: 700
+        }
+
     .shift-status {
         display: inline-flex;
         align-items: center;
@@ -292,6 +312,22 @@
         color: #8290a3;
         background: #fff
     }
+
+    /* Keep all confirmation modals hidden until explicitly opened. */
+    #shiftModal, #shiftDeleteModal, #shiftDisableModal {
+        display: none !important;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+        outline: 0;
+        background: rgba(25, 38, 56, .42);
+    }
+
+        #shiftModal.show, #shiftDeleteModal.show, #shiftDisableModal.show {
+            display: block !important;
+        }
 
     .shift-modal .modal-content {
         border: 0;
@@ -405,28 +441,24 @@
         font-size: 14px;
         margin-bottom: 18px
     }
-    @@media(max - width:767px)
 
-    {
-        .shift-heading-row
+    @@media(max - width:767px) {
+        .shift-heading-row {
+            display: block
+        }
 
-    {
-        display: block
-    }
+        .shift-toolbar-actions {
+            margin-top: 15px;
+            flex-wrap: wrap
+        }
 
-    .shift-toolbar-actions {
-        margin-top: 15px;
-        flex-wrap: wrap
-    }
-
-    .shift-summary-grid {
-        grid-template-columns: 1fr
-    }
-
+        .shift-summary-grid {
+            grid-template-columns: 1fr
+        }
     }
 
     /* Match Department List: keep Bootstrap-style overlays hidden until explicitly opened. */
-    #shiftModal, #shiftDeleteModal {
+    #shiftModal, #shiftDeleteModal, #shiftDisableModal {
         display: none !important;
         position: fixed;
         inset: 0;
@@ -437,11 +469,11 @@
         background: rgba(25, 38, 56, .42);
     }
 
-        #shiftModal.show, #shiftDeleteModal.show {
+        #shiftModal.show, #shiftDeleteModal.show, #shiftDisableModal.show {
             display: block !important;
         }
 
-        #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog {
+        #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog, #shiftDisableModal .modal-dialog {
             position: relative;
             width: auto;
             max-width: 520px;
@@ -450,11 +482,11 @@
             pointer-events: none;
         }
 
-        #shiftDeleteModal .modal-dialog {
+        #shiftDeleteModal .modal-dialog, #shiftDisableModal .modal-dialog {
             max-width: 420px;
         }
 
-        #shiftModal .modal-content, #shiftDeleteModal .modal-content {
+        #shiftModal .modal-content, #shiftDeleteModal .modal-content, #shiftDisableModal .modal-content {
             position: relative;
             display: flex;
             flex-direction: column;
@@ -467,7 +499,7 @@
             box-shadow: 0 15px 45px rgba(25,40,60,.18);
         }
 
-        #shiftModal .modal-header, #shiftDeleteModal .modal-header {
+        #shiftModal .modal-header, #shiftDeleteModal .modal-header, #shiftDisableModal .modal-header {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
@@ -476,12 +508,12 @@
             background: #f5f8fc;
         }
 
-        #shiftModal .modal-body, #shiftDeleteModal .modal-body {
+        #shiftModal .modal-body, #shiftDeleteModal .modal-body, #shiftDisableModal .modal-body {
             padding: 22px;
             color: #34465e;
         }
 
-        #shiftModal .modal-footer, #shiftDeleteModal .modal-footer {
+        #shiftModal .modal-footer, #shiftDeleteModal .modal-footer, #shiftDisableModal .modal-footer {
             display: flex;
             align-items: center;
             justify-content: flex-end;
@@ -491,7 +523,7 @@
             background: #f8fafc;
         }
 
-        #shiftModal .btn, #shiftDeleteModal .btn {
+        #shiftModal .btn, #shiftDeleteModal .btn, #shiftDisableModal .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -516,13 +548,13 @@
             border-color: #c94e59;
         }
 
-        #shiftModal .btn-light, #shiftDeleteModal .btn-light {
+        #shiftModal .btn-light, #shiftDeleteModal .btn-light, #shiftDisableModal .btn-light {
             color: #40516a;
             background: #f5f7fa;
             border-color: #dce3eb;
         }
 
-        #shiftModal .btn-close, #shiftDeleteModal .btn-close {
+        #shiftModal .btn-close, #shiftDeleteModal .btn-close, #shiftDisableModal .btn-close {
             width: 28px;
             height: 28px;
             padding: 0;
@@ -535,7 +567,7 @@
             cursor: pointer;
         }
 
-            #shiftModal .btn-close::before, #shiftDeleteModal .btn-close::before {
+            #shiftModal .btn-close::before, #shiftDeleteModal .btn-close::before, #shiftDisableModal .btn-close::before {
                 content: "×";
             }
 
@@ -599,13 +631,11 @@
         margin: 5px 0;
         border-top: 1px solid #e8edf3;
     }
+
     @@media(max - width:575.98px) {
-        #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog
-
-    {
-        margin: .75rem auto;
-    }
-
+        #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog, #shiftDisableModal .modal-dialog {
+            margin: .75rem auto;
+        }
     }
 
     /* Department List visual parity */
@@ -700,14 +730,14 @@
             background-color: #fff
         }
 
-    #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog {
+    #shiftModal .modal-dialog, #shiftDeleteModal .modal-dialog, #shiftDisableModal .modal-dialog {
         display: flex;
         align-items: center;
         min-height: calc(100% - 3.5rem);
         margin: 1.75rem auto
     }
 
-    #shiftModal .modal-content, #shiftDeleteModal .modal-content {
+    #shiftModal .modal-content, #shiftDeleteModal .modal-content, #shiftDisableModal .modal-content {
         width: 100%
     }
 
@@ -715,41 +745,33 @@
         max-height: calc(100vh - 230px);
         overflow-y: auto
     }
+
     @@media(max - width:1199px) {
-        .shift-card-grid
-
-    {
-        grid-template-columns: repeat(4,minmax(0,1fr))
+        .shift-card-grid {
+            grid-template-columns: repeat(4,minmax(0,1fr))
+        }
     }
 
-    }
     @@media(max - width:991px) {
-        .shift-card-grid
-
-    {
-        grid-template-columns: repeat(3,minmax(0,1fr))
+        .shift-card-grid {
+            grid-template-columns: repeat(3,minmax(0,1fr))
+        }
     }
 
-    }
     @@media(max - width:767px) {
-        .shift-card-grid
-
-    {
-        grid-template-columns: repeat(2,minmax(0,1fr))
+        .shift-card-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
     }
 
-    }
     @@media(max - width:575px) {
-        .shift-card-grid
+        .shift-card-grid {
+            grid-template-columns: 1fr
+        }
 
-    {
-        grid-template-columns: 1fr
-    }
-
-    .shift-summary-grid {
-        grid-template-columns: 1fr
-    }
-
+        .shift-summary-grid {
+            grid-template-columns: 1fr
+        }
     }
 
 
@@ -824,7 +846,115 @@
             color: #26364a
         }
 
-    \n</style>
+    \n
+    /* Disable confirmation: use the same centered modal presentation as Delete Shift. */
+    #shiftDisableModal {
+        display: none !important;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2000 !important;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: rgba(25, 38, 56, .42);
+    }
+
+    #shiftDisableModal.show {
+        display: block !important;
+    }
+
+    #shiftDisableModal .modal-dialog {
+        display: flex;
+        align-items: center;
+        min-height: calc(100% - 3.5rem);
+        width: auto;
+        max-width: 420px;
+        margin: 1.75rem auto;
+        padding: 0 12px;
+    }
+
+    #shiftDisableModal .modal-content {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, .12);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 15px 45px rgba(25, 40, 60, .18);
+    }
+
+    #shiftDisableModal .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 18px 22px;
+        border-bottom: 1px solid #e9eef4;
+        background: #f5f8fc;
+    }
+
+    #shiftDisableModal .modal-body {
+        padding: 22px;
+        color: #34465e;
+    }
+
+    #shiftDisableModal .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 22px;
+        border-top: 1px solid #edf1f5;
+        background: #f8fafc;
+    }
+
+    #shiftDisableModal .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+
+    #shiftDisableModal .btn-danger {
+        color: #fff;
+        background: #c94e59;
+        border-color: #c94e59;
+    }
+
+    #shiftDisableModal .btn-light {
+        color: #40516a;
+        background: #f5f7fa;
+        border-color: #dce3eb;
+    }
+
+    #shiftDisableModal .btn-close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #68788e;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+        #shiftDisableModal .btn-close::before {
+            content: "×";
+        }
+
+    @@media (max-width: 575.98px) {
+        #shiftDisableModal .modal-dialog {
+            margin: .75rem auto;
+        }
+    }
+</style>
 
 <div class="container-fluid shift-page" id="shiftPage">
     <div class="shift-heading-row mb-4">
@@ -886,8 +1016,8 @@
                 <div class="mb-3 shift-field"><label for="shiftActive" class="form-label">Is Active</label><select id="shiftActive" class="form-select"><option value="true">Yes</option><option value="false">No</option></select></div>
                 <div class="mb-3 shift-field"><label for="shiftStart" class="form-label">Shift Start (HH:mm) <span class="text-danger">*</span></label><input id="shiftStart" class="form-control" type="time" step="60" /></div>
                 <div class="mb-3 shift-field"><label for="shiftEnd" class="form-label">Shift End (HH:mm) <span class="text-danger">*</span></label><input id="shiftEnd" class="form-control" type="time" step="60" /></div>
-                <div class="mb-0 shift-field"><label for="gracePeriod" class="form-label">Grace Period (mm:ss) <span class="text-danger">*</span></label><input id="gracePeriod" class="form-control" maxlength="5" placeholder="05:00" /></div>
-                <div class="small text-muted mt-3">Overnight shifts are supported. Grace period accepts values from 00:00 through 60:00.</div>
+                <div class="mb-0 shift-field"><label for="gracePeriod" class="form-label">Grace Period (mm:ss) <span class="text-danger">*</span></label><input id="gracePeriod" class="form-control" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" /></div>
+                <div class="small text-muted mt-3">Overnight shifts are supported. Enter Grace Period in mm:ss format (maximum 30:00 minutes).</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
@@ -902,7 +1032,31 @@
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Delete Shift</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body"><p class="mb-3">Are you sure you want to delete the following shift record?</p><div class="p-3 rounded border bg-light mb-3"><div class="d-flex justify-content-between mb-2"><span class="text-muted">Shift Code</span><strong id="deleteShiftCode">—</strong></div><div class="d-flex justify-content-between"><span class="text-muted">Shift Title</span><strong id="deleteShiftTitle">—</strong></div></div><p class="small text-muted mb-0">A shift assigned to employees cannot be deleted.</p></div>
-            <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger" id="confirmDeleteShift">Delete</button></div>
+            <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">No</button><button class="btn btn-danger" id="confirmDeleteShift">Yes, Delete</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Disable Shift confirmation popup -->
+<div class="modal fade shift-modal" id="shiftDisableModal" tabindex="-1" aria-labelledby="shiftDisableTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="shiftDisableTitle">Disable Shift</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Are you sure you want to disable the following shift record?</p>
+                <div class="p-3 rounded border bg-light mb-3">
+                    <div class="d-flex justify-content-between mb-2"><span class="text-muted">Shift Code</span><strong id="disableShiftCode">—</strong></div>
+                    <div class="d-flex justify-content-between"><span class="text-muted">Shift Title</span><strong id="disableShiftTitle">—</strong></div>
+                </div>
+                <p class="small text-muted mb-0">Employees currently assigned to this shift will remain assigned, but the shift will be inactive.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">No</button>
+                <button type="button" class="btn btn-danger" id="confirmDisableShift">Yes, Disable</button>
+            </div>
         </div>
     </div>
 </div>
@@ -925,7 +1079,7 @@
             const resultModalElement = document.getElementById('shiftResultModal');
             if (resultModalElement && resultModalElement.parentElement !== document.body) document.body.appendChild(resultModalElement);
             const resultModal = bootstrap.Modal.getOrCreateInstance(resultModalElement);
-            let pendingDeleteId = 0, initial = {};
+            let pendingDeleteId = 0, pendingDisableId = 0, initial = {};
 
             function toast(message, ok) {
                 const el = $('#shiftToast');
@@ -955,6 +1109,14 @@
                 const m = String(value).match(/(\d{1,2}):(\d{2})/);
                 return m ? m[1].padStart(2,'0') + ':' + m[2] : '00:00';
             }
+            // Grace Period is entered and stored in mm:ss format.
+            function graceDurationToInput(value) {
+                return parseGrace(value);
+            }
+            function graceInputToDuration(value) {
+                const m = /^(\d{2}):([0-5]\d)$/.exec(String(value || '').trim());
+                return m ? m[1] + ':' + m[2] : '';
+            }
             let shifts = [];
             function field(x, pascal, camel) { return x?.[pascal] ?? x?.[camel]; }
             function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -976,6 +1138,7 @@
                      <h5 class="shift-card-title">${title||'Untitled Shift'}</h5><div class="shift-card-code">Shift Code: <strong>${code||'—'}</strong></div><div class="shift-card-divider"></div>
                      <div class="shift-card-details"><div><span class="shift-detail-label">Shift Timing</span><span class="shift-detail-value">${esc(parseTime(field(x,'ShiftStart','shiftStart')))} – ${esc(parseTime(field(x,'ShiftEnd','shiftEnd')))}</span></div>
                      <div><span class="shift-detail-label">Grace Period</span><span class="shift-detail-value">${esc(parseGrace(field(x,'GracePeriod','gracePeriod')))}</span></div></div>
+                     <div class="shift-employee-count"><i class="fa fa-users"></i><span>Employees Assigned:</span><strong>${Number(field(x,'EmployeeCount','employeeCount') ?? 0)}</strong></div>
                      <div><span class="shift-status ${active?'':'inactive'}">${active?'Active':'Inactive'}</span></div></article>`;
                 }).join('') : '<div class="shift-empty">No shift records found.</div>');
             }
@@ -1003,18 +1166,18 @@
                 $('#shiftId').val(x.ShiftID); $('#shiftCode').val(x.ShiftCode || ''); $('#shiftCodeField').show();
                 $('#shiftTitle').val(x.ShiftTitle || ''); $('#shiftInitial').val(x.ShiftInitital || '');
                 $('#shiftStart').val(parseTime(x.ShiftStart)); $('#shiftEnd').val(parseTime(x.ShiftEnd));
-                $('#gracePeriod').val(parseGrace(x.GracePeriod)); $('#shiftActive').val(String(!!x.IsActive));
+                $('#gracePeriod').val(graceDurationToInput(x.GracePeriod)); $('#shiftActive').val(String(!!x.IsActive));
                 $('#shiftModalTitle').text('Update Shift'); $('#shiftModalSubTitle').text((x.ShiftCode || '') + ' · ' + (x.ShiftTitle || ''));
                 initial = {title:$('#shiftTitle').val().trim(),initial:$('#shiftInitial').val().trim(),active:$('#shiftActive').val(),start:$('#shiftStart').val(),end:$('#shiftEnd').val(),grace:$('#gracePeriod').val().trim()};
                 $('#btnSaveShift').prop('disabled',true); bootstrap.Modal.getOrCreateInstance(document.getElementById('shiftModal')).show();
             }
             function valid() {
-                const grace = $('#gracePeriod').val().trim();
-                const m = /^(\d{1,2}):([0-5]\d)$/.exec(grace);
+                const grace = $('#gracePeriod').val() || '';
+                const m = /^(\d{2}):([0-5]\d)$/.exec(grace);
                 if (!$('#shiftTitle').val().trim()) return 'Shift Title is required.';
                 if (!$('#shiftInitial').val().trim()) return 'Shift Initial is required.';
                 if (!$('#shiftStart').val() || !$('#shiftEnd').val()) return 'Shift Start and End Time are required.';
-                if (!m || (parseInt(m[1],10)*60 + parseInt(m[2],10)) > 3600) return 'Grace Period must be between 00:00 and 60:00 (mm:ss).';
+                if (!m || (parseInt(m[1],10)*60 + parseInt(m[2],10)) > 1800) return 'Grace Period must be between 00:00 and 30:00 (mm:ss).';
                 return '';
             }
 
@@ -1042,15 +1205,46 @@
                 $('#btnNewShift').on('click',function(){ closeShiftActionMenu(); openNew(); });
                 $('#shiftTitle,#shiftInitial,#shiftActive,#shiftStart,#shiftEnd,#gracePeriod').on('input change',changed);
                 $('#refreshShifts').on('click', refresh);
-                $('#gracePeriod').on('blur',function(){let v=$(this).val().trim(); if(/^\d{1,2}$/.test(v)) $(this).val(v.padStart(2,'0')+':00');});
+                $('#gracePeriod').on('input',function(){this.value=this.value.replace(/[^0-9:]/g,'').slice(0,5);});
+                $('#gracePeriod').on('blur',function(){let v=$(this).val().trim(); const m=/^(\d{1,2}):(\d{1,2})$/.exec(v); if(m) $(this).val(m[1].padStart(2,'0')+':'+m[2].padStart(2,'0'));});
                 $('#btnSaveShift').on('click',function(){
                     const error=valid(); if(error){toast(error,false);return;}
-                    const data={ShiftID:parseInt($('#shiftId').val(),10),ShiftTitle:$('#shiftTitle').val().trim(),ShiftInitial:$('#shiftInitial').val().trim(),ShiftStart:$('#shiftStart').val(),ShiftEnd:$('#shiftEnd').val(),GracePeriod:$('#gracePeriod').val().trim(),IsActive:$('#shiftActive').val()==='true'};
+                    const data={ShiftID:parseInt($('#shiftId').val(),10),ShiftTitle:$('#shiftTitle').val().trim(),ShiftInitial:$('#shiftInitial').val().trim(),ShiftStart:$('#shiftStart').val(),ShiftEnd:$('#shiftEnd').val(),GracePeriod:graceInputToDuration($('#gracePeriod').val()),IsActive:$('#shiftActive').val()==='true'};
                     const url=data.ShiftID>0?urls.update:urls.create;
                     post(url,data).done(r=>{if(!r.success){showResultMessage(r.message||'Save failed.',true);return;} bootstrap.Modal.getInstance(document.getElementById('shiftModal')).hide();refresh();showResultMessage(r.message||(data.ShiftID>0?'Shift updated successfully.':'Shift created successfully.'));}).fail(xhr=>showResultMessage(xhr.responseJSON?.message||'Unable to save shift.',true));
                 });
                 $('#shiftCards').on('click','.edit-shift',function(e){e.preventDefault();const id=+$(this).data('id');const x=shifts.find(z=>Number(field(z,'ShiftID','shiftID'))===id);if(x)openEdit(x);});
-                $('#shiftCards').on('click','.toggle-shift',function(e){e.preventDefault();const id=+$(this).data('id');const active=String($(this).data('active'))==='true';post(urls.status,{ShiftID:id,IsActive:active}).done(r=>{refresh();showResultMessage(r.message||'Shift status updated.',!r.success);}).fail(xhr=>showResultMessage(xhr.responseJSON?.message||'Status update failed.',true));});
+                $('#shiftCards').on('click','.toggle-shift',function(e){
+                    e.preventDefault();
+                    const id=+$(this).data('id');
+                    const willBeActive=String($(this).data('active'))==='true';
+                    const selected=shifts.find(z=>Number(field(z,'ShiftID','shiftID'))===id);
+                    if(!willBeActive){
+                        pendingDisableId=id;
+                        $('#disableShiftCode').text(field(selected,'ShiftCode','shiftCode')||'—');
+                        $('#disableShiftTitle').text(field(selected,'ShiftTitle','shiftTitle')||'—');
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('shiftDisableModal')).show();
+                        return;
+                    }
+                    post(urls.status,{ShiftID:id,IsActive:true}).done(r=>{
+                        if(r.success) refresh();
+                        showResultMessage(r.message||'Shift enabled successfully.',!r.success);
+                    }).fail(xhr=>showResultMessage(xhr.responseJSON?.message||'Unable to enable shift.',true));
+                });
+                $('#confirmDisableShift').on('click',function(){
+                    if(!pendingDisableId)return;
+                    const id=pendingDisableId;
+                    post(urls.status,{ShiftID:id,IsActive:false}).done(r=>{
+                        bootstrap.Modal.getInstance(document.getElementById('shiftDisableModal')).hide();
+                        pendingDisableId=0;
+                        if(r.success) refresh();
+                        showResultMessage(r.message||'Shift disabled successfully.',!r.success);
+                    }).fail(xhr=>{
+                        bootstrap.Modal.getInstance(document.getElementById('shiftDisableModal')).hide();
+                        pendingDisableId=0;
+                        showResultMessage(xhr.responseJSON?.message||'Unable to disable shift.',true);
+                    });
+                });
                 $('#shiftCards').on('click','.delete-shift',function(e){e.preventDefault();pendingDeleteId=+$(this).data('id');const selected=shifts.find(z=>Number(field(z,'ShiftID','shiftID'))===pendingDeleteId);$('#deleteShiftCode').text(field(selected,'ShiftCode','shiftCode')||'—');$('#deleteShiftTitle').text(field(selected,'ShiftTitle','shiftTitle')||'—');bootstrap.Modal.getOrCreateInstance(document.getElementById('shiftDeleteModal')).show();});
                 $('#confirmDeleteShift').on('click',function(){if(!pendingDeleteId)return;post(urls.delete,{ShiftID:pendingDeleteId}).done(r=>{bootstrap.Modal.getInstance(document.getElementById('shiftDeleteModal')).hide();if(r.success){refresh();showResultMessage(r.message||'Shift deleted successfully.');}else{showResultMessage(r.message||'Delete failed.',true);}}).fail(xhr=>showResultMessage(xhr.responseJSON?.message||'Delete failed.',true));});
             });

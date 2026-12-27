@@ -1,4 +1,4 @@
-﻿using dbStaffSync;
+using dbStaffSync;
 using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
@@ -23,6 +23,16 @@ namespace DALStaffSync
             return objShiftInfoList;
         }
 
+        public Dictionary<int, int> GetShiftEmployeeCounts()
+        {
+            return objShiftMasInfo.GetShiftEmployeeCounts();
+        }
+
+        public bool IsShiftAssigned(int shiftID)
+        {
+            return objShiftMasInfo.IsShiftAssigned(shiftID);
+        }
+
         public EmpShiftInfo getEmployeeSpecificShiftInfo(int txtEmpID)
         {
             EmpShiftInfo objSpecificShiftInfo = new EmpShiftInfo();
@@ -41,11 +51,6 @@ namespace DALStaffSync
             return ShiftID;
         }
 
-        public bool IsShiftAssigned(int shiftId)
-        {
-            return objShiftMasInfo.IsShiftAssigned(shiftId);
-        }
-
         public int InsertShiftMasInfo(string txtShiftCode, string txtShiftTitle, string txtShiftInitial, DateTime ShiftStart, DateTime ShiftEnd, DateTime GracePeriod, bool IsActive, bool IsDeleted)
         {
             int affectedRows = 0;
@@ -60,7 +65,7 @@ namespace DALStaffSync
             int affectedRows = 0;
 
             affectedRows = objShiftMasInfo.UpdateShiftMas(txtShiftID, txtShiftCode, txtShiftTitle, txtShiftInitial, ShiftStart, ShiftEnd, GracePeriod, IsActive, IsDeleted);
-        
+
             return affectedRows;
         }
 

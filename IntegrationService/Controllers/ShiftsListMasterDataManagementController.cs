@@ -33,9 +33,35 @@ namespace IntegrationService.Controllers
             if (adminEmployeeId <= 0) return BadRequest("A valid administrator identity is required.");
             try
             {
-                var items = new clsShiftMas().GetShiftList() ?? new List<ShiftInfo>();
+                var shiftDal = new clsShiftMas();
+                var items = shiftDal.GetShiftList() ?? new List<ShiftInfo>();
                 items = items.Where(x => x != null && !x.IsDeleted).OrderBy(x => x.ShiftID).ToList();
-                return Ok(new { success = true, items, totalShifts = items.Count, activeShifts = items.Count(x => x.IsActive), inactiveShifts = items.Count(x => !x.IsActive) });
+
+                // Count each employee against their latest shift assignment only.
+                // This follows getEmployeeSpecificShiftInfo(), which uses the latest EmpShiftInfoID per employee.
+                var employeeCounts = shiftDal.GetShiftEmployeeCounts();
+                var shiftItems = items.Select(x => new
+                {
+                    x.ShiftID,
+                    x.ShiftCode,
+                    x.ShiftTitle,
+                    x.ShiftInitital,
+                    x.ShiftStart,
+                    x.ShiftEnd,
+                    x.GracePeriod,
+                    x.IsActive,
+                    x.IsDeleted,
+                    EmployeeCount = employeeCounts.ContainsKey(x.ShiftID) ? employeeCounts[x.ShiftID] : 0
+                }).ToList();
+
+                return Ok(new
+                {
+                    success = true,
+                    items = shiftItems,
+                    totalShifts = items.Count,
+                    activeShifts = items.Count(x => x.IsActive),
+                    inactiveShifts = items.Count(x => !x.IsActive)
+                });
             }
             catch (Exception ex)
             {

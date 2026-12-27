@@ -1,4 +1,4 @@
-﻿using dbStaffSync;
+using dbStaffSync;
 using ModelStaffSync;
 using Newtonsoft.Json;
 using System;
@@ -54,6 +54,85 @@ namespace dbStaffSync
             return objShiftInfoList;
         }
 
+        public Dictionary<int, int> GetShiftEmployeeCounts()
+        {
+            Dictionary<int, int> counts = new Dictionary<int, int>();
+            DataTable dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                // EmpShiftInfo keeps assignment history. Only the latest row for each
+                // employee represents that employee's current shift assignment.
+                string strQuery =
+                    "SELECT CurrentAssignment.ShiftID, COUNT(*) AS EmployeeCount " +
+                    "FROM EmpShiftInfo AS CurrentAssignment " +
+                    "WHERE CurrentAssignment.EmpShiftInfoID IN " +
+                    "(SELECT MAX(EmpShiftInfoID) FROM EmpShiftInfo GROUP BY EmpID) " +
+                    "GROUP BY CurrentAssignment.ShiftID";
+
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+
+                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
+                da.Fill(dt);
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    int shiftId = Convert.ToInt32(row["ShiftID"]);
+                    int employeeCount = Convert.ToInt32(row["EmployeeCount"]);
+                    counts[shiftId] = employeeCount;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Re-throw so the API can report a retrieval failure rather than
+                // displaying misleading zero counts for every shift.
+                throw new Exception("Employee shift assignment counts could not be retrieved.", ex);
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return counts;
+        }
+
+        public bool IsShiftAssigned(int shiftID)
+        {
+            if (shiftID <= 0)
+                return false;
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+
+                const string strQuery =
+                    "SELECT COUNT(*) FROM EmpShiftInfo WHERE ShiftID = ?";
+
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strQuery;
+                    cmd.Parameters.AddWithValue("@ShiftID", shiftID);
+
+                    int assignmentCount = Convert.ToInt32(cmd.ExecuteScalar());
+                    return assignmentCount > 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Do not treat a database error as an unassigned shift.
+                throw new Exception("Shift assignment information could not be checked.", ex);
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+        }
+
         public EmpShiftInfo getEmployeeSpecificShiftInfo(int txtEmpID)
         {
             List<EmpShiftInfo> objEmpShiftInfo = new List<EmpShiftInfo>();
@@ -74,8 +153,8 @@ namespace dbStaffSync
                                     " EmpShiftInfo " +
                                 " WHERE " +
                                     " EmpID = " + txtEmpID + " AND EmpShiftInfoID = (SELECT Max(EmpShiftInfoID) AS MaxEmpShiftInfoID " +
-                                            " FROM EmpShiftInfo " + 
-                                            " WHERE " + 
+                                            " FROM EmpShiftInfo " +
+                                            " WHERE " +
                                             " EmpID = " + txtEmpID +
                                     " )";
 
@@ -147,28 +226,6 @@ namespace dbStaffSync
             }
 
             return selectedShiftID;
-        }
-
-        public bool IsShiftAssigned(int shiftId)
-        {
-            bool assigned = false;
-            OleDbConnection localConnection = null;
-            try
-            {
-                localConnection = dbStaffSync.openDBConnection();
-                using (OleDbCommand command = localConnection.CreateCommand())
-                {
-                    command.CommandType = CommandType.Text;
-                    command.CommandText = "SELECT COUNT(*) FROM EmpShiftInfo WHERE ShiftID = ?";
-                    command.Parameters.AddWithValue("@ShiftID", shiftId);
-                    assigned = Convert.ToInt32(command.ExecuteScalar()) > 0;
-                }
-            }
-            finally
-            {
-                if (localConnection != null) localConnection = dbStaffSync.closeDBConnection();
-            }
-            return assigned;
         }
 
         public int InsertShiftMasInfo(string txtShiftCode, string txtShiftTitle, string txtShiftInitial, DateTime ShiftStart, DateTime ShiftEnd, DateTime GracePeriod, bool IsActive, bool IsDeleted)
@@ -276,7 +333,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO EmpShiftInfo (EmpShiftInfoID, EmpID, ShiftID, EffectiveDate) VALUES " +
-                 "(" + maxRowCount.Data  + ", " + txtEmpID + ", " + txtShiftID + ", #" + txtEffectiveDate.ToString("dd-MMM-yyyy") + "#)";
+                 "(" + maxRowCount.Data + ", " + txtEmpID + ", " + txtShiftID + ", #" + txtEffectiveDate.ToString("dd-MMM-yyyy") + "#)";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
