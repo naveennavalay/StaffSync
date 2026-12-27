@@ -205,7 +205,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "UPDATE EduQualMas SET " +
-                 "EduQualCode = '" + txtEduQualCode.Trim() + "', EduQualTitle = '" + txtEduQualTitle.Trim() + "', EduQualInitial = '" + txtEduQualInitial.Trim() + "', IsActive = " + IsActive +
+                 "EduQualCode = '" + txtEduQualCode.Trim() + "', EduQualTitle = '" + txtEduQualTitle.Trim() + "', EduQualInitial = '" + txtEduQualInitial.Trim() + "', IsActive = " + IsActive + ", IsDeleted = " + IsDeleted +
                  " WHERE EduQualID = " + txtEduQualID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
@@ -226,30 +226,46 @@ namespace dbStaffSync
             return affectedRows;
         }
 
+
+        public int GetEmployeeCountByEduQualID(int eduQualID)
+        {
+            int count = 0;
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "SELECT COUNT(*) FROM EmpEduQualMas WHERE EduQualID = ?";
+                    cmd.Parameters.AddWithValue("@EduQualID", eduQualID);
+                    count = Convert.ToInt32(cmd.ExecuteScalar());
+                }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+            return count;
+        }
+
+        // Soft delete keeps historical employee qualification references intact.
         public int DeleteEduQual(int txtEduQualID)
         {
             int affectedRows = 0;
             try
             {
                 conn = dbStaffSync.openDBConnection();
-                dtDataset = new DataSet();
-
-                string strQuery = "DELETE * FROM EduQualMas WHERE EduQualID = " + txtEduQualID.ToString().Trim();
-
-                OleDbCommand cmd = conn.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = strQuery;
-                affectedRows = cmd.ExecuteNonQuery();
-            }
-            catch (Exception ex)
-            {
-                //MessageBox.Show(ex.Message, "Staffsync", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                conn = dbStaffSync.closeDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "UPDATE EduQualMas SET IsDeleted = true WHERE EduQualID = ?";
+                    cmd.Parameters.AddWithValue("@EduQualID", txtEduQualID);
+                    affectedRows = cmd.ExecuteNonQuery();
+                }
             }
             finally
             {
                 conn = dbStaffSync.closeDBConnection();
-
             }
             return affectedRows;
         }

@@ -58,6 +58,12 @@ namespace DALStaffSync
             return affectedRows;
         }
 
+
+        public int GetEmployeeCountByEduQualID(int eduQualID)
+        {
+            return objEduQalification.GetEmployeeCountByEduQualID(eduQualID);
+        }
+
         public int DeleteEduQual(int txtEduQualID)
         {
             int affectedRows = 0;
