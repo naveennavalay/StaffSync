@@ -41,6 +41,11 @@ namespace DALStaffSync
             return ShiftID;
         }
 
+        public bool IsShiftAssigned(int shiftId)
+        {
+            return objShiftMasInfo.IsShiftAssigned(shiftId);
+        }
+
         public int InsertShiftMasInfo(string txtShiftCode, string txtShiftTitle, string txtShiftInitial, DateTime ShiftStart, DateTime ShiftEnd, DateTime GracePeriod, bool IsActive, bool IsDeleted)
         {
             int affectedRows = 0;

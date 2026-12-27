@@ -149,6 +149,28 @@ namespace dbStaffSync
             return selectedShiftID;
         }
 
+        public bool IsShiftAssigned(int shiftId)
+        {
+            bool assigned = false;
+            OleDbConnection localConnection = null;
+            try
+            {
+                localConnection = dbStaffSync.openDBConnection();
+                using (OleDbCommand command = localConnection.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = "SELECT COUNT(*) FROM EmpShiftInfo WHERE ShiftID = ?";
+                    command.Parameters.AddWithValue("@ShiftID", shiftId);
+                    assigned = Convert.ToInt32(command.ExecuteScalar()) > 0;
+                }
+            }
+            finally
+            {
+                if (localConnection != null) localConnection = dbStaffSync.closeDBConnection();
+            }
+            return assigned;
+        }
+
         public int InsertShiftMasInfo(string txtShiftCode, string txtShiftTitle, string txtShiftInitial, DateTime ShiftStart, DateTime ShiftEnd, DateTime GracePeriod, bool IsActive, bool IsDeleted)
         {
             int affectedRows = 0;
