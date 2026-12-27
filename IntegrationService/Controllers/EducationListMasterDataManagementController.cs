@@ -31,9 +31,34 @@ namespace IntegrationService.Controllers
             if (adminEmployeeId <= 0) return BadRequest("A valid administrator identity is required.");
             try
             {
-                var items = new clsEduQalification().GetEduQualMasList() ?? new List<EduQualTitleModel>();
-                items = items.Where(x => x != null && !x.IsDeleted).OrderBy(x => x.EduQualID).ToList();
-                return Ok(new { success = true, items, totalEducations = items.Count, activeEducations = items.Count(x => x.IsActive), inactiveEducations = items.Count(x => !x.IsActive) });
+                var dal = new clsEduQalification();
+                var qualifications = dal.GetEduQualMasList() ?? new List<EduQualTitleModel>();
+                qualifications = qualifications
+                    .Where(x => x != null && !x.IsDeleted)
+                    .OrderBy(x => x.EduQualID)
+                    .ToList();
+
+                // EmployeeCount is returned per qualification because the Education card
+                // displays the number of employee education records linked to that qualification.
+                var items = qualifications.Select(x => new
+                {
+                    x.EduQualID,
+                    x.EduQualCode,
+                    x.EduQualTitle,
+                    x.EduQualInitial,
+                    x.IsActive,
+                    x.IsDeleted,
+                    EmployeeCount = dal.GetEmployeeCountByEduQualID(x.EduQualID)
+                }).ToList();
+
+                return Ok(new
+                {
+                    success = true,
+                    items,
+                    totalEducations = items.Count,
+                    activeEducations = items.Count(x => x.IsActive),
+                    inactiveEducations = items.Count(x => !x.IsActive)
+                });
             }
             catch (Exception ex)
             {
