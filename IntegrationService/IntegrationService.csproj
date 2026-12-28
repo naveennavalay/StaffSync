@@ -190,6 +190,7 @@
     <Compile Include="Controllers\RelationshipMasterDataManagementController.cs" />
     <Compile Include="Controllers\SessionInactivityController.cs" />
     <Compile Include="Controllers\ShiftsListMasterDataManagementController.cs" />
+    <Compile Include="Controllers\StatesListMasterDataManagementController.cs" />
     <Compile Include="Controllers\SystemStatusController.cs" />
     <Compile Include="Controllers\ValuesController.cs" />
     <Compile Include="Controllers\WeeklyOffListMasterDataManagementController.cs" />

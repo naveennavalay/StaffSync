@@ -1,0 +1,1474 @@
+@{
+    ViewData["Title"] = "State List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+}
+
+<div class="container-fluid state-page" id="statePage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("StatesListData", "StatesListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateState", "StatesListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateState", "StatesListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateStateStatus", "StatesListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteState", "StatesListMasterDataManagement", new { client = clientSlug })">
+    @Html.AntiForgeryToken()
+    <div class="state-page-header mb-4">
+        <div class="state-heading-row">
+            <div>
+                <div class="state-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="state-heading mb-1">States List</h3>
+                <div class="state-subtitle">Manage state details and their availability.</div>
+            </div>
+            <div class="state-toolbar-actions">
+                <span class="state-overview-label"><i class="fa fa-circle" aria-hidden="true"></i> State overview</span>
+                <div class="state-action-dropdown" id="stateActionDropdownContainer">
+                    <button type="button" class="state-action-toggle" id="stateActionToggle"
+                            aria-haspopup="true" aria-expanded="false" aria-controls="stateActionMenu">
+                        <span>Action</span><span class="state-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="state-action-menu" id="stateActionMenu" role="menu" aria-labelledby="stateActionToggle" hidden>
+                        <button type="button" class="state-action-menu-item" role="menuitem" id="newStateButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New State
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="state-page-refresh" id="refreshState" title="Refresh states">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card state-summary-panel mb-4">
+        <div class="card-body">
+            <div class="state-summary-grid">
+                <div><div class="state-summary-card">
+                    <div class="summary-icon"><i class="fa fa-map"></i></div>
+                    <div><div class="summary-label">Total States</div><div class="summary-value" id="totalStates">0</div></div>
+                </div></div>
+                <div><div class="state-summary-card">
+                    <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                    <div><div class="summary-label">Active States</div><div class="summary-value" id="activeStates">0</div></div>
+                </div></div>
+                <div><div class="state-summary-card">
+                    <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                    <div><div class="summary-label">Inactive States</div><div class="summary-value" id="inactiveStates">0</div></div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">COUNTRIES</div>
+        <div class="small text-muted" id="stateCount"></div>
+    </div>
+    <div id="stateCards" class="state-card-grid" aria-live="polite"></div>
+</div>
+
+<div class="modal fade" id="stateEditModal" tabindex="-1" aria-labelledby="stateModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content state-modal">
+            <div class="modal-header state-modal-header">
+                <div><h5 class="modal-title" id="stateModalTitle">New State</h5>
+                    <div class="small text-muted" id="stateModalSubtitle">Create a state record</div></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="stateForm" autocomplete="off">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="stateId" value="0">
+                    <div class="mb-3" id="stateCodeWrap" style="display:none">
+                        <label for="stateCode" class="form-label">State Code</label>
+                        <input type="text" class="form-control" id="stateCode" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="stateTitle" class="form-label">State Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="stateTitle" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="stateInitial" class="form-label">State Initial <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="stateInitial" maxlength="255" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="stateActive" class="form-label">Is Active</label>
+                        <select class="form-select" id="stateActive">
+                            <option value="true">Yes</option><option value="false">No</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="stateValidation" role="alert"></div>
+                </div>
+                <div class="modal-footer state-modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveStateBtn" disabled>
+                        <i class="fa fa-save me-1"></i> Save State
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="stateConfirmModal" tabindex="-1" aria-labelledby="stateConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content state-confirm-modal">
+            <div class="modal-header state-confirm-header">
+                <h5 class="modal-title" id="stateConfirmTitle">Confirm State Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body state-confirm-body">
+                <p class="state-confirm-question" id="stateConfirmText"></p>
+                <div class="state-confirm-details">
+                    <div class="state-confirm-detail-row"><span>State Code</span><strong id="stateConfirmCode">—</strong></div>
+                    <div class="state-confirm-detail-row"><span>State Title</span><strong id="stateConfirmName">—</strong></div>
+                    <div class="state-confirm-detail-row"><span>State Initial</span><strong id="stateConfirmInitial">—</strong></div>
+                    <div class="state-confirm-detail-row"><span>Professional Tax Slab</span><strong id="stateConfirmConfig">—</strong></div>
+                </div>
+                <p class="state-confirm-note" id="stateConfirmNote"></p>
+            </div>
+            <div class="modal-footer state-confirm-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelStateAction">No</button>
+                <button type="button" class="btn btn-primary" id="stateConfirmYes">Yes, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade state-result-modal" id="stateMessageModal" tabindex="-1" aria-labelledby="stateMessageTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered state-result-dialog">
+        <div class="modal-content state-result-content">
+            <div class="modal-body text-center">
+                <div class="state-result-icon" id="stateMessageIcon" aria-hidden="true">✓</div>
+                <h5 class="state-result-title" id="stateMessageTitle">Success</h5>
+                <p class="state-result-message" id="stateMessageText"></p>
+                <button type="button" class="btn btn-outline-secondary state-result-ok" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+        /* Bootstrap-style select fallback for layouts without Bootstrap CSS. */
+        #stateEditModal .form-select {
+            display: block;
+            width: 100%;
+            min-height: 38px;
+            padding: .375rem 2.25rem .375rem .75rem;
+            font-size: .9rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: #344054;
+            background-color: #fff;
+            border: 1px solid #d0d5dd;
+            border-radius: .5rem;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364758b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right .75rem center;
+            background-size: 16px 12px;
+            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        }
+        #stateEditModal .form-select:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .18);
+        }
+
+        #stateMessageModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #stateMessageModal .state-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #stateMessageModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #stateMessageModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .state-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .state-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .state-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .state-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .state-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .state-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .state-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
+        .state-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .state-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .state-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .state-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .state-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .state-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .state-action-toggle:hover, .state-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .state-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .state-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .state-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .state-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .state-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .state-action-menu-item:hover, .state-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .state-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .state-page-refresh:hover, .state-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .state-page-header {
+            width: 100%;
+        }
+
+        .state-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .state-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .state-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .state-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .state-search-row {
+            margin-top: 12px;
+        }
+
+        .state-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .state-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .state-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .state-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .state-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .state-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .state-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .state-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .state-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .state-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .state-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .state-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .state-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .state-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .state-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .state-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .state-search {
+            width: min(330px, 65vw);
+        }
+
+            .state-search .input-group-text, .state-search .form-control, .state-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .state-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .state-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .state-summary-panel > .card-body {
+                padding: 16px;
+            }
+
+        .state-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .state-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .state-summary-grid > div:nth-child(2) .state-summary-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+        .state-summary-grid > div:nth-child(3) .state-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .state-summary-grid > div:nth-child(4) .state-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .state-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .state-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .state-card {
+            overflow: visible;
+        }
+
+            .state-card:has(.state-menu.show) {
+                z-index: 1065;
+            }
+
+        .state-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #stateCards, .state-list-content, .state-page-content {
+            overflow: visible !important;
+        }
+
+        .state-card-grid > .state-card {
+            min-width: 0;
+        }
+
+        .state-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .state-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .state-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .state-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .state-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .state-initial {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .state-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .state-menu-button:hover, .state-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .state-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .state-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .state-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .state-initial-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .state-initial-row strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .state-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .state-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .state-status.inactive {
+                color: #a27b35;
+            }
+
+                .state-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .state-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .state-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .state-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .state-card .dropdown {
+            position: relative;
+        }
+
+        .state-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .state-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .state-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .state-menu .dropdown-item:hover, .state-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .state-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .state-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .state-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .state-menu .dropdown-item.text-danger, .state-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .state-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .state-code-badge {
+            min-width: 58px;
+            max-width: 104px;
+            width: auto;
+            padding: 0 9px;
+            font-size: 11px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .state-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #stateEditModal,
+        #stateConfirmModal,
+        #stateMessageModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #stateEditModal.show,
+            #stateConfirmModal.show,
+            #stateMessageModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #stateEditModal .modal-dialog,
+        #stateConfirmModal .modal-dialog,
+        #stateMessageModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #stateConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #stateMessageModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
+        #stateEditModal .modal-content,
+        #stateConfirmModal .modal-content,
+        #stateMessageModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #stateEditModal .modal-header,
+        #stateConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #stateEditModal .modal-body,
+        #stateConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #stateEditModal .modal-footer,
+        #stateConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #stateEditModal .btn,
+        #stateConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #stateEditModal .btn-primary,
+        #stateConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #stateConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #stateEditModal .btn-light,
+        #stateConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #stateEditModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #stateEditModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #stateEditModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #stateEditModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #stateEditModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #stateEditModal .text-danger {
+            color: #c84d58;
+        }
+
+        #stateEditModal .btn-close,
+        #stateConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #stateEditModal .btn-close::before,
+            #stateConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #stateEditModal .modal-dialog, #stateConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .state-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .state-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .state-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .state-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateStateForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateStateForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateStateForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .state-card-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .state-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .state-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .state-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .state-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .state-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .state-page {
+                padding: 16px 12px 24px;
+            }
+
+            .state-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .state-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .state-search-row {
+                margin-top: 10px;
+            }
+
+            .state-toolbar {
+                width: 100%;
+            }
+
+            .state-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .state-refresh {
+                white-space: nowrap;
+            }
+        }
+    
+        .state-config-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 7px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            background: #fff4e5;
+            color: #a15c00;
+        }
+        .state-config-status.configured {
+            background: #e9f7ef;
+            color: #218653;
+        }
+        .state-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @@media (max-width: 900px) {
+            .state-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @@media (max-width: 650px) {
+            .state-summary-grid, .state-card-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+            .state-toolbar-actions { flex-wrap: wrap; }
+        }
+</style>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+    <script>
+        (() => {
+            const page = document.getElementById('statePage');
+            if (!page) return;
+            if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                console.error('Bootstrap 5 JavaScript bundle is not loaded.');
+                return;
+            }
+            const urls = {
+                list: page.dataset.listUrl, create: page.dataset.createUrl,
+                update: page.dataset.updateUrl, status: page.dataset.statusUrl,
+                del: page.dataset.deleteUrl
+            };
+            const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value
+                || document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            const el = id => document.getElementById(id);
+            const cards = el('stateCards');
+            const editModal = bootstrap.Modal.getOrCreateInstance(el('stateEditModal'));
+            const confirmModal = bootstrap.Modal.getOrCreateInstance(el('stateConfirmModal'));
+            const messageModal = bootstrap.Modal.getOrCreateInstance(el('stateMessageModal'));
+            let items = [], pending = null, formMode = 'create', originalValues = '';
+
+            function get(obj, pascal, camel) { return obj?.[pascal] ?? obj?.[camel]; }
+            function esc(value) {
+                return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+                }[ch]));
+            }
+            function showMessage(message, isError = false) {
+                el('stateMessageIcon').textContent = isError ? '!' : '✓';
+                el('stateMessageIcon').classList.toggle('is-error', isError);
+                el('stateMessageTitle').textContent = isError ? 'Unable to Complete' : 'Success';
+                el('stateMessageText').textContent = message;
+                messageModal.show();
+            }
+            async function request(url, method = 'GET', body = null) {
+                if (!url) throw new Error('The States List endpoint is not configured.');
+                const headers = {'Accept':'application/json','X-Requested-With':'XMLHttpRequest'};
+                if (method !== 'GET') {
+                    headers['Content-Type'] = 'application/json';
+                    headers['RequestVerificationToken'] = token;
+                }
+                const response = await fetch(url, {
+                    method, headers, credentials:'same-origin', cache:'no-store',
+                    body: body ? JSON.stringify(body) : null
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.success === false)
+                    throw new Error(data.message || 'The state operation could not be completed.');
+                return data;
+            }
+            function render() {
+                const active = items.filter(x => get(x,'IsActive','isActive') === true);
+                const inactive = items.filter(x => get(x,'IsActive','isActive') !== true);
+                el('totalStates').textContent = items.length;
+                el('activeStates').textContent = active.length;
+                el('inactiveStates').textContent = inactive.length;
+                el('stateCount').textContent = `${items.length} ${items.length === 1 ? 'state' : 'states'}`;
+                if (!items.length) {
+                    cards.innerHTML = '<div class="state-empty"><div class="state-empty-icon"><i class="fa fa-map"></i></div><h5>No states found</h5><p class="text-muted mb-0">Select Action to create the first state.</p></div>';
+                    return;
+                }
+                cards.innerHTML = items.map(x => {
+                    const id = Number(get(x,'StateID','stateID'));
+                    const code = esc(get(x,'StateCode','stateCode'));
+                    const title = esc(get(x,'StateTitle','stateTitle'));
+                    const initial = esc(get(x,'StateInitial','stateInitial'));
+                    const enabled = get(x,'IsActive','isActive') === true;
+                    return `<article class="state-card">
+                        <div class="state-card-top">
+                            <div class="state-initial state-code-badge" title="State Code">${code || '—'}</div>
+                            <div class="dropdown">
+                                <button class="state-menu-button" type="button" data-bs-toggle="dropdown"
+                                        aria-expanded="false" aria-label="State options"><i class="fa fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end state-menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}"><i class="fa fa-pencil"></i> Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${enabled ? 'disable' : 'enable'}" data-id="${id}">
+                                        <i class="fa ${enabled ? 'fa-ban' : 'fa-check-circle'}"></i> ${enabled ? 'Disable' : 'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}"><i class="fa fa-trash"></i> Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h5 class="state-card-title">${title}</h5>
+                        <div class="state-code">State Code: <strong>${code}</strong></div>
+                        <div class="state-card-divider"></div>
+                        <div class="state-initial-row mt-auto"><span><i class="fa fa-map-marker me-1"></i> State Initial</span><strong>${initial || '—'}</strong></div>
+                        <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
+                            <span class="state-status ${enabled ? '' : 'inactive'}">${enabled ? 'Active' : 'Inactive'}</span>
+                            <span class="state-config-status ${get(x,'IsConfigured','isConfigured') === true ? 'configured' : 'not-configured'}"
+                                  title="Professional Tax Slab ${get(x,'IsConfigured','isConfigured') === true ? 'Configured' : 'Not Configured'}">
+                                <i class="fa ${get(x,'IsConfigured','isConfigured') === true ? 'fa-shield' : 'fa-exclamation-triangle'}" aria-hidden="true"></i>
+                                ${get(x,'IsConfigured','isConfigured') === true ? 'PT Configured' : 'PT Not Configured'}
+                            </span>
+                        </div>
+                    </article>`;
+                }).join('');
+            }
+            async function load() {
+                cards.innerHTML = '<div class="state-loading">Loading states...</div>';
+                try {
+                    const data = await request(urls.list);
+                    items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+                    render();
+                } catch (error) {
+                    cards.innerHTML = `<div class="state-empty text-danger">${esc(error.message)}</div>`;
+                    showMessage(error.message, true);
+                }
+            }
+            function openCreate() {
+                formMode = 'create';
+                el('stateForm').reset();
+                el('stateId').value = '0';
+                el('stateCodeWrap').style.display = 'none';
+                el('stateModalTitle').textContent = 'New State';
+                el('stateModalSubtitle').textContent = 'Create a state record';
+                el('stateValidation').textContent = '';
+                el('stateValidation').classList.add('d-none');
+                el('saveStateBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save State';
+                el('saveStateBtn').disabled = true;
+                originalValues = '';
+                editModal.show();
+            }
+            function openUpdate(id) {
+                const item = items.find(x => Number(get(x,'StateID','stateID')) === Number(id));
+                if (!item) return;
+                formMode = 'update';
+                el('stateId').value = get(item,'StateID','stateID');
+                el('stateCode').value = get(item,'StateCode','stateCode') || '';
+                el('stateCodeWrap').style.display = '';
+                el('stateModalTitle').textContent = 'Update State';
+                el('stateModalSubtitle').textContent = `${get(item,'StateCode','stateCode') || ''} · ${get(item,'StateTitle','stateTitle') || ''}`;
+                el('stateTitle').value = get(item,'StateTitle','stateTitle') || '';
+                el('stateInitial').value = get(item,'StateInitial','stateInitial') || '';
+                el('stateActive').value = String(get(item,'IsActive','isActive') === true);
+                el('stateValidation').textContent = '';
+                el('stateValidation').classList.add('d-none');
+                el('saveStateBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                originalValues = JSON.stringify([el('stateTitle').value,el('stateInitial').value,el('stateActive').value]);
+                el('saveStateBtn').disabled = true;
+                editModal.show();
+            }
+            function updateSaveState() {
+                const values = JSON.stringify([el('stateTitle').value.trim(),el('stateInitial').value.trim(),el('stateActive').value]);
+                const valid = el('stateTitle').value.trim() && el('stateInitial').value.trim();
+                el('saveStateBtn').disabled = !valid || (formMode === 'update' && values === originalValues);
+            }
+            ['input','change'].forEach(evt => {
+                el('stateTitle').addEventListener(evt,updateSaveState);
+                el('stateInitial').addEventListener(evt,updateSaveState);
+                el('stateActive').addEventListener(evt,updateSaveState);
+            });
+            function askAction(action,id) {
+                const item = items.find(x => Number(get(x,'StateID','stateID')) === Number(id));
+                if (!item) return;
+                pending = {action,id:Number(id),item};
+                const code = get(item,'StateCode','stateCode') || '';
+                const title = get(item,'StateTitle','stateTitle') || '';
+                const initial = get(item,'StateInitial','stateInitial') || '';
+                el('stateConfirmTitle').textContent = action === 'delete' ? 'Confirm State Delete' :
+                    action === 'enable' ? 'Confirm State Enable' : 'Confirm State Disable';
+                el('stateConfirmText').textContent = action === 'delete'
+                    ? 'Are you sure you want to permanently delete the following state?'
+                    : `Are you sure you want to ${action} the following state?`;
+                el('stateConfirmCode').textContent = code;
+                el('stateConfirmName').textContent = title;
+                el('stateConfirmInitial').textContent = initial;
+                el('stateConfirmConfig').textContent = get(item,'IsConfigured','isConfigured') === true ? 'Configured' : 'Not Configured';
+                el('stateConfirmNote').textContent = action === 'delete'
+                    ? 'This operation permanently deletes the state record, matching the desktop State Master.'
+                    : action === 'enable' ? 'The state will be marked as active.' : 'The state will be marked as inactive.';
+                el('stateConfirmYes').textContent = action === 'delete' ? 'Yes, Delete' : action === 'enable' ? 'Yes, Enable' : 'Yes, Disable';
+                el('stateConfirmYes').className = action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                confirmModal.show();
+            }
+            cards.addEventListener('click',event => {
+                const button = event.target.closest('[data-action]');
+                if (!button) return;
+                const {action,id} = button.dataset;
+                if (action === 'update') openUpdate(id); else askAction(action,id);
+            });
+            el('stateForm').addEventListener('submit',async event => {
+                event.preventDefault();
+                const button = el('saveStateBtn');
+                const input = {
+                    StateID:Number(el('stateId').value) || 0,
+                    StateTitle:el('stateTitle').value.trim(),
+                    StateInitial:el('stateInitial').value.trim().toUpperCase(),
+                    IsActive:el('stateActive').value === 'true'
+                };
+                if (!input.StateTitle || !input.StateInitial) {
+                    el('stateValidation').textContent = 'State Title and State Initial are required.';
+                    el('stateValidation').classList.remove('d-none'); return;
+                }
+                button.disabled = true;
+                try {
+                    const result = await request(formMode === 'create' ? urls.create : urls.update,'POST',input);
+                    editModal.hide(); await load();
+                    showMessage(result.message || (formMode === 'create' ? 'State created successfully.' : 'State updated successfully.'));
+                } catch(error) {
+                    el('stateValidation').textContent = error.message;
+                    el('stateValidation').classList.remove('d-none');
+                    button.disabled = false;
+                }
+            });
+            el('stateConfirmYes').addEventListener('click',async () => {
+                if (!pending) return;
+                const button = el('stateConfirmYes'), current = pending;
+                button.disabled = true;
+                try {
+                    const url = current.action === 'delete' ? urls.del : urls.status;
+                    const body = current.action === 'delete' ? {StateID:current.id} :
+                        {StateID:current.id,IsActive:current.action === 'enable'};
+                    const result = await request(url,'POST',body);
+                    confirmModal.hide(); pending = null; await load();
+                    showMessage(result.message || `State ${current.action}d successfully.`);
+                } catch(error) { showMessage(error.message,true); }
+                finally { button.disabled = false; }
+            });
+            const actionDropdown = el('stateActionDropdownContainer');
+            const actionToggle = el('stateActionToggle'), actionMenu = el('stateActionMenu');
+            function setActionMenuOpen(open) {
+                actionMenu.hidden = !open; actionToggle.setAttribute('aria-expanded',open ? 'true' : 'false');
+            }
+            actionToggle.addEventListener('click',event => {
+                event.preventDefault(); event.stopPropagation(); setActionMenuOpen(actionMenu.hidden);
+            });
+            actionMenu.addEventListener('click',event => {
+                if (event.target.closest('#newStateButton')) setActionMenuOpen(false);
+            });
+            document.addEventListener('click',event => { if (!actionDropdown.contains(event.target)) setActionMenuOpen(false); });
+            document.addEventListener('keydown',event => { if (event.key === 'Escape') setActionMenuOpen(false); });
+            el('newStateButton').addEventListener('click',openCreate);
+            el('refreshState').addEventListener('click',load);
+            load();
+        })();
+    </script>
+}

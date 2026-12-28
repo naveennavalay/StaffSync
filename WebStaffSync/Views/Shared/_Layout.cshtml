@@ -279,7 +279,9 @@
 
                         <a href="#" data-master-list="Company List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2" /></svg><span>Company List</span></a>
                         <a class="dropdown-item" asp-controller="CountriesListMasterDataManagement" asp-action="CountriesList" asp-route-client="@ViewBag.ClientSlug"><i class="fa fa-globe me-2" aria-hidden="true"></i>Country List</a>
-                        <a href="#" data-master-list="State List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15" /></svg><span>State List</span></a>
+                        
+                        @* <a href="#" data-master-list="State List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15" /></svg><span>State List</span></a> *@
+                        <a class="dropdown-item" asp-controller="StatesListMasterDataManagement" asp-action="StatesList" asp-route-client="@clientSlug"><i class="fa fa-map-location-dot me-2" aria-hidden="true"></i>State List</a>
 
                         @* <a href="#" data-master-list="Education List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-5 10 5-10 5L2 10zM6 12v5c4 3 8 3 12 0v-5M22 10v6" /></svg><span>Education List</span></a> *@
                         <a class="dropdown-item" asp-controller="EducationListMasterDataManagement" asp-action="EducationList" asp-route-client="@clientSlug"><i class="fa fa-graduation-cap me-2" aria-hidden="true"></i>Education List</a>

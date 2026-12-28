@@ -42,7 +42,7 @@ namespace DALStaffSync
         public string GetStateByID(int StateID)
         {
             string selectedState = "";
-            
+
             selectedState = objStates.GetStateByID(StateID);
 
             return selectedState;
@@ -51,7 +51,7 @@ namespace DALStaffSync
         public int InsertState(string txtStateCode, string txtStateTitle, string txtStateInitial, bool IsActive, bool IsDeleted)
         {
             int affectedRows = 0;
-            
+
             affectedRows = objStates.InsertState(txtStateCode, txtStateTitle, txtStateInitial, IsActive, IsDeleted);
 
             return affectedRows;

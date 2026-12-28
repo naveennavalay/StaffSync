@@ -104,7 +104,7 @@ namespace dbStaffSync
             {
                 conn = dbStaffSync.openDBConnection();
 
-                string strQuery = "SELECT " + 
+                string strQuery = "SELECT " +
                                         " Count(ProfTaxDetailedSlab.PTMasID) AS TaxSlabCount " +
                                     " FROM " +
                                         " ProfTaxMas INNER JOIN ProfTaxDetailedSlab ON ProfTaxMas.PTMasID = ProfTaxDetailedSlab.PTMasID " +
@@ -202,7 +202,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO StateMas (StateID, StateCode, StateTitle, StateInitial, IsActive, IsDeleted) VALUES " +
-                 "(" + maxRowCount  + ",'" + "STT-" + (maxRowCount).ToString().PadLeft(4, '0').Trim() + "','" + txtStateTitle.Trim() + "','" + txtStateInitial.Trim() + "'," + IsActive + "," + IsDeleted + ")";
+                 "(" + maxRowCount.Data + ",'" + "STT-" + maxRowCount.Data.ToString().PadLeft(4, '0').Trim() + "','" + txtStateTitle.Trim() + "','" + txtStateInitial.Trim() + "'," + IsActive + "," + IsDeleted + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
@@ -262,7 +262,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM StateMas WHERE StateID = " + txtStateID.ToString().Trim();
+                string strQuery = "UPDATE StateMas SET IsDeleted = True WHERE StateID = " + txtStateID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
