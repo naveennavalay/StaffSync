@@ -158,6 +158,7 @@
     <Compile Include="Controllers\AssetAllotmentController.cs" />
     <Compile Include="Controllers\AssetCategoryListMasterDataManagementController.cs" />
     <Compile Include="Controllers\AssetsListMasterDataManagementController.cs" />
+    <Compile Include="Controllers\CountriesListMasterDataManagementController.cs" />
     <Compile Include="Controllers\DesignationMasterDataManagementController.cs" />
     <Compile Include="Controllers\EducationListMasterDataManagementController.cs" />
     <Compile Include="Controllers\EmployeeAdvanceController.cs" />

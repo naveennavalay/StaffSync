@@ -34,7 +34,7 @@ namespace DALStaffSync
         public string GetCountryByID(int CountryID)
         {
             string selectedCountryName = "";
-            
+
             selectedCountryName = objCountries.GetCountryByID(CountryID);
 
             return selectedCountryName;
@@ -43,7 +43,7 @@ namespace DALStaffSync
         public int GetCountryByTitle(string CountryName)
         {
             int selectedStateID = 0;
-            
+
             selectedStateID = objCountries.GetCountryByTitle(CountryName);
 
             return selectedStateID;
