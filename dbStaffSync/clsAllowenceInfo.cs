@@ -256,6 +256,47 @@ namespace dbStaffSync
             return affectedRows;
         }
 
+
+        // WebStaffSync master list: include active and inactive records, excluding deleted records.
+        // The existing desktop GetAllowenceList() remains active-only.
+        public List<AllowenceModel> GetAllAllowenceInfoList()
+        {
+            var result = new List<AllowenceModel>();
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                DataTable dt = new DataTable();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "SELECT AllID, AllCode, AllTitle, AllDescription, IsFixed, IsActive, IsDeleted, OrderID, CalcFormula, MaxCap, VisibleInPayslip, ProrataBasis, CompContribute FROM AllowanceHeaderMas WHERE IsDeleted = false ORDER BY AllTitle";
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+
+                string json = JsonConvert.SerializeObject(dt);
+                result = JsonConvert.DeserializeObject<List<AllowenceModel>>(json) ?? new List<AllowenceModel>();
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+            return result;
+        }
+
+        // Preserve every existing configuration field when enabling/disabling an item.
+        public int UpdateAllowenceStatus(int allID, bool isActive)
+        {
+            AllowenceModel item = getSelectedAllowenceInfo(allID);
+            if (item == null || item.AllID <= 0 || item.IsDeleted) return 0;
+
+            return UpdateAllowence(item.AllID, item.AllCode ?? String.Empty, item.AllTitle ?? String.Empty,
+                item.AllDescription ?? String.Empty, item.IsFixed, isActive, item.IsDeleted,
+                item.MaxCap, item.VisibleInPayslip, item.ProrataBasis);
+        }
+
         public int DeleteAllowence(int txtAllID)
         {
             int affectedRows = 0;
@@ -264,7 +305,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "UPDATE AllowanceHeaderMas SET IsDeleted = True WHERE AllID = " + txtAllID.ToString().Trim();
+                string strQuery = "UPDATE AllowanceHeaderMas SET IsDeleted = True, IsActive = False WHERE AllID = " + txtAllID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

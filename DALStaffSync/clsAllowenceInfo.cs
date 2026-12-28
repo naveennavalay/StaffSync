@@ -72,6 +72,20 @@ namespace DALStaffSync
             return affectedRows;
         }
 
+
+        // WebStaffSync master list: include active and inactive records, excluding deleted records.
+        // Existing desktop GetAllowenceList() behaviour remains unchanged.
+        public List<AllowenceModel> GetAllAllowenceInfoList()
+        {
+            return objAllowenceInfo.GetAllAllowenceInfoList();
+        }
+
+        // Update only the status while preserving all other allowance configuration.
+        public int UpdateAllowenceStatus(int allID, bool isActive)
+        {
+            return objAllowenceInfo.UpdateAllowenceStatus(allID, isActive);
+        }
+
         public int DeleteAllowence(int txtAllID)
         {
             int affectedRows = 0;
