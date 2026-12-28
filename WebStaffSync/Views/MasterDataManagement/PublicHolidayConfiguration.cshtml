@@ -1,0 +1,979 @@
+﻿@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Public Holiday Configuration";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug) ?? "";
+    var dataUrl = Url.Action("PublicHolidayConfigurationData",
+        "PublicHolidayConfigurationMasterDataManagement", new { client = clientSlug });
+    var typesUrl = Url.Action("PublicHolidayTypes",
+        "PublicHolidayConfigurationMasterDataManagement", new { client = clientSlug });
+    var updateUrl = Url.Action("UpdatePublicHoliday",
+        "PublicHolidayConfigurationMasterDataManagement", new { client = clientSlug });
+    var antiForgery = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<div class="container-fluid public-holiday-page">
+    <div class="public-holiday-toolbar">
+        <div class="year-selector">
+            <label for="holidayYear">Year</label>
+            <select id="holidayYear" class="form-select form-select-sm"></select>
+        </div>
+        <button type="button" id="viewToggle" class="btn btn-sm btn-outline-primary">Compact View</button>
+    </div>
+
+    <div id="holidayError" class="alert alert-danger" hidden></div>
+    <div id="holidaySuccess" class="alert alert-success" hidden></div>
+    <div id="holidayLoading" class="small text-muted">Loading public holidays...</div>
+
+    <section id="detailedView" class="holiday-grid-wrap">
+        <table class="table table-sm table-bordered holiday-table detailed-table">
+            <thead>
+                <tr>
+                    <th class="selector-col"></th>
+                    <th class="name-col">Holiday Name</th>
+                    <th class="date-col">Date</th>
+                    <th class="type-col">Holiday Type</th>
+                    <th class="day-col">Day Name</th>
+                    <th class="festival-col">IsFestival</th>
+                </tr>
+            </thead>
+            <tbody id="detailedHolidayRows"></tbody>
+        </table>
+    </section>
+
+    <section id="compactView" class="holiday-grid-wrap" hidden>
+        <table class="table table-sm table-bordered holiday-table compact-table">
+            <thead id="compactHolidayHeader"></thead>
+            <tbody id="compactHolidayRows"></tbody>
+        </table>
+    </section>
+</div>
+
+<div class="modal fade" id="holidayEditModal" tabindex="-1" aria-labelledby="holidayEditTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered holiday-modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="holidayEditTitle">Public Holiday</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="holidayEditForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editHolidayId" />
+
+                    <div class="holiday-form-group">
+                        <label class="form-label" for="editHolidayName">Holiday Name</label>
+                        <input id="editHolidayName" type="text" class="form-control" maxlength="200" required />
+                    </div>
+
+                    <div class="holiday-form-group">
+                        <label class="form-label" for="editHolidayDate">Date</label>
+                        <input id="editHolidayDate" type="date" class="form-control" required />
+                    </div>
+
+                    <div class="holiday-form-group">
+                        <label class="form-label" for="editHolidayType">Holiday Type</label>
+                        <select id="editHolidayType" class="form-select" required></select>
+                    </div>
+
+                    <div class="form-check holiday-festival-check">
+                        <input id="editIsFestival" type="checkbox" class="form-check-input" />
+                        <label class="form-check-label" for="editIsFestival">Festival Holiday</label>
+                    </div>
+
+                    <div id="editHolidayError" class="text-danger small mt-2" hidden></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="saveHolidayButton" class="btn btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .public-holiday-page {
+        min-height: calc(100vh - 120px);
+        padding: 18px 18px 24px;
+        background: #d5e4f2;
+        color: #17212b;
+        font: 13px "Segoe UI", Arial, sans-serif;
+    }
+
+    .public-holiday-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 10px;
+    }
+
+    .year-selector {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 220px;
+    }
+
+        .year-selector label {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .year-selector select {
+            width: 145px;
+            border-radius: 2px;
+            border-color: #aebfd0;
+            color: #174a9a;
+        }
+
+    #viewToggle {
+        min-width: 166px;
+        border-radius: 3px;
+        padding: 3px 12px;
+        color: #174a9a;
+        border-color: #9eb4c9;
+        background: linear-gradient(#fff, #dce8f4);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+    }
+
+    .holiday-grid-wrap {
+        width: 100%;
+        height: calc(100vh - 205px);
+        min-height: 360px;
+        overflow: auto;
+        border: 1px solid #a9bdcf;
+        background: #d5e4f2;
+    }
+
+    .holiday-table {
+        table-layout: fixed;
+        color: #17212b;
+        border-color: #b6c7d7;
+        font-size: 12px;
+        margin: 0;
+    }
+
+        .holiday-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #e8f0f8;
+            color: #17212b;
+            font-weight: 700;
+            white-space: nowrap;
+            border-color: #9fb4c9;
+            padding: 3px 5px;
+        }
+
+        .holiday-table tbody td {
+            height: 22px;
+            padding: 2px 5px;
+            background: #d5e4f2;
+            border-color: #b6c7d7;
+            vertical-align: middle;
+        }
+
+    .detailed-table {
+        min-width: 790px;
+        width: 790px;
+    }
+
+    .selector-col {
+        width: 39px;
+    }
+
+    .name-col {
+        width: 250px;
+    }
+
+    .date-col {
+        width: 100px;
+    }
+
+    .type-col, .day-col {
+        width: 150px;
+    }
+
+    .festival-col {
+        width: 100px;
+        text-align: center;
+    }
+
+    .row-selector {
+        text-align: center;
+        color: #24537e;
+        font-weight: 700;
+    }
+
+    .festival-cell {
+        text-align: center;
+        cursor: pointer;
+    }
+
+        .festival-cell input {
+            width: 13px;
+            height: 13px;
+            margin: 0;
+            pointer-events: none;
+            accent-color: #0875c9;
+        }
+
+        .festival-cell:hover {
+            outline: 1px solid #6b9bc4;
+            outline-offset: -2px;
+        }
+
+    .compact-table {
+        min-width: 4830px;
+        width: max-content;
+    }
+
+        .compact-table th:first-child, .compact-table td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 3;
+            width: 190px;
+            min-width: 190px;
+            max-width: 190px;
+            background: #e8f0f8;
+            font-weight: 600;
+        }
+
+        .compact-table th:not(:first-child), .compact-table td:not(:first-child) {
+            width: 150px;
+            min-width: 150px;
+            max-width: 150px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .compact-table tbody td:not(:first-child) {
+            text-align: center;
+            font-weight: 500;
+        }
+    /* Bootstrap modal fallback: keep the same visual behaviour if the layout
+           has Bootstrap CSS but does not load bootstrap.bundle.js on this page. */
+    #holidayEditModal.modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1055;
+        overflow-x: hidden;
+        overflow-y: auto;
+        outline: 0;
+    }
+
+        #holidayEditModal.modal.show {
+            display: block;
+        }
+
+    #holidayEditModal .modal-dialog {
+        position: relative;
+        width: auto;
+        margin: 1.75rem auto;
+        pointer-events: none;
+    }
+
+    #holidayEditModal .modal-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        pointer-events: auto;
+        background-clip: padding-box;
+    }
+
+    .holiday-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+        background: #000;
+        opacity: .5;
+    }
+
+    body.holiday-modal-open {
+        overflow: hidden;
+    }
+
+    .holiday-modal-dialog {
+        max-width: 585px;
+    }
+
+        .holiday-modal-dialog .modal-content {
+            border: 1px solid #aeb9c5;
+            border-radius: 8px;
+            box-shadow: 0 8px 28px rgba(0,0,0,.22);
+        }
+
+        .holiday-modal-dialog .modal-header {
+            padding: 10px 16px;
+            background: #f5f7fa;
+        }
+
+        .holiday-modal-dialog .modal-body {
+            padding: 24px 28px;
+            background: #d5e4f2;
+        }
+
+        .holiday-modal-dialog .modal-footer {
+            border-top: 1px solid #c2d1df;
+            background: #d5e4f2;
+        }
+
+        .holiday-modal-dialog .form-control, .holiday-modal-dialog .form-select {
+            font-size: 13px;
+        }
+
+    #holidayError, #holidaySuccess {
+        padding: 7px 12px;
+        margin-bottom: 8px;
+    }
+
+    @@media (max-width: 768px) {
+        .public-holiday-page {
+            padding: 12px 8px;
+        }
+
+        .holiday-grid-wrap {
+            height: calc(100vh - 190px);
+        }
+
+        .holiday-modal-dialog {
+            margin: 10px;
+        }
+    }
+
+    /* Public Holiday edit popup: Bootstrap 5 visual styling, scoped to this modal.
+       Local styles are intentional because the shared layout may not load Bootstrap CSS. */
+    #holidayEditModal,
+    #holidayEditModal * {
+        box-sizing: border-box;
+    }
+
+    #holidayEditModal {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #212529;
+    }
+
+        #holidayEditModal.modal.show {
+            display: block;
+        }
+
+        #holidayEditModal .modal-dialog {
+            width: calc(100% - 2rem);
+            max-width: 580px;
+            margin: 1.75rem auto;
+        }
+
+        #holidayEditModal .modal-content {
+            overflow: hidden;
+            color: #212529;
+            background-color: #fff;
+            border: 1px solid rgba(0, 0, 0, .175);
+            border-radius: .5rem;
+            box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15);
+        }
+
+        #holidayEditModal .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            background: #fff;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        #holidayEditModal .modal-title {
+            margin: 0;
+            color: #212529;
+            font-size: 1.25rem;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+
+        #holidayEditModal .btn-close {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            padding: .25em;
+            margin: -.25em -.25em -.25em auto;
+            border: 0;
+            border-radius: .375rem;
+            background: transparent;
+            color: #000;
+            opacity: .55;
+            cursor: pointer;
+            position: relative;
+        }
+
+            #holidayEditModal .btn-close::before {
+                content: "\\00d7";
+                display: block;
+                font-size: 1.75rem;
+                line-height: .65;
+                font-weight: 300;
+            }
+
+            #holidayEditModal .btn-close:hover {
+                opacity: .85;
+            }
+
+        #holidayEditModal .modal-body {
+            padding: 1.25rem;
+            background: #fff;
+        }
+
+        #holidayEditModal .holiday-form-group {
+            margin-bottom: 1rem;
+        }
+
+        #holidayEditModal .form-label {
+            display: inline-block;
+            margin-bottom: .5rem;
+            color: #212529;
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        #holidayEditModal .form-control,
+        #holidayEditModal .form-select {
+            display: block;
+            width: 100%;
+            min-height: 38px;
+            padding: .375rem .75rem;
+            color: #212529;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: .375rem;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            box-shadow: none;
+            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        }
+
+            #holidayEditModal .form-control:focus,
+            #holidayEditModal .form-select:focus {
+                color: #212529;
+                background-color: #fff;
+                border-color: #86b7fe;
+                outline: 0;
+                box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+            }
+
+        #holidayEditModal .form-check {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            min-height: 1.5rem;
+            padding-left: 0;
+            margin: .25rem 0 0;
+        }
+
+        #holidayEditModal .form-check-input {
+            appearance: none;
+            flex: 0 0 auto;
+            width: 1em;
+            height: 1em;
+            margin: 0;
+            border: 1px solid rgba(0, 0, 0, .25);
+            border-radius: .25em;
+            background-color: #fff;
+            cursor: pointer;
+        }
+
+            #holidayEditModal .form-check-input:checked {
+                border-color: #0d6efd;
+                background-color: #0d6efd;
+                background-image: linear-gradient(45deg, transparent 43%, #fff 43%, #fff 55%, transparent 55%), linear-gradient(-45deg, transparent 38%, #fff 38%, #fff 50%, transparent 50%);
+            }
+
+            #holidayEditModal .form-check-input:focus {
+                border-color: #86b7fe;
+                outline: 0;
+                box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+            }
+
+        #holidayEditModal .form-check-label {
+            color: #212529;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        #holidayEditModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: .5rem;
+            padding: .75rem 1.25rem;
+            background: #fff;
+            border-top: 1px solid #dee2e6;
+        }
+
+            #holidayEditModal .modal-footer .btn {
+                display: inline-block;
+                padding: .375rem .75rem;
+                border: 1px solid transparent;
+                border-radius: .375rem;
+                font-family: inherit;
+                font-size: 1rem;
+                font-weight: 400;
+                line-height: 1.5;
+                text-align: center;
+                text-decoration: none;
+                cursor: pointer;
+                transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+            }
+
+        #holidayEditModal .btn-outline-secondary {
+            color: #6c757d;
+            border-color: #6c757d;
+            background: #fff;
+        }
+
+            #holidayEditModal .btn-outline-secondary:hover {
+                color: #fff;
+                background: #6c757d;
+                border-color: #6c757d;
+            }
+
+        #holidayEditModal .btn-primary {
+            color: #fff;
+            background: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+            #holidayEditModal .btn-primary:hover {
+                background: #0b5ed7;
+                border-color: #0a58ca;
+            }
+
+        #holidayEditModal .modal-footer .btn:focus {
+            outline: 0;
+            box-shadow: 0 0 0 .25rem rgba(49, 132, 253, .5);
+        }
+
+        #holidayEditModal .text-danger {
+            color: #dc3545;
+        }
+
+        #holidayEditModal .small {
+            font-size: .875em;
+        }
+
+        #holidayEditModal .mt-2 {
+            margin-top: .5rem;
+        }
+    @@media (max-width: 575.98px) {
+        #holidayEditModal .modal-dialog
+
+    {
+        width: calc(100% - 1rem);
+        margin: .5rem auto;
+    }
+
+    #holidayEditModal .modal-header,
+    #holidayEditModal .modal-body,
+    #holidayEditModal .modal-footer {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    }</style>
+
+<script>
+    (function () {
+        "use strict";
+
+        const dataUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dataUrl));
+        const typesUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(typesUrl));
+        const updateUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(updateUrl));
+        const antiForgeryToken = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(antiForgery));
+
+        const yearSelect = document.getElementById("holidayYear");
+        const toggleButton = document.getElementById("viewToggle");
+        const detailedView = document.getElementById("detailedView");
+        const compactView = document.getElementById("compactView");
+        const detailedRows = document.getElementById("detailedHolidayRows");
+        const compactHeader = document.getElementById("compactHolidayHeader");
+        const compactRows = document.getElementById("compactHolidayRows");
+        const loading = document.getElementById("holidayLoading");
+        const errorBox = document.getElementById("holidayError");
+        const successBox = document.getElementById("holidaySuccess");
+        const editModalElement = document.getElementById("holidayEditModal");
+        const editForm = document.getElementById("holidayEditForm");
+        const editError = document.getElementById("editHolidayError");
+
+        const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+            "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+        let holidays = [];
+        let holidayTypes = [];
+        let editModal = null;
+
+        for (let startYear = 2015; startYear <= 2035; startYear++) {
+            const option = document.createElement("option");
+            option.value = String(startYear + 1);
+            option.textContent = `${startYear}-${startYear + 1}`;
+            if (startYear === 2025) option.selected = true;
+            yearSelect.appendChild(option);
+        }
+
+        function parseDate(value) {
+            if (!value) return null;
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
+        function dateForInput(value) {
+            const date = parseDate(value);
+            if (!date) return "";
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, "0");
+            const d = String(date.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDate(value) {
+            const date = parseDate(value);
+            if (!date) return "";
+            const d = String(date.getDate()).padStart(2, "0");
+            const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
+            return `${d}-${m}-${date.getFullYear()}`;
+        }
+
+        function showMessage(box, message) {
+            box.textContent = message;
+            box.hidden = false;
+        }
+
+        function clearMessages() {
+            errorBox.hidden = true;
+            successBox.hidden = true;
+            errorBox.textContent = "";
+            successBox.textContent = "";
+        }
+
+        async function readJson(response) {
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data || data.success !== true) {
+                throw new Error(data && data.message ? data.message : "The request could not be completed.");
+            }
+            return data;
+        }
+
+        function renderDetailed() {
+            detailedRows.innerHTML = "";
+            const rowCount = Math.max(26, holidays.length);
+
+            for (let i = 0; i < rowCount; i++) {
+                const item = holidays[i] || {};
+                const tr = document.createElement("tr");
+
+                // Only real holiday rows are editable. Placeholder rows remain inert.
+                if (i < holidays.length && item.pubHolDetID) {
+                    tr.dataset.holidayId = String(item.pubHolDetID);
+                    tr.title = "Double-click to edit public holiday";
+                }
+
+                const selector = document.createElement("td");
+                selector.className = "row-selector";
+                selector.textContent = i < holidays.length ? "›" : "";
+                tr.appendChild(selector);
+
+                const name = document.createElement("td");
+                name.textContent = item.holidayTitle || "";
+                tr.appendChild(name);
+
+                const date = document.createElement("td");
+                date.textContent = formatDate(item.holidayDate);
+                tr.appendChild(date);
+
+                const type = document.createElement("td");
+                type.textContent = item.holidayType || "";
+                tr.appendChild(type);
+
+                const day = document.createElement("td");
+                const parsed = parseDate(item.holidayDate);
+                day.textContent = item.dayName || (parsed
+                    ? new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(parsed)
+                    : "");
+                tr.appendChild(day);
+
+                const festival = document.createElement("td");
+                festival.className = "festival-cell";
+                if (i < holidays.length) {
+                    festival.dataset.holidayId = String(item.pubHolDetID);
+                    festival.title = "Double-click to edit public holiday";
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.checked = item.isFestival === true;
+                    checkbox.tabIndex = -1;
+                    checkbox.setAttribute("aria-label", "Festival Holiday");
+                    festival.appendChild(checkbox);
+                }
+                tr.appendChild(festival);
+                detailedRows.appendChild(tr);
+            }
+        }
+
+        function renderCompact() {
+            compactHeader.innerHTML = "";
+            compactRows.innerHTML = "";
+
+            const headerRow = document.createElement("tr");
+            const first = document.createElement("th");
+            first.textContent = "MonthName";
+            headerRow.appendChild(first);
+
+            for (let day = 1; day <= 31; day++) {
+                const th = document.createElement("th");
+                th.textContent = String(day);
+                headerRow.appendChild(th);
+            }
+            compactHeader.appendChild(headerRow);
+
+            const holidayByDate = new Map();
+            holidays.forEach(item => {
+                const date = parseDate(item.holidayDate);
+                if (!date) return;
+                const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+                const entries = holidayByDate.get(key) || [];
+                entries.push(item.holidayTitle || "");
+                holidayByDate.set(key, entries);
+            });
+
+            const year = Number(yearSelect.value);
+            for (let month = 0; month < 12; month++) {
+                const tr = document.createElement("tr");
+                const monthCell = document.createElement("td");
+                monthCell.textContent = monthNames[month];
+                tr.appendChild(monthCell);
+
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                for (let day = 1; day <= 31; day++) {
+                    const td = document.createElement("td");
+                    if (day <= daysInMonth) {
+                        const key = `${year}-${month + 1}-${day}`;
+                        td.textContent = (holidayByDate.get(key) || []).join(", ");
+                    }
+                    tr.appendChild(td);
+                }
+                compactRows.appendChild(tr);
+            }
+        }
+
+        async function loadHolidayTypes() {
+            const response = await fetch(typesUrl, {
+                headers: { "Accept": "application/json" },
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+            const payload = await readJson(response);
+            holidayTypes = Array.isArray(payload.types) ? payload.types : [];
+            const select = document.getElementById("editHolidayType");
+            select.innerHTML = "";
+            holidayTypes.forEach(type => {
+                const option = document.createElement("option");
+                option.value = String(type.pubHolTypeID);
+                option.textContent = type.pubHolTypeTitle || type.pubHolTypeCode || "";
+                select.appendChild(option);
+            });
+        }
+
+        async function loadHolidays() {
+            clearMessages();
+            loading.hidden = false;
+            detailedRows.innerHTML = "";
+            compactRows.innerHTML = "";
+
+            const year = Number(yearSelect.value);
+            const separator = dataUrl.includes("?") ? "&" : "?";
+
+            try {
+                const response = await fetch(
+                    `${dataUrl}${separator}calendarYear=${encodeURIComponent(year)}`,
+                    {
+                        headers: { "Accept": "application/json" },
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    });
+                const payload = await readJson(response);
+                holidays = Array.isArray(payload.holidays) ? payload.holidays : [];
+                renderDetailed();
+                renderCompact();
+            } catch (error) {
+                holidays = [];
+                renderDetailed();
+                renderCompact();
+                showMessage(errorBox, error.message);
+            } finally {
+                loading.hidden = true;
+            }
+        }
+
+        let fallbackBackdrop = null;
+
+        function showHolidayModal() {
+            // Prefer the native Bootstrap modal plugin when it is loaded.
+            if (window.bootstrap && window.bootstrap.Modal) {
+                if (!editModal) {
+                    editModal = window.bootstrap.Modal.getOrCreateInstance(editModalElement);
+                }
+                editModal.show();
+                return;
+            }
+
+            // Self-contained fallback for pages where bootstrap.bundle.js is not loaded.
+            editModalElement.style.display = "block";
+            editModalElement.removeAttribute("aria-hidden");
+            editModalElement.setAttribute("aria-modal", "true");
+            editModalElement.setAttribute("role", "dialog");
+            requestAnimationFrame(function () {
+                editModalElement.classList.add("show");
+            });
+
+            if (!fallbackBackdrop) {
+                fallbackBackdrop = document.createElement("div");
+                fallbackBackdrop.className = "modal-backdrop fade show holiday-modal-backdrop";
+                fallbackBackdrop.addEventListener("click", hideHolidayModal);
+                document.body.appendChild(fallbackBackdrop);
+            }
+
+            document.body.classList.add("holiday-modal-open");
+            const firstInput = document.getElementById("editHolidayName");
+            if (firstInput) firstInput.focus();
+        }
+
+        function hideHolidayModal() {
+            if (window.bootstrap && window.bootstrap.Modal && editModal) {
+                editModal.hide();
+                return;
+            }
+
+            editModalElement.classList.remove("show");
+            editModalElement.setAttribute("aria-hidden", "true");
+            editModalElement.removeAttribute("aria-modal");
+            editModalElement.removeAttribute("role");
+            editModalElement.style.display = "none";
+
+            if (fallbackBackdrop) {
+                fallbackBackdrop.remove();
+                fallbackBackdrop = null;
+            }
+            document.body.classList.remove("holiday-modal-open");
+        }
+
+        function openHolidayEditor(item) {
+            if (!item) return;
+
+            document.getElementById("editHolidayId").value = item.pubHolDetID;
+            document.getElementById("editHolidayName").value = item.holidayTitle || "";
+            document.getElementById("editHolidayDate").value = dateForInput(item.holidayDate);
+            document.getElementById("editHolidayType").value = String(item.pubHolTypeID || "");
+            document.getElementById("editIsFestival").checked = item.isFestival === true;
+            editError.hidden = true;
+            editError.textContent = "";
+
+            showHolidayModal();
+        }
+
+        // Double-click anywhere on a populated holiday row to open the edit popup.
+        // A single click or a blank placeholder row does not open the popup.
+        detailedRows.addEventListener("dblclick", function (event) {
+            const row = event.target.closest("tr[data-holiday-id]");
+            if (!row || !detailedRows.contains(row)) return;
+
+            const id = Number(row.dataset.holidayId);
+            if (!Number.isFinite(id) || id <= 0) return;
+
+            const item = holidays.find(x => Number(x.pubHolDetID) === id);
+            if (item) openHolidayEditor(item);
+        });
+
+        // Support the popup's close (X), Cancel button and Escape key without Bootstrap JS.
+        editModalElement.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function (button) {
+            button.addEventListener("click", hideHolidayModal);
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && editModalElement.classList.contains("show")) {
+                hideHolidayModal();
+            }
+        });
+
+        toggleButton.addEventListener("click", function () {
+            const showCompact = compactView.hidden;
+            detailedView.hidden = showCompact;
+            compactView.hidden = !showCompact;
+            toggleButton.textContent = showCompact ? "Detailed View" : "Compact View";
+        });
+
+        yearSelect.addEventListener("change", loadHolidays);
+
+        editForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            editError.hidden = true;
+            editError.textContent = "";
+
+            const dateValue = document.getElementById("editHolidayDate").value;
+            const model = {
+                PubHolDetID: Number(document.getElementById("editHolidayId").value),
+                PubHolidayTitle: document.getElementById("editHolidayName").value.trim(),
+                PubHolDate: dateValue ? `${dateValue}T00:00:00` : "",
+                PubHolTypeID: Number(document.getElementById("editHolidayType").value),
+                IsFestival: document.getElementById("editIsFestival").checked
+            };
+
+            if (!model.PubHolidayTitle || !dateValue || !model.PubHolTypeID) {
+                editError.textContent = "Holiday Name, Date and Holiday Type are required.";
+                editError.hidden = false;
+                return;
+            }
+
+            const saveButton = document.getElementById("saveHolidayButton");
+            saveButton.disabled = true;
+            saveButton.textContent = "Updating...";
+
+            try {
+                const response = await fetch(updateUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "RequestVerificationToken": antiForgeryToken
+                    },
+                    body: JSON.stringify(model)
+                });
+
+                await readJson(response);
+                hideHolidayModal();
+                await loadHolidays();
+                showMessage(successBox, "Public holiday details updated successfully.");
+            } catch (error) {
+                editError.textContent = error.message;
+                editError.hidden = false;
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = "Update";
+            }
+        });
+
+        async function initialize() {
+            try {
+                await loadHolidayTypes();
+            } catch (error) {
+                showMessage(errorBox, error.message);
+            }
+            await loadHolidays();
+        }
+
+        initialize();
+    })();
+</script>
