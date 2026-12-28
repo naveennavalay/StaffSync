@@ -228,7 +228,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM SkillsMas WHERE SkillID = " + txtSkillID.ToString().Trim();
+                string strQuery = "UPDATE SkillsMas SET IsDeleted = True WHERE SkillID = " + txtSkillID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

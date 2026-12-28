@@ -215,7 +215,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM CountryMas WHERE CountryID = " + txtCountryID.ToString().Trim();
+                string strQuery = "UPDATE CountryMas SET IsDeleted = True WHERE CountryID = " + txtCountryID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

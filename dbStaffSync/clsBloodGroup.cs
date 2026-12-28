@@ -204,7 +204,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM BloodGroupMas WHERE BloodGroupID = " + txtBloodGroupID.ToString().Trim();
+                string strQuery = "UPDATE BloodGroupMas SET IsDeleted = True WHERE BloodGroupID = " + txtBloodGroupID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

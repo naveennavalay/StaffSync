@@ -1,0 +1,1841 @@
+@{
+    ViewData["Title"] = "Leave Type List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+}
+
+<div class="container-fluid leave-page" id="leavePage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("LeaveTypeListData", "LeaveTypeListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateLeaveType", "LeaveTypeListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateLeaveType", "LeaveTypeListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateLeaveTypeStatus", "LeaveTypeListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteLeaveType", "LeaveTypeListMasterDataManagement", new { client = clientSlug })">
+    @Html.AntiForgeryToken()
+
+    <div class="leave-page-header mb-4">
+        <div class="leave-heading-row">
+            <div>
+                <div class="leave-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="leave-heading mb-1">Leave Type List</h3>
+                <div class="leave-subtitle">Manage leave types, accrual, carry forward and encashment rules.</div>
+            </div>
+            <div class="leave-toolbar-actions">
+                <span class="leave-overview-label"><i class="fa fa-circle" aria-hidden="true"></i> Leave type overview</span>
+                <div class="leave-action-dropdown" id="leaveActionDropdownContainer">
+                    <button type="button" class="leave-action-toggle" id="leaveActionToggle"
+                            aria-haspopup="true" aria-expanded="false" aria-controls="leaveActionMenu">
+                        <span>Action</span><span class="leave-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="leave-action-menu" id="leaveActionMenu" role="menu" aria-labelledby="leaveActionToggle" hidden>
+                        <button type="button" class="leave-action-menu-item" role="menuitem" id="newLeaveButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Leave Type
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="leave-page-refresh" id="refreshLeave" title="Refresh leave types">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card leave-summary-panel mb-4">
+        <div class="card-body">
+            <div class="leave-summary-grid">
+                <div>
+                    <div class="leave-summary-card">
+                        <div class="summary-icon"><i class="fa fa-calendar-days"></i></div>
+                        <div><div class="summary-label">Total Leave Types</div><div class="summary-value" id="totalLeaveTypes">0</div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="leave-summary-card">
+                        <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                        <div><div class="summary-label">Active Leave Types</div><div class="summary-value" id="activeLeaveTypes">0</div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="leave-summary-card">
+                        <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                        <div><div class="summary-label">Inactive Leave Types</div><div class="summary-value" id="inactiveLeaveTypes">0</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">LEAVE TYPES</div>
+        <div class="small text-muted" id="leaveCount"></div>
+    </div>
+    <div id="leaveCards" class="leave-card-grid" aria-live="polite"></div>
+</div>
+
+<div class="modal fade" id="leaveEditModal" tabindex="-1" aria-labelledby="leaveModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl leave-master-dialog">
+        <div class="modal-content leave-modal">
+            <div class="modal-header leave-modal-header">
+                <div>
+                    <h5 class="modal-title" id="leaveModalTitle">New Leave Type</h5>
+                    <div class="small text-muted" id="leaveModalSubtitle">Create a leave type and configure its rules</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="leaveForm" autocomplete="off">
+                <div class="modal-body p-4 leave-master-body">
+                    <input type="hidden" id="leaveId" value="0">
+
+                    <section class="leave-master-section leave-info-section">
+                        <h6 class="leave-master-section-title">Leave Info</h6>
+                        <div class="leave-master-code-row">
+                            <label for="leaveCode" class="form-label">Leave Code</label>
+                            <div class="leave-code-input-group" id="leaveCodeWrap" style="display:none">
+                                <input type="text" class="form-control" id="leaveCode" readonly>
+                                <span class="leave-code-lookup" title="Leave code is system generated" aria-label="Leave code is system generated">
+                                    <i class="fa fa-address-card" aria-hidden="true"></i><i class="fa fa-search leave-lookup-search" aria-hidden="true"></i>
+                                </span>
+                            </div>
+                            <div class="leave-code-auto-note" id="leaveCodeAutoNote">Generated automatically when the Leave Type is saved.</div>
+                        </div>
+                    </section>
+
+                    <section class="leave-master-section">
+                        <h6 class="leave-master-section-title">Leave Details</h6>
+                        <div class="leave-details-grid">
+                            <label for="leaveTitle" class="form-label">Leave Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="leaveTitle" maxlength="100" required>
+                            <label for="leavePaid" class="form-label">Is Paid</label>
+                            <select class="form-select" id="leavePaid">
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                            <label for="leaveActive" class="form-label">Is Active</label>
+                            <select class="form-select" id="leaveActive">
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+                    </section>
+
+                    <section class="leave-master-section leave-additional-section">
+                        <h6 class="leave-master-section-title">Additional Configurations</h6>
+
+                        <div class="leave-accrual-row">
+                            <div class="leave-check-inline">
+                                <input class="form-check-input" type="checkbox" id="leaveAccrual">
+                                <label class="form-check-label" for="leaveAccrual">Is Leave Accrual Applicable</label>
+                            </div>
+                            <div class="leave-frequency-inline">
+                                <label for="leaveFrequency" class="form-label">Accrual Frequency</label>
+                                <select class="form-select" id="leaveFrequency">
+                                    <option value="1">Daily</option>
+                                    <option value="2">Monthly</option>
+                                    <option value="3">Quarterly</option>
+                                    <option value="4">Half-Yearly</option>
+                                    <option value="5">Annually</option>
+                                    <option value="6" selected>One-Time Allocation</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="leave-applicability-row">
+                            <div class="leave-check-inline">
+                                <input class="form-check-input" type="checkbox" id="leaveProbation">
+                                <label class="form-check-label" for="leaveProbation">Is Applicable During Probation</label>
+                            </div>
+                            <div class="leave-check-inline">
+                                <input class="form-check-input" type="checkbox" id="leaveNotice">
+                                <label class="form-check-label" for="leaveNotice">Is Applicable During Notice Period</label>
+                            </div>
+                        </div>
+
+                        <div class="leave-config-columns">
+                            <div class="leave-config-column">
+                                <div class="leave-check-inline leave-config-heading">
+                                    <input class="form-check-input" type="checkbox" id="leaveCarry">
+                                    <label class="form-check-label" for="leaveCarry">Is Carry forward allowed</label>
+                                </div>
+                                <div class="leave-config-field">
+                                    <label for="leaveCarryMax" class="form-label">Max. Days Carryforward Allowed</label>
+                                    <input type="number" min="0" step="1" class="form-control" id="leaveCarryMax" value="0">
+                                </div>
+                                <div class="leave-check-inline leave-config-check">
+                                    <input class="form-check-input" type="checkbox" id="leaveCarryExpiry">
+                                    <label class="form-check-label" for="leaveCarryExpiry">Is Carry Forward Expiry Applicable</label>
+                                </div>
+                                <div class="leave-config-field">
+                                    <label for="leaveCarryMonths" class="form-label">Carry Forward Expiry Period (Months)</label>
+                                    <input type="number" min="0" step="1" class="form-control" id="leaveCarryMonths" value="0">
+                                </div>
+                            </div>
+
+                            <div class="leave-config-column">
+                                <div class="leave-check-inline leave-config-heading">
+                                    <input class="form-check-input" type="checkbox" id="leaveEncash">
+                                    <label class="form-check-label" for="leaveEncash">Is Encashment Allowed</label>
+                                </div>
+                                <div class="leave-config-field">
+                                    <label for="leaveEncashMax" class="form-label">Max. Leave Days Allowed To Encash</label>
+                                    <input type="number" min="0" step="1" class="form-control" id="leaveEncashMax" value="0">
+                                </div>
+                                <div class="leave-check-inline leave-config-check">
+                                    <input class="form-check-input" type="checkbox" id="leaveEncashEmployment">
+                                    <label class="form-check-label" for="leaveEncashEmployment">Is Encashment During Employment Allowed</label>
+                                </div>
+                                <div class="leave-check-inline leave-config-check">
+                                    <input class="form-check-input" type="checkbox" id="leaveEncashResignation">
+                                    <label class="form-check-label" for="leaveEncashResignation">Is Encashment At Resignation Allowed</label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="leaveValidation" role="alert"></div>
+                </div>
+                <div class="modal-footer leave-modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveLeaveBtn" disabled><i class="fa fa-save me-1"></i> Save Leave Type</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="leaveConfirmModal" tabindex="-1" aria-labelledby="leaveConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content leave-confirm-modal">
+            <div class="modal-header leave-confirm-header">
+                <h5 class="modal-title" id="leaveConfirmTitle">Confirm Leave Type Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body leave-confirm-body">
+                <p class="leave-confirm-question" id="leaveConfirmText"></p>
+                <div class="leave-confirm-details">
+                    <div class="leave-confirm-detail-row"><span>Leave Type Code</span><strong id="leaveConfirmCode">—</strong></div>
+                    <div class="leave-confirm-detail-row"><span>Leave Type Title</span><strong id="leaveConfirmName">—</strong></div>
+                    <div class="leave-confirm-detail-row"><span>Paid Leave</span><strong id="leaveConfirmPaid">—</strong></div>
+                </div>
+                <p class="leave-confirm-note" id="leaveConfirmNote"></p>
+            </div>
+            <div class="modal-footer leave-confirm-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelLeaveAction">No</button>
+                <button type="button" class="btn btn-primary" id="leaveConfirmYes">Yes, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade leave-result-modal" id="leaveMessageModal" tabindex="-1" aria-labelledby="leaveMessageTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered leave-result-dialog">
+        <div class="modal-content leave-result-content">
+            <div class="modal-body text-center">
+                <div class="leave-result-icon" id="leaveMessageIcon" aria-hidden="true">✓</div>
+                <h5 class="leave-result-title" id="leaveMessageTitle">Success</h5>
+                <p class="leave-result-message" id="leaveMessageText"></p>
+                <button type="button" class="btn btn-outline-secondary leave-result-ok" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Bootstrap-style select fallback for layouts without Bootstrap CSS. */
+    #leaveEditModal .form-select {
+        display: block;
+        width: 100%;
+        min-height: 38px;
+        padding: .375rem 2.25rem .375rem .75rem;
+        font-size: .9rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #344054;
+        background-color: #fff;
+        border: 1px solid #d0d5dd;
+        border-radius: .5rem;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364758b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right .75rem center;
+        background-size: 16px 12px;
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    }
+
+        #leaveEditModal .form-select:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .18);
+        }
+
+    #leaveMessageModal {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+        #leaveMessageModal .leave-result-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 1rem);
+            display: flex;
+            align-items: center;
+        }
+
+        #leaveMessageModal .modal-dialog {
+            pointer-events: none;
+        }
+
+        #leaveMessageModal .modal-content {
+            pointer-events: auto;
+        }
+
+    .leave-result-content {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+    }
+
+        .leave-result-content .modal-body {
+            padding: 22px 24px 20px;
+        }
+
+    .leave-result-icon {
+        color: #26364a;
+        font-size: 48px;
+        font-weight: 400;
+        line-height: 1.15;
+        margin-bottom: 8px;
+    }
+
+        .leave-result-icon.is-error {
+            color: #dc3545;
+        }
+
+    .leave-result-title {
+        color: #26364a;
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 10px;
+    }
+
+    .leave-result-message {
+        color: #7b8490;
+        font-size: 14px;
+        margin: 0 0 20px;
+    }
+
+    .leave-result-ok {
+        min-width: 92px;
+        padding: 3px 18px;
+        border-color: #929292;
+        color: #333;
+        border-radius: 5px;
+    }
+
+    .leave-page {
+        padding: 22px 24px 30px;
+        color: #26364a;
+    }
+
+    .leave-eyebrow {
+        color: #8292a8;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.25px;
+        margin-bottom: 5px;
+    }
+
+    .leave-heading {
+        color: #25364b;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .leave-subtitle {
+        color: #8290a3;
+        font-size: 13px;
+    }
+
+    .leave-action-dropdown {
+        position: relative;
+        display: inline-block;
+        flex: 0 0 auto;
+        z-index: 1050;
+    }
+
+    .leave-action-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid #59636f;
+        border-radius: 6px;
+        background: #59636f;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+        .leave-action-toggle:hover, .leave-action-toggle:focus {
+            background: #48525d;
+            border-color: #48525d;
+            color: #fff;
+            outline: none;
+        }
+
+    .leave-action-caret {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+    }
+
+    .leave-action-menu {
+        position: absolute;
+        top: calc(100% + 3px);
+        right: 0;
+        left: auto;
+        z-index: 1060;
+        min-width: 190px;
+        padding: 5px 0;
+        margin: 0;
+        background: #fff;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 5px;
+        box-shadow: 0 5px 12px rgba(0,0,0,.16);
+    }
+
+        .leave-action-menu[hidden] {
+            display: none !important;
+        }
+
+    .leave-action-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 8px 13px;
+        border: 0;
+        background: transparent;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .leave-action-menu-item > i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            min-width: 18px;
+            color: #397fb5;
+            font-size: 1rem;
+        }
+
+        .leave-action-menu-item:hover, .leave-action-menu-item:focus {
+            background: #f3f6fa;
+            color: #245b88;
+            outline: none;
+        }
+
+    .leave-page-refresh {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #cbd5df;
+        border-radius: 6px;
+        background: #fff;
+        color: #34495e;
+        font: inherit;
+        font-size: .88rem;
+        cursor: pointer;
+    }
+
+        .leave-page-refresh:hover, .leave-page-refresh:focus {
+            background: #f3f6fa;
+            border-color: #aebdca;
+            outline: none;
+        }
+
+    .leave-page-header {
+        width: 100%;
+    }
+
+    .leave-heading-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .leave-overview-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 1px solid #d8e9df;
+        border-radius: 6px;
+        background: #f1faf5;
+        color: #438566;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .leave-overview-label .fa-circle {
+            font-size: 8px;
+            color: #36a477;
+        }
+
+    .leave-toolbar-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex: 0 0 auto;
+        margin-top: 25px;
+    }
+
+    .leave-search-row {
+        margin-top: 12px;
+    }
+
+    .leave-confirm-modal {
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24);
+    }
+
+    .leave-confirm-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+        .leave-confirm-header .modal-title {
+            margin: 0;
+            color: #343f50;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+    .leave-confirm-body {
+        padding: 20px;
+        background: #fff;
+    }
+
+    .leave-confirm-question {
+        margin: 0 0 14px;
+        color: #596579;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .leave-confirm-details {
+        padding: 13px 14px;
+        background: #f7f9fc;
+        border: 1px solid #e6ebf1;
+        border-radius: 7px;
+    }
+
+    .leave-confirm-detail-row {
+        display: grid;
+        grid-template-columns: 132px 1fr;
+        gap: 8px;
+        padding: 5px 0;
+        font-size: 13px;
+    }
+
+        .leave-confirm-detail-row span {
+            color: #7b8797;
+        }
+
+        .leave-confirm-detail-row strong {
+            color: #39465a;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+    .leave-confirm-note {
+        margin: 14px 0 0;
+        color: #788496;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .leave-confirm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 20px;
+        background: #fff;
+        border-top: 1px solid #e8edf3;
+    }
+
+        .leave-confirm-footer .btn {
+            min-width: 82px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .leave-confirm-footer .btn-secondary {
+            color: #fff;
+            background: #737e88;
+            border-color: #737e88;
+        }
+
+        .leave-confirm-footer .btn-primary {
+            color: #fff;
+            background: #1674e8;
+            border-color: #1674e8;
+        }
+
+        .leave-confirm-footer .btn-danger {
+            color: #fff;
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+
+    .leave-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .leave-search {
+        width: min(330px, 65vw);
+    }
+
+        .leave-search .input-group-text, .leave-search .form-control, .leave-search .btn {
+            background: #fff;
+            border-color: #e4eaf1;
+        }
+
+        .leave-search .input-group-text {
+            color: #8292a8;
+        }
+
+    .leave-summary-panel {
+        border: 1px solid #e5eaf1;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+    }
+
+        .leave-summary-panel > .card-body {
+            padding: 16px;
+        }
+
+    .leave-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .leave-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 88px;
+        padding: 17px 19px;
+        background: #edf5ff;
+        border: 1px solid #dce9f8;
+        border-left: 4px solid #4b8bd1;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+    }
+
+    .leave-summary-grid > div:nth-child(2) .leave-summary-card {
+        background: #eaf8f1;
+        border-color: #d9efe4;
+        border-left-color: #3d9c78;
+    }
+
+    .leave-summary-grid > div:nth-child(3) .leave-summary-card {
+        background: #fff4e7;
+        border-color: #f5e7d2;
+        border-left-color: #d89b36;
+    }
+
+    .leave-summary-grid > div:nth-child(4) .leave-summary-card {
+        background: #f2efff;
+        border-color: #e6e0fb;
+        border-left-color: #8068c8;
+    }
+
+    .summary-icon {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-size: 18px;
+    }
+
+        .summary-icon.employees {
+            background: #eaf7f5;
+            color: #299887;
+        }
+
+        .summary-icon.active {
+            background: #eef8f0;
+            color: #3d9a5b;
+        }
+
+        .summary-icon.inactive {
+            background: #eeeaff;
+            color: #8068c8;
+        }
+
+    .summary-label {
+        color: #8592a4;
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+
+    .summary-value {
+        color: #26364a;
+        font-size: 23px;
+        line-height: 1.1;
+        font-weight: 700;
+    }
+
+    .section-caption {
+        color: #718096;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .leave-card-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .leave-card {
+        height: 100%;
+        min-height: 205px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e7edf4;
+        border-radius: 13px;
+        padding: 18px;
+        box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        transition: box-shadow .18s ease, transform .18s ease;
+    }
+
+    .leave-card {
+        overflow: visible;
+    }
+
+        .leave-card:has(.leave-menu.show) {
+            z-index: 1065;
+        }
+
+    .leave-card-grid {
+        position: relative;
+        overflow: visible;
+    }
+
+    #leaveCards, .leave-list-content, .leave-page-content {
+        overflow: visible !important;
+    }
+
+    .leave-card-grid > .leave-card {
+        min-width: 0;
+    }
+
+    .leave-card .dropdown {
+        position: relative;
+        z-index: 1066;
+    }
+
+    .leave-card .dropdown-menu {
+        z-index: 1067 !important;
+    }
+
+        .leave-card .dropdown-menu.show {
+            display: block;
+        }
+
+    .leave-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(35,55,80,.09);
+    }
+
+    .leave-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .leave-initial {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: #edf4ff;
+        color: #4779c8;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: .3px;
+    }
+
+    .leave-menu-button {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #75849a;
+    }
+
+        .leave-menu-button:hover, .leave-menu-button:focus {
+            background: #f1f5fa;
+            color: #34465e;
+        }
+
+    .leave-card-title {
+        color: #2d3d52;
+        font-size: 16px;
+        font-weight: 700;
+        margin: 14px 0 4px;
+        padding-right: 8px;
+    }
+
+    .leave-code {
+        color: #8a97a8;
+        font-size: 12px;
+    }
+
+    .leave-card-divider {
+        border-top: 1px solid #edf1f5;
+        margin: 14px 0 12px;
+    }
+
+    .leave-initial-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #8290a3;
+        font-size: 12px;
+    }
+
+        .leave-initial-row strong {
+            color: #34465e;
+            font-size: 15px;
+        }
+
+    .leave-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #32915a;
+    }
+
+        .leave-status:before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #40ad6b;
+        }
+
+        .leave-status.inactive {
+            color: #a27b35;
+        }
+
+            .leave-status.inactive:before {
+                background: #d6a84d;
+            }
+
+    .leave-menu {
+        min-width: 165px;
+        padding: 6px;
+        margin: 0;
+        list-style: none !important;
+        border: 1px solid #343a40;
+        border-radius: 7px;
+        background: #f5f7fb;
+        border-color: #e3e9f1;
+        box-shadow: 0 8px 24px rgba(30,45,65,.14);
+        z-index: 1080;
+    }
+
+        .leave-menu li {
+            display: block;
+            list-style: none !important;
+            margin: 0;
+            padding: 0;
+        }
+
+        .leave-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #34465e;
+            text-align: left;
+        }
+
+    .leave-card .dropdown {
+        position: relative;
+    }
+
+    .leave-card .dropdown-menu {
+        position: absolute;
+        display: none;
+    }
+
+        .leave-card .dropdown-menu.show {
+            display: block;
+        }
+
+    .leave-menu .dropdown-item {
+        border-radius: 4px;
+        padding: 8px 10px;
+        font-size: 13px;
+        color: #34465e;
+    }
+
+        .leave-menu .dropdown-item:hover, .leave-menu .dropdown-item:focus {
+            background: #e9eef5;
+            color: #26364a;
+        }
+
+        .leave-menu .dropdown-item:disabled {
+            color: #8b9299;
+            opacity: .65;
+        }
+
+    .leave-menu .dropdown-divider {
+        border-top-color: #d8e0ea;
+    }
+
+    .leave-menu .dropdown-item i {
+        width: 19px;
+        color: #718096;
+    }
+
+    .leave-menu .dropdown-item.text-danger, .leave-menu .dropdown-item.text-danger i {
+        color: #c84d58;
+    }
+
+    .leave-empty {
+        text-align: center;
+        padding: 55px 15px;
+        border: 1px dashed #dce4ed;
+        border-radius: 12px;
+        background: #fbfcfe;
+    }
+
+    .empty-icon {
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 13px;
+        border-radius: 15px;
+        background: #edf4ff;
+        color: #5b83c1;
+        font-size: 22px;
+    }
+
+    .leave-code-badge {
+        min-width: 58px;
+        max-width: 104px;
+        width: auto;
+        padding: 0 9px;
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .leave-loading {
+        text-align: center;
+        padding: 35px;
+        color: #7e8da1;
+        font-size: 13px;
+    }
+    /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+    #leaveEditModal,
+    #leaveConfirmModal,
+    #leaveMessageModal {
+        display: none !important;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        overflow-x: hidden;
+        overflow-y: auto;
+        outline: 0;
+        background: rgba(25, 38, 56, .42);
+    }
+
+        #leaveEditModal.show,
+        #leaveConfirmModal.show,
+        #leaveMessageModal.show {
+            display: block !important;
+        }
+    /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+    .d-none {
+        display: none !important;
+    }
+
+    #leaveEditModal .modal-dialog,
+    #leaveConfirmModal .modal-dialog,
+    #leaveMessageModal .modal-dialog {
+        position: relative;
+        width: auto;
+        margin: 1.75rem auto;
+        pointer-events: none;
+        max-width: 520px;
+        padding: 0 12px;
+    }
+
+    #leaveConfirmModal .modal-dialog {
+        max-width: 420px;
+    }
+
+    #leaveMessageModal .modal-dialog {
+        max-width: 390px;
+        min-height: calc(100% - 3.5rem);
+        margin: 1.75rem auto;
+        display: flex;
+        align-items: center;
+    }
+
+    #leaveEditModal .modal-content,
+    #leaveConfirmModal .modal-content,
+    #leaveMessageModal .modal-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        pointer-events: auto;
+        background: #fff;
+        background-clip: padding-box;
+        border: 1px solid rgba(0,0,0,.12);
+        border-radius: 14px;
+        outline: 0;
+    }
+
+    #leaveEditModal .modal-header,
+    #leaveConfirmModal .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 18px 22px;
+        border-bottom: 1px solid #e9eef4;
+    }
+
+    #leaveEditModal .modal-body,
+    #leaveConfirmModal .modal-body {
+        position: relative;
+        flex: 1 1 auto;
+        padding: 22px;
+        color: #34465e;
+    }
+
+    #leaveEditModal .modal-footer,
+    #leaveConfirmModal .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 22px;
+        border-top: 1px solid #edf1f5;
+    }
+
+    #leaveEditModal .btn,
+    #leaveConfirmModal .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+
+    #leaveEditModal .btn-primary,
+    #leaveConfirmModal .btn-primary {
+        color: #fff;
+        background: #3979c6;
+        border-color: #3979c6;
+    }
+
+    #leaveConfirmModal .btn-danger {
+        color: #fff;
+        background: #c94e59;
+        border-color: #c94e59;
+    }
+
+    #leaveEditModal .btn-light,
+    #leaveConfirmModal .btn-light {
+        color: #40516a;
+        background: #f5f7fa;
+        border-color: #dce3eb;
+    }
+
+    #leaveEditModal .btn:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
+    #leaveEditModal .form-control {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 11px;
+        color: #34465e;
+        background: #fff;
+        border: 1px solid #dfe6ee;
+        border-radius: 7px;
+        font: inherit;
+        font-size: 13px;
+    }
+
+    #leaveEditModal .form-label {
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    #leaveEditModal .mb-3 {
+        margin-bottom: 16px;
+    }
+
+    #leaveEditModal .mb-0 {
+        margin-bottom: 0;
+    }
+
+    #leaveEditModal .text-danger {
+        color: #c84d58;
+    }
+
+    #leaveEditModal .btn-close,
+    #leaveConfirmModal .btn-close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #68788e;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+        #leaveEditModal .btn-close::before,
+        #leaveConfirmModal .btn-close::before {
+            content: "×";
+        }
+
+    body.modal-open {
+        overflow: hidden;
+    }
+
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1990;
+        background: #192638;
+        opacity: .42;
+    }
+
+        .modal-backdrop.show {
+            opacity: .42;
+        }
+
+    @@media (max-width: 575.98px) {
+        #leaveEditModal .modal-dialog, #leaveConfirmModal .modal-dialog {
+            margin: .75rem auto;
+        }
+    }
+
+    .leave-modal {
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 15px 45px rgba(25,40,60,.18);
+    }
+
+    .leave-modal-header {
+        padding: 18px 22px;
+        background: #f5f8fc;
+        border-bottom: 1px solid #e9eef4;
+    }
+
+        .leave-modal-header .modal-title {
+            color: #2d3d52;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+    .leave-modal-footer {
+        padding: 14px 22px;
+        background: #fbfcfe;
+        border-top: 1px solid #edf1f5;
+    }
+
+    #updateLeave TypeForm .form-label {
+        color: #536277;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    #updateLeave TypeForm .form-control {
+        min-height: 40px;
+        border-color: #dfe6ee;
+        border-radius: 7px;
+        font-size: 13px;
+    }
+
+        #updateLeave TypeForm .form-control:focus {
+            border-color: #8eb3e8;
+            box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+        }
+
+    @@media (max-width: 1399.98px) {
+        .leave-card-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 1199.98px) {
+        .leave-card-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .leave-card-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .leave-card-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 991.98px) {
+        .leave-summary-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .leave-summary-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .leave-page {
+            padding: 16px 12px 24px;
+        }
+
+        .leave-heading-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .leave-toolbar-actions {
+            justify-content: flex-start;
+        }
+
+        .leave-search-row {
+            margin-top: 10px;
+        }
+
+        .leave-toolbar {
+            width: 100%;
+        }
+
+        .leave-search {
+            flex: 1;
+            width: auto;
+        }
+
+        .leave-refresh {
+            white-space: nowrap;
+        }
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+    .leave-master-dialog {
+        max-width: 1040px;
+    }
+
+    #leaveEditModal .leave-modal {
+        border: 1px solid #b7cbd9;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    #leaveEditModal .leave-modal-header {
+        background: #d7e7f2;
+        border-bottom: 1px solid #9fb8ca;
+        padding: 16px 26px;
+    }
+
+        #leaveEditModal .leave-modal-header .modal-title {
+            color: #172b3c;
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        #leaveEditModal .leave-modal-header .small {
+            display: none;
+        }
+
+    #leaveEditModal .leave-master-body {
+        background: #d7e7f2;
+        color: #1d3346;
+        padding: 18px 28px 24px !important;
+    }
+
+    #leaveEditModal .leave-master-section {
+        margin-bottom: 24px;
+    }
+
+    #leaveEditModal .leave-master-section-title {
+        color: #172b3c;
+        font-size: .94rem;
+        font-weight: 700;
+        margin: 0 0 14px;
+        padding: 0 0 7px;
+        border-bottom: 1px solid rgba(54,83,105,.28);
+    }
+
+    #leaveEditModal .leave-master-body .form-label,
+    #leaveEditModal .leave-master-body .form-check-label {
+        color: #20384d;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    #leaveEditModal .leave-master-body .form-control,
+    #leaveEditModal .leave-master-body .form-select {
+        min-height: 35px;
+        border-radius: 3px;
+        border: 1px solid #c5d0d8;
+        background-color: #f7f9fa;
+        font-size: .88rem;
+        box-shadow: none;
+    }
+
+    #leaveEditModal .leave-master-body .form-check-input {
+        margin-top: .22em;
+        cursor: pointer;
+    }
+
+    .leave-master-code-row {
+        display: grid;
+        grid-template-columns: 150px minmax(220px, 330px) 1fr;
+        align-items: center;
+        gap: 12px;
+        padding-left: 6%;
+    }
+
+        .leave-master-code-row > .form-label {
+            margin: 0;
+            text-align: right;
+        }
+
+    .leave-code-input-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .leave-code-input-group .form-control {
+            max-width: 290px;
+        }
+
+    .leave-code-lookup {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 36px;
+        border: 1px solid #aebbc5;
+        border-radius: 3px;
+        background: #f3f5f6;
+        color: #607487;
+        font-size: 22px;
+    }
+
+    .leave-lookup-search {
+        position: absolute;
+        right: 2px;
+        bottom: 1px;
+        font-size: 13px;
+    }
+
+    .leave-code-auto-note {
+        color: #607487;
+        font-size: .76rem;
+    }
+
+    .leave-details-grid {
+        display: grid;
+        grid-template-columns: 150px minmax(280px, 590px);
+        align-items: center;
+        gap: 9px 14px;
+        padding-left: 6%;
+    }
+
+        .leave-details-grid > .form-label {
+            text-align: right;
+            margin: 0;
+        }
+
+    .leave-accrual-row, .leave-applicability-row {
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        flex-wrap: wrap;
+        padding: 4px 3% 14px;
+    }
+
+    .leave-check-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+        .leave-check-inline .form-check-input {
+            flex: 0 0 auto;
+            margin: 0;
+        }
+
+        .leave-check-inline .form-check-label {
+            margin: 0;
+        }
+
+    .leave-frequency-inline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .leave-frequency-inline .form-label {
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .leave-frequency-inline .form-select {
+            width: 220px;
+        }
+
+    .leave-applicability-row {
+        border-bottom: 1px solid rgba(54,83,105,.28);
+        padding-top: 8px;
+        padding-bottom: 18px;
+        margin-bottom: 18px;
+    }
+
+    .leave-config-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 34px;
+    }
+
+    .leave-config-column {
+        min-width: 0;
+        padding: 0 10px;
+    }
+
+    .leave-config-heading {
+        margin-bottom: 12px;
+    }
+
+    .leave-config-field {
+        display: grid;
+        grid-template-columns: minmax(185px, 1fr) 115px;
+        align-items: center;
+        gap: 10px;
+        margin: 9px 0;
+    }
+
+        .leave-config-field .form-label {
+            margin: 0;
+            text-align: right;
+        }
+
+        .leave-config-field .form-control {
+            width: 115px;
+        }
+
+    .leave-config-check {
+        margin: 12px 0;
+    }
+
+    #leaveEditModal .leave-modal-footer {
+        background: #d7e7f2;
+        border-top: 1px solid #b4c8d7;
+        padding: 12px 26px;
+    }
+    /* Keep the desktop Leave Type form arrangement at every viewport size.
+           On narrow screens, the modal body scrolls horizontally instead of
+           reordering or stacking the fields. */
+    #leaveEditModal .leave-master-dialog {
+        width: min(1040px, calc(100vw - 24px));
+        max-width: 1040px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    #leaveEditModal .leave-master-body {
+        overflow-x: auto;
+    }
+
+        #leaveEditModal .leave-master-body > input,
+        #leaveEditModal .leave-master-body > section {
+            min-width: 820px;
+        }
+
+    #leaveEditModal .leave-master-code-row {
+        grid-template-columns: 150px minmax(220px, 330px) 1fr;
+        padding-left: 6%;
+    }
+
+    #leaveEditModal .leave-details-grid {
+        grid-template-columns: 150px minmax(280px, 590px);
+        padding-left: 6%;
+    }
+
+        #leaveEditModal .leave-master-code-row > .form-label,
+        #leaveEditModal .leave-details-grid > .form-label {
+            text-align: right;
+        }
+
+    #leaveEditModal .leave-accrual-row,
+    #leaveEditModal .leave-applicability-row {
+        align-items: center;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 36px;
+        padding-left: 3%;
+    }
+
+    #leaveEditModal .leave-frequency-inline {
+        flex-wrap: nowrap;
+    }
+
+    #leaveEditModal .leave-config-columns {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 34px;
+    }
+
+    #leaveEditModal .leave-config-field {
+        grid-template-columns: minmax(185px, 1fr) 115px;
+    }
+    @@media (max-width: 520px) {
+        #leaveEditModal .leave-master-dialog
+
+    {
+        width: calc(100vw - 12px);
+        margin: 6px auto;
+    }
+
+    #leaveEditModal .leave-master-body {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    }</style>
+
+<script>
+    (() => {
+        const page = document.getElementById('leavePage');
+        if (!page || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+
+        const urls = {
+            list: page.dataset.listUrl, create: page.dataset.createUrl,
+            update: page.dataset.updateUrl, status: page.dataset.statusUrl,
+            del: page.dataset.deleteUrl
+        };
+        const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value
+            || document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        const el = id => document.getElementById(id);
+        const cards = el('leaveCards');
+        const editModal = bootstrap.Modal.getOrCreateInstance(el('leaveEditModal'));
+        const confirmModal = bootstrap.Modal.getOrCreateInstance(el('leaveConfirmModal'));
+        const messageModal = bootstrap.Modal.getOrCreateInstance(el('leaveMessageModal'));
+        let items = [], pending = null, formMode = 'create', originalValues = '';
+
+        function get(obj, pascal, camel) { return obj?.[pascal] ?? obj?.[camel]; }
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[ch]));
+        }
+        function showMessage(message, isError = false) {
+            el('leaveMessageIcon').textContent = isError ? '!' : '✓';
+            el('leaveMessageIcon').classList.toggle('is-error', isError);
+            el('leaveMessageTitle').textContent = isError ? 'Unable to Complete' : 'Success';
+            el('leaveMessageText').textContent = message;
+            messageModal.show();
+        }
+        async function request(url, method = 'GET', body = null) {
+            if (!url) throw new Error('The Leave Type List endpoint is not configured.');
+            const headers = {'Accept':'application/json','X-Requested-With':'XMLHttpRequest'};
+            if (method !== 'GET') {
+                headers['Content-Type'] = 'application/json';
+                headers['RequestVerificationToken'] = token;
+            }
+            const response = await fetch(url, {
+                method, headers, credentials:'same-origin', cache:'no-store',
+                body: body ? JSON.stringify(body) : null
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.success === false)
+                throw new Error(data.message || `Leave Type request failed (${response.status}).`);
+            return data;
+        }
+        function render() {
+            const active = items.filter(x => get(x,'IsActive','isActive') === true);
+            const inactive = items.filter(x => get(x,'IsActive','isActive') !== true);
+            el('totalLeaveTypes').textContent = items.length;
+            el('activeLeaveTypes').textContent = active.length;
+            el('inactiveLeaveTypes').textContent = inactive.length;
+            el('leaveCount').textContent = `${items.length} leave type${items.length === 1 ? '' : 's'}`;
+            if (!items.length) {
+                cards.innerHTML = '<div class="leave-empty"><div class="leave-empty-icon"><i class="fa fa-calendar-days"></i></div><h5>No leave types found</h5><p class="text-muted mb-0">Select Action to create the first leave type.</p></div>';
+                return;
+            }
+            cards.innerHTML = items.map(x => {
+                const id = Number(get(x,'LeaveTypeID','leaveTypeID'));
+                const code = esc(get(x,'LeaveCode','leaveCode'));
+                const title = esc(get(x,'LeaveTypeTitle','leaveTypeTitle'));
+                const enabled = get(x,'IsActive','isActive') === true;
+                const paid = get(x,'IsPaid','isPaid') === true;
+                const accrual = get(x,'IsLeaveAccrualApplicable','isLeaveAccrualApplicable') === true;
+                const carry = get(x,'IsCarryForwardAllowed','isCarryForwardAllowed') === true;
+                const encash = get(x,'IsEncashmentAllowed','isEncashmentAllowed') === true;
+                return `<article class="leave-card">
+                    <div class="leave-card-top">
+                        <div class="leave-initial leave-code-badge" title="Leave Type Code">${code || '—'}</div>
+                        <div class="dropdown">
+                            <button class="leave-menu-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Leave type options"><i class="fa fa-ellipsis-v"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end leave-menu">
+                                <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}"><i class="fa fa-pencil"></i> Update</button></li>
+                                <li><button class="dropdown-item" type="button" data-action="${enabled ? 'disable' : 'enable'}" data-id="${id}"><i class="fa ${enabled ? 'fa-ban' : 'fa-check-circle'}"></i> ${enabled ? 'Disable' : 'Enable'}</button></li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}"><i class="fa fa-trash"></i> Delete</button></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h5 class="leave-card-title">${title}</h5>
+                    <div class="leave-code">Leave Type Code: <strong>${code}</strong></div>
+                    <div class="leave-card-divider"></div>
+                    <div class="leave-feature-row"><span>Paid Leave</span><strong>${paid ? 'Yes' : 'No'}</strong></div>
+                    <div class="leave-feature-row"><span>Accrual</span><strong>${accrual ? 'Applicable' : 'Not Applicable'}</strong></div>
+                    <div class="leave-feature-row"><span>Carry Forward</span><strong>${carry ? 'Allowed' : 'Not Allowed'}</strong></div>
+                    <div class="leave-feature-row"><span>Encashment</span><strong>${encash ? 'Allowed' : 'Not Allowed'}</strong></div>
+                    <div class="mt-2"><span class="leave-status ${enabled ? '' : 'inactive'}">${enabled ? 'Active' : 'Inactive'}</span></div>
+                </article>`;
+            }).join('');
+        }
+        async function load() {
+            cards.innerHTML = '<div class="leave-loading">Loading leave types...</div>';
+            try {
+                const data = await request(urls.list);
+                items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+                render();
+            } catch (error) {
+                cards.innerHTML = `<div class="leave-empty text-danger">${esc(error.message)}</div>`;
+                showMessage(error.message, true);
+            }
+        }
+        function readValues() {
+            return {
+                LeaveTypeTitle: el('leaveTitle').value.trim(),
+                IsPaid: el('leavePaid').value === 'true',
+                IsActive: el('leaveActive').value === 'true',
+                IsCarryForwardAllowed: el('leaveCarry').checked,
+                MaxCarryForwardAllowed: Math.max(0, Number(el('leaveCarryMax').value) || 0),
+                CarryForwardExpiryMonths: Math.max(0, Number(el('leaveCarryMonths').value) || 0),
+                IsCarryForwardExpiryApplicable: el('leaveCarryExpiry').checked,
+                IsEncashmentAllowed: el('leaveEncash').checked,
+                MaxLeaveDaysAllowedToEncash: Math.max(0, Number(el('leaveEncashMax').value) || 0),
+                IsEncashmentDuringEmploymentAllowed: el('leaveEncashEmployment').checked,
+                IsEncashmentAtResignationAllowed: el('leaveEncashResignation').checked,
+                IsLeaveAccrualApplicable: el('leaveAccrual').checked,
+                AccrualFrequency: Number(el('leaveFrequency').value) || 0,
+                IsApplicableDuringProbation: el('leaveProbation').checked,
+                IsApplicableDuringNoticePeriod: el('leaveNotice').checked
+            };
+        }
+        function writeValues(x) {
+            el('leaveTitle').value = get(x,'LeaveTypeTitle','leaveTypeTitle') || '';
+            el('leavePaid').value = String(get(x,'IsPaid','isPaid') === true);
+            el('leaveActive').value = String(get(x,'IsActive','isActive') === true);
+            el('leaveCarry').checked = get(x,'IsCarryForwardAllowed','isCarryForwardAllowed') === true;
+            el('leaveCarryMax').value = get(x,'MaxCarryForwardAllowed','maxCarryForwardAllowed') ?? 0;
+            el('leaveCarryMonths').value = get(x,'CarryForwardExpiryMonths','carryForwardExpiryMonths') ?? 0;
+            el('leaveCarryExpiry').checked = get(x,'IsCarryForwardExpiryApplicable','isCarryForwardExpiryApplicable') === true;
+            el('leaveEncash').checked = get(x,'IsEncashmentAllowed','isEncashmentAllowed') === true;
+            el('leaveEncashMax').value = get(x,'MaxLeaveDaysAllowedToEncash','maxLeaveDaysAllowedToEncash') ?? 0;
+            el('leaveEncashEmployment').checked = get(x,'IsEncashmentDuringEmploymentAllowed','isEncashmentDuringEmploymentAllowed') === true;
+            el('leaveEncashResignation').checked = get(x,'IsEncashmentAtResignationAllowed','isEncashmentAtResignationAllowed') === true;
+            el('leaveAccrual').checked = get(x,'IsLeaveAccrualApplicable','isLeaveAccrualApplicable') === true;
+            el('leaveFrequency').value = String(get(x,'AccrualFrequency','accrualFrequency') ?? 6);
+            el('leaveProbation').checked = get(x,'IsApplicableDuringProbation','isApplicableDuringProbation') === true;
+            el('leaveNotice').checked = get(x,'IsApplicableDuringNoticePeriod','isApplicableDuringNoticePeriod') === true;
+        }
+        function openCreate() {
+            formMode = 'create';
+            el('leaveForm').reset();
+            el('leaveId').value = '0';
+            el('leaveCodeWrap').style.display = 'none'; el('leaveCodeAutoNote').style.display = '';
+            el('leaveModalTitle').textContent = 'New Leave Type';
+            el('leaveModalSubtitle').textContent = 'Create a leave type and configure its rules';
+            el('leaveValidation').textContent = '';
+            el('leaveValidation').classList.add('d-none');
+            el('saveLeaveBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save Leave Type';
+            el('saveLeaveBtn').disabled = true;
+            originalValues = '';
+            editModal.show();
+        }
+        function openUpdate(id) {
+            const item = items.find(x => Number(get(x,'LeaveTypeID','leaveTypeID')) === Number(id));
+            if (!item) return;
+            formMode = 'update';
+            el('leaveId').value = get(item,'LeaveTypeID','leaveTypeID');
+            el('leaveCode').value = get(item,'LeaveCode','leaveCode') || '';
+            el('leaveCodeWrap').style.display = ''; el('leaveCodeAutoNote').style.display = 'none';
+            el('leaveModalTitle').textContent = 'Update Leave Type';
+            el('leaveModalSubtitle').textContent = `${get(item,'LeaveCode','leaveCode') || ''} · ${get(item,'LeaveTypeTitle','leaveTypeTitle') || ''}`;
+            writeValues(item);
+            el('leaveValidation').textContent = '';
+            el('leaveValidation').classList.add('d-none');
+            el('saveLeaveBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+            originalValues = JSON.stringify(readValues());
+            el('saveLeaveBtn').disabled = true;
+            editModal.show();
+        }
+        function updateSaveState() {
+            const values = JSON.stringify(readValues());
+            const valid = el('leaveTitle').value.trim().length > 0;
+            el('saveLeaveBtn').disabled = !valid || (formMode === 'update' && values === originalValues);
+        }
+        el('leaveForm').addEventListener('input', updateSaveState);
+        el('leaveForm').addEventListener('change', updateSaveState);
+        function askAction(action,id) {
+            const item = items.find(x => Number(get(x,'LeaveTypeID','leaveTypeID')) === Number(id));
+            if (!item) return;
+            pending = {action,id:Number(id),item};
+            el('leaveConfirmTitle').textContent = action === 'delete' ? 'Confirm Leave Type Delete' : action === 'enable' ? 'Confirm Leave Type Enable' : 'Confirm Leave Type Disable';
+            el('leaveConfirmText').textContent = action === 'delete'
+                ? 'Are you sure you want to permanently delete the following leave type?'
+                : `Are you sure you want to ${action} the following leave type?`;
+            el('leaveConfirmCode').textContent = get(item,'LeaveCode','leaveCode') || '—';
+            el('leaveConfirmName').textContent = get(item,'LeaveTypeTitle','leaveTypeTitle') || '—';
+            el('leaveConfirmPaid').textContent = get(item,'IsPaid','isPaid') === true ? 'Yes' : 'No';
+            el('leaveConfirmNote').textContent = action === 'delete'
+                ? 'This operation permanently deletes the leave type record.'
+                : action === 'enable' ? 'The leave type will be marked as active.' : 'The leave type will be marked as inactive.';
+            el('leaveConfirmYes').textContent = action === 'delete' ? 'Yes, Delete' : action === 'enable' ? 'Yes, Enable' : 'Yes, Disable';
+            el('leaveConfirmYes').className = action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+            confirmModal.show();
+        }
+        cards.addEventListener('click', event => {
+            const button = event.target.closest('[data-action]');
+            if (!button) return;
+            const {action,id} = button.dataset;
+            if (action === 'update') openUpdate(id); else askAction(action,id);
+        });
+        el('leaveForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = el('saveLeaveBtn');
+            const input = {LeaveTypeID:Number(el('leaveId').value) || 0, ...readValues()};
+            if (!input.LeaveTypeTitle) {
+                el('leaveValidation').textContent = 'Leave Type Title is required.';
+                el('leaveValidation').classList.remove('d-none'); return;
+            }
+            button.disabled = true;
+            try {
+                const result = await request(formMode === 'create' ? urls.create : urls.update,'POST',input);
+                editModal.hide(); await load();
+                showMessage(result.message || (formMode === 'create' ? 'Leave Type created successfully.' : 'Leave Type updated successfully.'));
+            } catch(error) {
+                el('leaveValidation').textContent = error.message;
+                el('leaveValidation').classList.remove('d-none');
+                button.disabled = false;
+            }
+        });
+        el('leaveConfirmYes').addEventListener('click', async () => {
+            if (!pending) return;
+            const button = el('leaveConfirmYes'), current = pending;
+            button.disabled = true;
+            try {
+                const url = current.action === 'delete' ? urls.del : urls.status;
+                const body = current.action === 'delete' ? {LeaveTypeID:current.id} : {LeaveTypeID:current.id,IsActive:current.action === 'enable'};
+                const result = await request(url,'POST',body);
+                confirmModal.hide(); pending = null; await load();
+                showMessage(result.message || `Leave Type ${current.action} successfully.`);
+            } catch(error) { showMessage(error.message,true); }
+            finally { button.disabled = false; }
+        });
+        const actionDropdown = el('leaveActionDropdownContainer');
+        const actionToggle = el('leaveActionToggle'), actionMenu = el('leaveActionMenu');
+        function setActionMenuOpen(open) {
+            actionMenu.hidden = !open;
+            actionToggle.setAttribute('aria-expanded',open ? 'true' : 'false');
+        }
+        actionToggle.addEventListener('click',event => {
+            event.preventDefault(); event.stopPropagation(); setActionMenuOpen(actionMenu.hidden);
+        });
+        document.addEventListener('click',event => { if (!actionDropdown.contains(event.target)) setActionMenuOpen(false); });
+        document.addEventListener('keydown',event => { if (event.key === 'Escape') setActionMenuOpen(false); });
+        el('newLeaveButton').addEventListener('click',() => { setActionMenuOpen(false); openCreate(); });
+        el('refreshLeave').addEventListener('click',load);
+        load();
+    })();
+</script>

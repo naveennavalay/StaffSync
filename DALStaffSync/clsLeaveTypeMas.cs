@@ -54,6 +54,11 @@ namespace DALStaffSync
             return LeaveTypeInfoList;
         }
 
+        public List<LeaveTypeInfoModel> GetAllLeaveTypeInfoList()
+        {
+            return objLeaveTypeMas.GetAllLeaveTypeInfoList();
+        }
+
         public int GetLeaveTypeMasInfoByName(string LeaveTypeTitle)
         {
             int LeaveTypeID = 0;

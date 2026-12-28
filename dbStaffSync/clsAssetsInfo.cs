@@ -910,7 +910,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM AssetMas " +
+                string strQuery = "UPDATE AssetMas SET IsDeleted = True " +
                                   " WHERE " +
                                         " AssetID = " + AssetID;
 
@@ -1000,7 +1000,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM AssetMasMoreDetails " +
+                string strQuery = "UPDATE AssetMasMoreDetails SET IsDeleted = True " +
                                   " WHERE " +
                                         " AssetID = " + AssetID;
 
@@ -1138,7 +1138,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM EmpAssetRequest " +
+                string strQuery = "UPDATE EmpAssetRequest SET IsDeleted = True " +
                                   "WHERE " +
                                   "AssetRequestID = " + AssetRequestID;
 

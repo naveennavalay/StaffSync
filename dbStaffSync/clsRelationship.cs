@@ -205,7 +205,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM RelationshipMas WHERE RelationshipID = " + txtRelationshipID.ToString().Trim();
+                string strQuery = "UPDATE RelationshipMas SET IsDeleted = True WHERE RelationshipID = " + txtRelationshipID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

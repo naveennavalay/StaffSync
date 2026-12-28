@@ -1235,7 +1235,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM SalProfileMas WHERE SalProfileID = " + txtSalaryProfileID;
+                string strQuery = "UPDATE SalProfileMas SET IsDeleted = True WHERE SalProfileID = " + txtSalaryProfileID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

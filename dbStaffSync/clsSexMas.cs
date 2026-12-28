@@ -150,7 +150,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM SexMas WHERE SexID = " + txtSexID.ToString().Trim();
+                string strQuery = "UPDATE SexMas SET IsDeleted = True WHERE SexID = " + txtSexID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

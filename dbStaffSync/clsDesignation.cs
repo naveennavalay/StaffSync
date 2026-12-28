@@ -279,7 +279,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM DesigMas WHERE DesignationID = " + txtDesignationID.ToString().Trim();
+                string strQuery = "UPDATE DesigMas SET IsDeleted = True WHERE DesignationID = " + txtDesignationID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

@@ -167,6 +167,34 @@ namespace dbStaffSync
             return LeaveTypeInfoList;
         }
 
+        // Web Master Data list: include active and inactive, excluding deleted records.
+        // Existing desktop GetLeaveTypeInfoList() behaviour is intentionally unchanged.
+        public List<LeaveTypeInfoModel> GetAllLeaveTypeInfoList()
+        {
+            var result = new List<LeaveTypeInfoModel>();
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = "SELECT * FROM LeaveTypeMas WHERE IsDelete = false ORDER BY OrderID";
+                    using (OleDbDataAdapter da = new OleDbDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+                        string json = JsonConvert.SerializeObject(dt);
+                        result = JsonConvert.DeserializeObject<List<LeaveTypeInfoModel>>(json) ?? new List<LeaveTypeInfoModel>();
+                    }
+                }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+            return result;
+        }
+
         public int GetLeaveTypeMasInfoByName(string LeaveTypeTitle)
         {
             int selectedLeaveTypeID = 0;
@@ -287,7 +315,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE FROM LeaveTypeMas WHERE LeaveTypeID = " + txtLeaveTypeID;
+                string strQuery = "UPDATE LeaveTypeMas SET IsDeleted = True WHERE LeaveTypeID = " + txtLeaveTypeID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

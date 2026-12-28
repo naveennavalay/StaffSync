@@ -202,7 +202,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM EmpTaxSchemeInfo WHERE EmpTaxSchemeID = " + txtEmpTaxSchemeID;
+                string strQuery = "UPDATE EmpTaxSchemeInfo SET IsDeleted = True WHERE EmpTaxSchemeID = " + txtEmpTaxSchemeID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

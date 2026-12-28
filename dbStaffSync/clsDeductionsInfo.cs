@@ -291,7 +291,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM DeductionHeaderMas WHERE DedID = " + txtDedID.ToString().Trim();
+                string strQuery = "UPDATE DeductionHeaderMas SET IsDeleted = True WHERE DedID = " + txtDedID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

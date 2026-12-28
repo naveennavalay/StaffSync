@@ -483,7 +483,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM AssetCategoryMas " +
+                string strQuery = "UPDATE AssetCategoryMas SET IsDeleted = True " +
                                   " WHERE " +
                                         " AssetCatMasID = " + intAssetCatMasID;
 

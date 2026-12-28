@@ -264,7 +264,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM ReimbursementHeaderMas WHERE ReimbID = " + txtReimbID.ToString().Trim();
+                string strQuery = "UPDATE ReimbursementHeaderMas SET IsDeleted = True WHERE ReimbID = " + txtReimbID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

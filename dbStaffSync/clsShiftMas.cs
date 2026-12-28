@@ -300,7 +300,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM ShiftMas WHERE ShiftID = " + ShiftID;
+                string strQuery = "UPDATE ShiftMas SET IsDeleted = True WHERE ShiftID = " + ShiftID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

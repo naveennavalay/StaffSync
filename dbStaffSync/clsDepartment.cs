@@ -223,7 +223,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM DepMas WHERE DepartmentID = " + txtDepID.ToString().Trim();
+                string strQuery = "UPDATE DepMas SET IsDeleted = True WHERE DepartmentID = " + txtDepID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

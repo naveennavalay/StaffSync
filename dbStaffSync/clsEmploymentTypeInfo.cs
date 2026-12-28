@@ -259,7 +259,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM EmpTypeInfo WHERE EmpTypeInfoID = " + txtEmpTypeInfoID;
+                string strQuery = "UPDATE EmpTypeInfo SET IsDeleted = True WHERE EmpTypeInfoID = " + txtEmpTypeInfoID;
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
