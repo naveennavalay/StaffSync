@@ -160,6 +160,7 @@
     <Compile Include="Controllers\AssetsListMasterDataManagementController.cs" />
     <Compile Include="Controllers\CompaniesListMasterDataManagementController.cs" />
     <Compile Include="Controllers\CountriesListMasterDataManagementController.cs" />
+    <Compile Include="Controllers\DeductionsListMasterDataManagementController.cs" />
     <Compile Include="Controllers\DesignationMasterDataManagementController.cs" />
     <Compile Include="Controllers\EarningsListMasterDataManagementController.cs" />
     <Compile Include="Controllers\EducationListMasterDataManagementController.cs" />

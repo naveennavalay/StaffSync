@@ -1,0 +1,1505 @@
+@{
+    ViewData["Title"] = "Deductions List";
+    var clientSlug = (string)(ViewBag.ClientSlug ?? "");
+}
+
+<div class="container-fluid deductions-page" id="deductionsPage"
+     data-list-url="@Url.Action("DeductionsListData", "DeductionsListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateDeduction", "DeductionsListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateDeduction", "DeductionsListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateDeductionStatus", "DeductionsListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteDeduction", "DeductionsListMasterDataManagement", new { client = clientSlug })">
+    @Html.AntiForgeryToken()
+
+    <div class="deductions-page-header mb-4">
+        <div class="deductions-heading-row">
+            <div>
+                <div class="deductions-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h2 class="deductions-heading mb-2">Deductions List</h2>
+                <div class="deductions-subtitle">Manage deductions and payroll deduction settings.</div>
+            </div>
+            <div class="deductions-toolbar-actions">
+                <div class="deductions-overview-label"><i class="fa fa-circle"></i> Deductions overview</div>
+                <div class="deductions-action-dropdown">
+                    <button type="button" class="deductions-action-toggle" id="deductionsActionToggle" aria-expanded="false">
+                        <i class="fa fa-bolt"></i> Action <span class="deductions-action-caret"></span>
+                    </button>
+                    <div class="deductions-action-menu" id="deductionsActionMenu" hidden>
+                        <button type="button" class="deductions-action-menu-item" id="newDeductionAction">
+                            <i class="fa fa-plus-circle"></i> New Deduction
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="deductions-page-refresh" id="refreshDeductionsButton">
+                    <i class="fa fa-refresh"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card deductions-summary-panel mb-4">
+        <div class="card-body">
+            <div class="deductions-summary-grid">
+                <div class="deductions-summary-card">
+                    <div class="deductions-summary-icon"><i class="fa fa-coins"></i></div>
+                    <div><div class="deductions-summary-label">Total Deductions</div><div class="deductions-summary-value" id="totalDeductionsCount">0</div></div>
+                </div>
+                <div class="deductions-summary-card active-card">
+                    <div class="deductions-summary-icon active"><i class="fa fa-check-circle"></i></div>
+                    <div><div class="deductions-summary-label">Active Deductions</div><div class="deductions-summary-value" id="activeDeductionsCount">0</div></div>
+                </div>
+                <div class="deductions-summary-card inactive-card">
+                    <div class="deductions-summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                    <div><div class="deductions-summary-label">Inactive Deductions</div><div class="deductions-summary-value" id="inactiveDeductionsCount">0</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="deductions-list-toolbar mb-3">
+        <div>
+            <div class="deductions-section-caption">DEDUCTIONS</div>
+            <div class="small text-muted" id="deductionsResultCount">Loading deductions...</div>
+        </div>
+    </div>
+    <div id="deductionsCards" class="deductions-card-grid" aria-live="polite">
+        <div class="deductions-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading deductions...</div>
+    </div>
+</div>
+
+<!-- New / Update Deduction -->
+<div class="modal fade" id="deductionEditModal" tabindex="-1" aria-labelledby="deductionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable deductions-master-dialog">
+        <div class="modal-content deductions-modal">
+            <div class="modal-header deductions-modal-header">
+                <div>
+                    <h5 class="modal-title" id="deductionModalTitle">New Deduction</h5>
+                    <div class="small text-muted" id="deductionModalSubtitle">Create a deduction item and configure its payroll settings.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="deductionForm" autocomplete="off">
+                <div class="modal-body p-4 deductions-master-body">
+                    <input type="hidden" id="editDedID" value="0" />
+
+                    <section class="deductions-master-section deductions-code-section" id="deductionCodeSection">
+                        <h6 class="deductions-master-section-title">Deduction Info</h6>
+                        <div class="deductions-code-row">
+                            <label for="editDedCode" class="form-label">Deduction Code</label>
+                            <input type="text" class="form-control" id="editDedCode" readonly placeholder="Generated automatically" />
+                        </div>
+                    </section>
+
+                    <section class="deductions-master-section">
+                        <h6 class="deductions-master-section-title">Deduction Details</h6>
+                        <div class="deductions-details-layout">
+                            <div class="deductions-detail-field deductions-title-field">
+                                <label for="editDedTitle" class="form-label">Deduction Title <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="editDedTitle" maxlength="100" required />
+                            </div>
+                            <div class="deductions-detail-field deductions-description-field">
+                                <label for="editDedDescription" class="form-label">Deduction Description <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="editDedDescription" rows="4" maxlength="255" required></textarea>
+                            </div>
+
+                            <div class="deductions-settings-grid">
+                                <div class="deductions-setting-field">
+                                    <label for="editVisibleInPayslip" class="form-label">Show in Payslip</label>
+                                    <select class="form-select" id="editVisibleInPayslip">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                                <div class="deductions-setting-field">
+                                    <label for="editIsFixed" class="form-label">Is Fixed</label>
+                                    <select class="form-select" id="editIsFixed">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                                <div class="deductions-setting-field">
+                                    <label for="editProrataBasis" class="form-label">Pro-rata Based</label>
+                                    <select class="form-select" id="editProrataBasis">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                                <div class="deductions-setting-field">
+                                    <label for="editMaxCap" class="form-label">Max. Cap</label>
+                                    <input type="number" class="form-control" id="editMaxCap" min="0" step="0.01" value="0" />
+                                </div>
+                                <div class="deductions-setting-field deductions-active-field">
+                                    <label for="editIsActive" class="form-label">Is Active</label>
+                                    <select class="form-select" id="editIsActive">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="deductionValidation" role="alert"></div>
+                </div>
+                <div class="modal-footer deductions-modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveDeductionButton" disabled><i class="fa fa-save me-1"></i> Save Deductions</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation -->
+<div class="modal fade" id="deductionConfirmModal" tabindex="-1" aria-labelledby="deductionConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content deduction-confirm-modal">
+            <div class="modal-header deduction-confirm-header">
+                <h5 class="modal-title" id="deductionConfirmTitle">Confirm Deductions Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body deduction-confirm-body">
+                <p class="deduction-confirm-question" id="deductionConfirmMessage"></p>
+                <div class="deduction-confirm-details">
+                    <div class="deduction-confirm-detail-row"><span>Deductions Code</span><strong id="confirmDeductionCode">—</strong></div>
+                    <div class="deduction-confirm-detail-row"><span>Deductions Title</span><strong id="confirmDeductionTitle">—</strong></div>
+                    <div class="deduction-confirm-detail-row"><span>Is Fixed</span><strong id="confirmDeductionFixed">—</strong></div>
+                </div>
+                <p class="deduction-confirm-note" id="deductionConfirmNote"></p>
+            </div>
+            <div class="modal-footer deduction-confirm-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelDeductionAction">No</button>
+                <button type="button" class="btn btn-primary" id="confirmDeductionAction">Yes, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Result message -->
+<div class="modal fade deductions-result-modal" id="deductionsResultModal" tabindex="-1" aria-labelledby="deductionsResultTitle" aria-hidden="true" hidden>
+    <div class="modal-dialog modal-dialog-centered deductions-result-dialog">
+        <div class="modal-content deductions-result-content">
+            <div class="modal-body text-center">
+                <div class="deductions-result-icon" id="deductionsResultIcon" aria-hidden="true">✓</div>
+                <h5 class="deductions-result-title" id="deductionsResultTitle">Success</h5>
+                <p class="deductions-result-message" id="deductionsResultMessage"></p>
+                <button type="button" class="btn btn-outline-secondary deductions-result-ok" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .deductions-page {
+        padding: 28px 30px 36px;
+        color: #26384a;
+    }
+
+    .deductions-heading-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+    }
+
+    .deductions-eyebrow, .deductions-section-caption {
+        color: #8995a4;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .deductions-heading {
+        color: #26384a;
+        font-size: 25px;
+        font-weight: 800;
+    }
+
+    .deductions-subtitle {
+        color: #718096;
+        font-size: 14px;
+    }
+
+    .deductions-toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        /* Align the overview, Action and Refresh controls with the Deductions List title,
+           rather than with the subtitle below it. */
+        margin-top: 18px;
+    }
+
+    .deductions-overview-label, .deductions-action-toggle, .deductions-page-refresh {
+        border: 1px solid #dce5ed;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .deductions-overview-label {
+        color: #477b68;
+        background: #f0faf5;
+    }
+
+        .deductions-overview-label i {
+            color: #42a782;
+            font-size: 9px;
+            margin-right: 7px;
+        }
+
+    .deductions-action-dropdown {
+        position: relative;
+    }
+
+    .deductions-action-toggle {
+        color: #fff;
+        background: #273b50;
+        border-color: #273b50;
+    }
+
+    .deductions-action-caret {
+        display: inline-block;
+        margin-left: 7px;
+        border: 4px solid transparent;
+        border-top-color: #fff;
+        transform: translateY(2px);
+    }
+
+    .deductions-action-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 1050;
+        min-width: 175px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        box-shadow: 0 10px 28px rgba(20,40,60,.16);
+        padding: 6px;
+    }
+
+        .deductions-action-menu[hidden] {
+            display: none;
+        }
+
+    .deductions-action-menu-item {
+        display: block;
+        width: 100%;
+        border: 0;
+        background: #fff;
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 6px;
+        color: #34465a;
+        font-size: 13px;
+    }
+
+        .deductions-action-menu-item:hover {
+            background: #f2f6fa;
+        }
+
+    .deductions-page-refresh {
+        background: #fff;
+        color: #40556b;
+    }
+
+    .deductions-summary-panel {
+        border: 1px solid #e7edf3;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(35,55,75,.04);
+    }
+
+    .deductions-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 14px;
+    }
+
+    .deductions-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 19px;
+        border: 1px solid #dce8f5;
+        border-left: 4px solid #5795cf;
+        border-radius: 12px;
+        background: #eef5ff;
+    }
+
+        .deductions-summary-card.active-card {
+            background: #effaf4;
+            border-color: #d8eee2;
+            border-left-color: #4aa783;
+        }
+
+        .deductions-summary-card.inactive-card {
+            background: #fff6e9;
+            border-color: #f2e5ce;
+            border-left-color: #d5a13e;
+        }
+
+    .deductions-summary-icon {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        color: #5287bd;
+        background: #fff;
+        font-size: 17px;
+    }
+
+        .deductions-summary-icon.active {
+            color: #399a70;
+        }
+
+        .deductions-summary-icon.inactive {
+            color: #c28b2c;
+        }
+
+    .deductions-summary-label {
+        color: #8290a0;
+        font-size: 12px;
+    }
+
+    .deductions-summary-value {
+        color: #273b50;
+        font-size: 25px;
+        line-height: 1.2;
+        font-weight: 800;
+    }
+
+    .deductions-list-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .deductions-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(270px,1fr));
+        gap: 16px;
+    }
+
+    .deductions-card {
+        position: relative;
+        border: 1px solid #e4eaf0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(35,55,75,.045);
+        padding: 18px;
+    }
+
+    .deductions-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .deductions-card-code {
+        color: #6283a2;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .5px;
+    }
+
+    /* Card context menu: keep hidden until its three-dot button is clicked.
+       Styling follows the established Assets List Bootstrap dropdown. */
+    .deductions-card .deductions-card-menu-wrap {
+        position: relative;
+        z-index: 1066;
+    }
+
+    .deductions-card-menu-button {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: #f5f7fa;
+        color: #66788a;
+        cursor: pointer;
+    }
+
+    .deductions-card-menu-button:hover,
+    .deductions-card-menu-button:focus {
+        background: #f1f5fa;
+        color: #34465e;
+        outline: none;
+    }
+
+    .deductions-card .deductions-card-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: auto;
+        z-index: 1067 !important;
+        min-width: 165px;
+        margin: 3px 0 0;
+        padding: 6px;
+        list-style: none;
+        background: #f5f7fb;
+        border: 1px solid #e3e8ef;
+        border-radius: 7px;
+        box-shadow: 0 8px 24px rgba(30,45,65,.14);
+    }
+
+    .deductions-card .deductions-card-menu.show {
+        display: block;
+    }
+
+    .deductions-card .deductions-card-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        text-align: left;
+        font-size: 13px;
+        color: #34465e;
+        cursor: pointer;
+    }
+
+    .deductions-card .deductions-card-menu .dropdown-item i {
+        width: 15px;
+        color: #7b8797;
+    }
+
+    .deductions-card .deductions-card-menu .dropdown-item:hover,
+    .deductions-card .deductions-card-menu .dropdown-item:focus {
+        background: #e9eef5;
+        color: #26364a;
+    }
+
+    .deductions-card .deductions-card-menu .dropdown-item.text-danger,
+    .deductions-card .deductions-card-menu .dropdown-item.text-danger i {
+        color: #c6535d;
+    }
+
+    .deductions-card .deductions-card-menu .dropdown-divider {
+        height: 0;
+        margin: 5px 0;
+        border: 0;
+        border-top: 1px solid #d9dfe7;
+    }
+
+    .deductions-card-title {
+        margin: 12px 0 5px;
+        color: #2b3e52;
+        font-size: 17px;
+        font-weight: 750;
+    }
+
+    .deductions-card-description {
+        color: #778596;
+        font-size: 13px;
+        min-height: 38px;
+        white-space: pre-wrap;
+    }
+
+    .deductions-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 12px;
+    }
+
+    .deductions-chip {
+        padding: 5px 9px;
+        border-radius: 20px;
+        background: #f1f5f9;
+        color: #617386;
+        font-size: 11px;
+        font-weight: 650;
+    }
+
+    .deductions-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 12px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+        .deductions-status.active {
+            color: #399a70;
+        }
+
+        .deductions-status.inactive {
+            color: #c18b2d;
+        }
+
+    .deductions-loading, .deductions-empty {
+        padding: 30px;
+        text-align: center;
+        color: #8492a1;
+        border: 1px dashed #dce4ec;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .deductions-modal {
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 18px 55px rgba(15,30,45,.2);
+    }
+
+    .deductions-modal-header {
+        padding: 19px 23px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e9eef3;
+    }
+
+        .deductions-modal-header .modal-title {
+            color: #2d4054;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+    .deductions-edit-body {
+        padding: 22px 24px;
+    }
+
+    .deductions-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px 18px;
+    }
+
+    .deductions-field-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+        .deductions-field-row label {
+            color: #536477;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .deductions-field-row .form-control, .deductions-field-row .form-select {
+            border: 1px solid #dce4eb;
+            border-radius: 8px;
+            min-height: 40px;
+            font-size: 13px;
+        }
+
+    .deductions-field-wide {
+        grid-column: 1/-1;
+    }
+
+    .deductions-subsection-title {
+        color: #41566b;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 13px;
+    }
+
+    .deductions-options-panel {
+        margin-top: 21px;
+        padding: 16px;
+        border: 1px solid #e7edf2;
+        border-radius: 10px;
+        background: #fafbfd;
+    }
+
+    .deductions-check-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+    }
+
+        .deductions-check-grid .form-check-label {
+            color: #536477;
+            font-size: 13px;
+        }
+
+    .deductions-modal-footer {
+        border-top: 1px solid #e9eef3;
+        padding: 14px 23px;
+    }
+
+    .deductions-confirm-details {
+        padding: 12px;
+        border-radius: 9px;
+        background: #f5f8fb;
+    }
+
+        .deductions-confirm-details div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 0;
+            font-size: 13px;
+        }
+
+        .deductions-confirm-details span {
+            color: #8390a0;
+        }
+
+        .deductions-confirm-details strong {
+            color: #354a60;
+            text-align: right;
+        }
+
+    .deductions-result-icon {
+        font-size: 38px;
+        color: #42a77b;
+    }
+    @@media(max - width:900px) {
+        .deductions-heading-row
+
+    {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .deductions-toolbar-actions {
+        flex-wrap: wrap;
+        margin-top: 0;
+    }
+
+    .deductions-summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    }
+    @@media(max - width:600px) {
+        .deductions-page
+
+    {
+        padding: 20px 12px;
+    }
+
+    .deductions-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .deductions-field-wide {
+        grid-column: auto;
+    }
+
+    }
+
+    /* Deductions popup follows the established Master Data popup layout. */
+    #deductionEditModal .deductions-master-dialog {
+        width: calc(100% - 32px);
+        max-width: 900px;
+        margin: 1.75rem auto;
+    }
+
+    #deductionEditModal .deductions-modal {
+        width: 100%;
+        border: 1px solid #dce5ed;
+        border-radius: 12px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25, 45, 65, .18);
+    }
+
+    #deductionEditModal .deductions-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 20px 24px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e5ebf1;
+    }
+
+    #deductionEditModal .deductions-modal-header .modal-title {
+        margin: 0 0 5px;
+        color: #30465a;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    #deductionEditModal .deductions-modal-header .small {
+        font-size: 13px;
+    }
+
+    #deductionEditModal .deductions-master-body {
+        padding: 22px 26px !important;
+        background: #fff;
+    }
+
+    #deductionEditModal .deductions-master-section + .deductions-master-section {
+        margin-top: 25px;
+    }
+
+    #deductionEditModal .deductions-master-section-title {
+        margin: 0 0 16px;
+        color: #263b50;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    #deductionEditModal .deductions-code-row {
+        display: grid;
+        grid-template-columns: 155px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        max-width: 560px;
+    }
+
+    #deductionEditModal .form-label {
+        margin: 0;
+        color: #34495e;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    #deductionEditModal .deductions-details-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 15px;
+    }
+
+    #deductionEditModal .deductions-detail-field,
+    #deductionEditModal .deductions-setting-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    #deductionEditModal .deductions-description-field textarea {
+        min-height: 92px;
+        resize: vertical;
+    }
+
+    #deductionEditModal .form-control,
+    #deductionEditModal .form-select {
+        width: 100%;
+        min-height: 38px;
+        border: 1px solid #ced8e2;
+        border-radius: 4px;
+        color: #263746;
+        background-color: #fff;
+        font-size: 13px;
+        box-shadow: none;
+    }
+
+    #deductionEditModal .form-control:focus,
+    #deductionEditModal .form-select:focus {
+        border-color: #86b7d8;
+        box-shadow: 0 0 0 .15rem rgba(48, 125, 173, .12);
+    }
+
+    #deductionEditModal #editDedCode {
+        background: #f7f9fb;
+    }
+
+    #deductionEditModal .deductions-settings-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 34px;
+        row-gap: 14px;
+        max-width: 680px;
+        padding-top: 3px;
+    }
+
+    #deductionEditModal .deductions-active-field {
+        max-width: calc(50% - 17px);
+    }
+
+    #deductionEditModal .deductions-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 14px 24px;
+        border-top: 1px solid #e5ebf1;
+        background: #fbfcfd;
+    }
+
+    #deductionEditModal .deductions-modal-footer .btn {
+        min-width: 90px;
+        border-radius: 5px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    @@media (max-width: 640px) {
+        #deductionEditModal .deductions-master-dialog {
+            width: calc(100% - 16px);
+            margin: 8px auto;
+        }
+
+        #deductionEditModal .deductions-master-body {
+            padding: 18px 16px !important;
+        }
+
+        #deductionEditModal .deductions-code-row {
+            grid-template-columns: 1fr;
+            gap: 7px;
+        }
+
+        #deductionEditModal .deductions-settings-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        #deductionEditModal .deductions-active-field {
+            max-width: none;
+        }
+    }
+
+    .deduction-confirm-modal {
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24);
+    }
+
+    .deduction-confirm-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+    .deduction-confirm-header .modal-title {
+        margin: 0;
+        color: #343f50;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .deduction-confirm-body {
+        padding: 20px;
+        background: #fff;
+        color: #34465e;
+    }
+
+    .deduction-confirm-question {
+        margin: 0 0 14px;
+        color: #596579;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .deduction-confirm-details {
+        padding: 13px 14px;
+        background: #f7f9fc;
+        border: 1px solid #e6ebf1;
+        border-radius: 7px;
+    }
+
+    .deduction-confirm-detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        font-size: 13px;
+    }
+
+    .deduction-confirm-detail-row span {
+        color: #758196;
+    }
+
+    .deduction-confirm-detail-row strong {
+        color: #34465e;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .deduction-confirm-note {
+        margin: 14px 0 0;
+        color: #758196;
+        font-size: 12px;
+    }
+
+    .deduction-confirm-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 20px;
+        border-top: 1px solid #edf1f5;
+        background: #fff;
+    }
+
+    #deductionConfirmModal .modal-dialog {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: calc(100% - 3.5rem);
+        max-width: 420px;
+        width: calc(100% - 24px);
+        margin: 1.75rem auto;
+        pointer-events: none;
+    }
+
+    #deductionConfirmModal .modal-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        pointer-events: auto;
+        background: #fff;
+        background-clip: padding-box;
+        border: 1px solid rgba(0,0,0,.12);
+        border-radius: 12px;
+        outline: 0;
+    }
+
+    #deductionConfirmModal .modal-header,
+    #deductionConfirmModal .modal-footer {
+        display: flex;
+        align-items: center;
+    }
+
+    #deductionConfirmModal .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 7px 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    #deductionConfirmModal.show {
+        background: rgba(25, 38, 56, .42);
+    }
+
+    /* Modal visibility safety: dialogs must never render in normal page flow. */
+    #deductionEditModal, #deductionConfirmModal, #deductionsResultModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1055;
+        overflow-x: hidden;
+        overflow-y: auto;
+        outline: 0;
+    }
+
+        #deductionEditModal.show, #deductionConfirmModal.show, #deductionsResultModal.show {
+            display: block;
+        }
+
+    .deductions-modal-fallback-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+        background: rgba(15, 23, 42, .58);
+    }
+
+    body.deductions-modal-open {
+        overflow: hidden;
+    }
+
+
+    /* Match the Assets List modal stacking, opacity and viewport behaviour.
+       The dialog must sit above every card/menu layer, including the three-dot menus. */
+    .modal-backdrop {
+        z-index: 2050 !important;
+        opacity: .42 !important;
+        background-color: #1b2736 !important;
+    }
+
+    .deductions-modal-fallback-backdrop {
+        z-index: 2050 !important;
+        background: rgba(27, 39, 54, .42) !important;
+    }
+
+    #deductionEditModal,
+    #deductionConfirmModal,
+    #deductionsResultModal {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2055 !important;
+        display: none !important;
+        width: 100%;
+        height: 100%;
+        padding: 18px 14px !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        background: rgba(27, 39, 54, .42) !important;
+        opacity: 1 !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #deductionEditModal.show,
+    #deductionConfirmModal.show,
+    #deductionsResultModal.show {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    #deductionEditModal .modal-dialog,
+    #deductionConfirmModal .modal-dialog,
+    #deductionsResultModal .modal-dialog {
+        position: relative !important;
+        width: 100% !important;
+        margin: auto !important;
+        transform: none !important;
+        pointer-events: none !important;
+    }
+
+    #deductionEditModal .modal-dialog {
+        max-width: 1040px !important;
+        max-height: calc(100vh - 36px) !important;
+    }
+
+    #deductionConfirmModal .modal-dialog {
+        max-width: 500px !important;
+    }
+
+    #deductionsResultModal .modal-dialog {
+        max-width: 420px !important;
+    }
+
+    #deductionEditModal .modal-content,
+    #deductionConfirmModal .modal-content,
+    #deductionsResultModal .modal-content {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-height: calc(100vh - 36px) !important;
+        overflow: hidden !important;
+        pointer-events: auto !important;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-clip: padding-box;
+        opacity: 1 !important;
+        border: 1px solid #dce5ed !important;
+        border-radius: 12px !important;
+        box-shadow: 0 18px 48px rgba(25, 40, 60, .24) !important;
+    }
+
+    #deductionEditModal .deductions-modal-header {
+        flex: 0 0 auto !important;
+        background: #f3f8fc !important;
+        background-color: #f3f8fc !important;
+        opacity: 1 !important;
+    }
+
+    #deductionEditModal #deductionForm {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+    }
+
+    #deductionEditModal .deductions-master-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: calc(100vh - 190px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-gutter: stable;
+    }
+
+    #deductionEditModal .deductions-modal-footer {
+        flex: 0 0 auto !important;
+        position: relative !important;
+        z-index: 1 !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+    }
+
+    #deductionEditModal .deductions-master-section,
+    #deductionEditModal .deductions-detail-field,
+    #deductionEditModal .deductions-setting-field,
+    #deductionEditModal .deductions-master-section-title,
+    #deductionEditModal label,
+    #deductionEditModal input,
+    #deductionEditModal textarea,
+    #deductionEditModal select,
+    #deductionEditModal button {
+        opacity: 1 !important;
+    }
+
+    body.modal-open,
+    body.deductions-modal-open {
+        overflow: hidden !important;
+    }
+
+    @@media (max-width: 767px) {
+        #deductionEditModal,
+        #deductionConfirmModal,
+        #deductionsResultModal {
+            padding: 10px !important;
+        }
+
+        #deductionEditModal .modal-dialog,
+        #deductionConfirmModal .modal-dialog,
+        #deductionsResultModal .modal-dialog {
+            max-height: calc(100vh - 20px) !important;
+        }
+
+        #deductionEditModal .modal-content,
+        #deductionConfirmModal .modal-content,
+        #deductionsResultModal .modal-content {
+            max-height: calc(100vh - 20px) !important;
+        }
+
+        #deductionEditModal .deductions-master-body {
+            max-height: calc(100vh - 150px) !important;
+        }
+    }
+
+
+    /* Deductions operation-result popup: match the Bootstrap result dialog used by Assets List. */
+    #deductionsResultModal[hidden],
+    #deductionsResultModal:not(.show) {
+        display: none !important;
+    }
+
+    #deductionsResultModal.show {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2065 !important;
+        width: 100%;
+        height: 100%;
+        padding: 18px 14px !important;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: rgba(27,39,54,.42) !important;
+        opacity: 1 !important;
+    }
+
+    #deductionsResultModal .deductions-result-dialog {
+        width: 100%;
+        max-width: 420px;
+        margin: auto !important;
+        pointer-events: none;
+    }
+
+    #deductionsResultModal .deductions-result-content {
+        width: 100%;
+        max-height: calc(100vh - 36px);
+        pointer-events: auto;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        opacity: 1 !important;
+        border: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 18px 48px rgba(25,40,60,.24) !important;
+        overflow: hidden;
+    }
+
+    #deductionsResultModal .deductions-result-content .modal-body {
+        padding: 22px 24px 20px !important;
+        background: #ffffff !important;
+        opacity: 1 !important;
+    }
+
+    #deductionsResultModal .deductions-result-icon {
+        color: #26364a;
+        font-size: 48px;
+        font-weight: 400;
+        line-height: 1.15;
+        margin-bottom: 8px;
+        opacity: 1 !important;
+    }
+
+    #deductionsResultModal .deductions-result-icon.is-error {
+        color: #dc3545 !important;
+    }
+
+    #deductionsResultModal .deductions-result-title {
+        color: #26364a;
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 10px;
+        opacity: 1 !important;
+    }
+
+    #deductionsResultModal .deductions-result-message {
+        color: #7b8490;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 0 0 18px;
+        opacity: 1 !important;
+    }
+
+    #deductionsResultModal .deductions-result-ok {
+        min-width: 72px;
+        padding: 7px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Fallback for layouts/environments where the Bootstrap bundle CDN is unavailable.
+        // Keeps dialogs hidden on initial page load and supports the show/hide calls below.
+        if (!window.bootstrap || !window.bootstrap.Modal) {
+            window.bootstrap = window.bootstrap || {};
+            window.bootstrap.Modal = class {
+                constructor(element) { this.element = element; }
+                show() {
+                    if (!this.element) return;
+                    this.element.classList.add('show');
+                    this.element.style.display = 'block';
+                    this.element.removeAttribute('aria-hidden');
+                    this.element.setAttribute('aria-modal', 'true');
+                    this.element.setAttribute('role', 'dialog');
+                    document.body.classList.add('deductions-modal-open');
+                    if (!document.querySelector('.deductions-modal-fallback-backdrop')) {
+                        const backdrop = document.createElement('div');
+                        backdrop.className = 'deductions-modal-fallback-backdrop';
+                        document.body.appendChild(backdrop);
+                        backdrop.addEventListener('click', () => this.hide());
+                    }
+                }
+                hide() {
+                    if (!this.element) return;
+                    this.element.classList.remove('show');
+                    this.element.style.display = 'none';
+                    this.element.setAttribute('aria-hidden', 'true');
+                    this.element.removeAttribute('aria-modal');
+                    document.querySelectorAll('.deductions-modal-fallback-backdrop').forEach(x => x.remove());
+                    document.body.classList.remove('deductions-modal-open');
+                }
+            };
+        }
+    </script>
+    <script>
+        (() => {
+            const page = document.getElementById('deductionsPage');
+            if (!page || !window.bootstrap) {
+                console.error('Deductions List: Bootstrap bundle is not available.');
+                return;
+            }
+            const byId = id => document.getElementById(id);
+            const editModal = new bootstrap.Modal(byId('deductionEditModal'));
+            const confirmModal = new bootstrap.Modal(byId('deductionConfirmModal'));
+            // Keep the result dialog at document.body level so page/card stacking
+            // contexts cannot cover it, matching the Assets List implementation.
+            const resultElement = byId('deductionsResultModal');
+            if (resultElement.parentElement !== document.body) document.body.appendChild(resultElement);
+            const resultModal = bootstrap.Modal.getOrCreateInstance(resultElement);
+            resultElement.addEventListener('hidden.bs.modal', function () {
+                resultElement.hidden = true;
+            });
+            const urls = {
+                list: page.dataset.listUrl, create: page.dataset.createUrl, update: page.dataset.updateUrl,
+                status: page.dataset.statusUrl, remove: page.dataset.deleteUrl
+            };
+            const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            let deductions = [], pending = null, changed = false;
+
+            async function request(url, method='GET', body=null) {
+                const headers = { 'Accept':'application/json' };
+                if (body) { headers['Content-Type']='application/json'; headers['RequestVerificationToken']=token; }
+                const response = await fetch(url, { method, credentials:'same-origin', headers, body: body ? JSON.stringify(body) : undefined });
+                const raw = await response.text();
+                let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
+                if (!response.ok || data.success === false) throw new Error(data.message || `Request failed (${response.status}).`);
+                return data;
+            }
+            function showResult(message, success=true) {
+                resultElement.hidden = false;
+                byId('deductionsResultIcon').textContent = success ? '✓' : '!';
+                byId('deductionsResultIcon').classList.toggle('is-error', !success);
+                byId('deductionsResultTitle').textContent = success ? 'Success' : 'Unable to complete';
+                byId('deductionsResultMessage').textContent = message || '';
+                resultModal.show();
+            }
+            function esc(value) {
+                return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            }
+            function render() {
+                byId('totalDeductionsCount').textContent = deductions.length;
+                byId('activeDeductionsCount').textContent = deductions.filter(x => x.IsActive).length;
+                byId('inactiveDeductionsCount').textContent = deductions.filter(x => !x.IsActive).length;
+                byId('deductionsResultCount').textContent = `${deductions.length} deduction(s)`;
+                if (!deductions.length) { byId('deductionsCards').innerHTML = '<div class="deductions-empty">No deductions found.</div>'; return; }
+                byId('deductionsCards').innerHTML = deductions.map(x => {
+                    const active = !!x.IsActive;
+                    return `<article class="deductions-card" data-id="${Number(x.DedID)}">
+                        <div class="deductions-card-top">
+                            <span class="deductions-card-code">${esc(x.DedCode || '—')}</span>
+                            <div class="dropdown deductions-card-menu-wrap">
+                                <button type="button" class="deductions-card-menu-button" data-menu-toggle="${Number(x.DedID)}" aria-expanded="false" aria-haspopup="true" aria-label="Deduction actions"><i class="fa fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end deductions-card-menu" data-menu="${Number(x.DedID)}" role="menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${Number(x.DedID)}"><i class="fa fa-pencil me-2"></i>Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${active?'disable':'enable'}" data-id="${Number(x.DedID)}"><i class="fa ${active?'fa-ban':'fa-check-circle'} me-2"></i>${active?'Disable':'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${Number(x.DedID)}"><i class="fa fa-trash me-2"></i>Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h3 class="deductions-card-title">${esc(x.DedTitle)}</h3>
+                        <div class="deductions-card-description">${esc(x.DedDescription)}</div>
+                        <div class="deductions-card-meta">
+                            <span class="deductions-chip">${x.IsFixed?'Fixed':'Variable'}</span>
+                            <span class="deductions-chip">Max Cap: ${esc(x.MaxCap ?? 0)}</span>
+                            ${x.VisibleInPayslip?'<span class="deductions-chip">Payslip</span>':''}
+                            ${x.ProrataBasis?'<span class="deductions-chip">Pro-rata</span>':''}
+                        </div>
+                        <div class="deductions-status ${active?'active':'inactive'}"><i class="fa fa-circle"></i> ${active?'Active':'Inactive'}</div>
+                    </article>`;
+                }).join('');
+            }
+            async function load() {
+                byId('deductionsCards').innerHTML = '<div class="deductions-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading deductions...</div>';
+                try {
+                    const data = await request(urls.list);
+                    deductions = Array.isArray(data.items) ? data.items : [];
+                    render();
+                } catch (error) {
+                    byId('deductionsCards').innerHTML = `<div class="deductions-empty text-danger">${esc(error.message)}</div>`;
+                    byId('deductionsResultCount').textContent = 'Unable to load deductions';
+                }
+            }
+            function setForm(item=null) {
+                byId('deductionForm').reset();
+                byId('editDedID').value = item?.DedID ?? 0;
+                byId('editDedCode').value = item?.DedCode ?? '';
+                byId('editDedTitle').value = item?.DedTitle ?? '';
+                byId('editDedDescription').value = item?.DedDescription ?? '';
+                byId('editIsFixed').value = String(item?.IsFixed ?? true);
+                byId('editIsActive').value = String(item?.IsActive ?? true);
+                byId('editMaxCap').value = item?.MaxCap ?? 0;
+                byId('editVisibleInPayslip').value = String(item?.VisibleInPayslip ?? false);
+                byId('editProrataBasis').value = String(item?.ProrataBasis ?? false);
+                byId('editDedCode').placeholder = item ? '' : 'Generated automatically';
+                byId('editDedCode').disabled = !item;
+                byId('deductionCodeSection').style.display = item ? '' : 'none';
+                byId('deductionModalTitle').textContent = item ? 'Update Deduction' : 'New Deduction';
+                byId('deductionModalSubtitle').textContent = item ? 'Update the deductions master information.' : 'Create a deduction item and configure its payroll settings.';
+                byId('saveDeductionButton').disabled = true;
+                byId('deductionValidation').classList.add('d-none');
+                changed = false;
+            }
+            function openEdit(item=null) { setForm(item); editModal.show(); }
+            function openConfirm(item, action) {
+                pending = { id:item.DedID, action };
+                byId('deductionConfirmTitle').textContent = action==='delete'?'Confirm Deductions Delete':(action==='disable'?'Confirm Deductions Disable':'Confirm Deductions Enable');
+                byId('deductionConfirmMessage').textContent = action==='delete'
+                    ? 'Are you sure you want to permanently delete the following deductions record?'
+                    : `Are you sure you want to ${action} the following deductions record?`;
+                byId('confirmDeductionCode').textContent = item.DedCode || '—';
+                byId('confirmDeductionTitle').textContent = item.DedTitle || '—';
+                byId('confirmDeductionFixed').textContent = item.IsFixed === true ? 'Yes' : 'No';
+                byId('deductionConfirmNote').textContent = action==='delete'
+                    ? 'This operation permanently deletes the deductions record.'
+                    : action==='enable' ? 'The deductions item will be marked as active.' : 'The deductions item will be marked as inactive.';
+                const button = byId('confirmDeductionAction');
+                button.textContent = action==='delete'?'Yes, Delete':(action==='disable'?'Yes, Disable':'Yes, Enable');
+                button.className = action==='delete' ? 'btn btn-danger' : 'btn btn-primary';
+                confirmModal.show();
+            }
+            byId('deductionsActionToggle').addEventListener('click', () => {
+                const menu=byId('deductionsActionMenu'); menu.hidden=!menu.hidden;
+                byId('deductionsActionToggle').setAttribute('aria-expanded',String(!menu.hidden));
+            });
+            document.addEventListener('click', event => {
+                if (!event.target.closest('.deductions-action-dropdown')) {
+                    byId('deductionsActionMenu').hidden = true;
+                    byId('deductionsActionToggle').setAttribute('aria-expanded', 'false');
+                }
+
+                const toggle = event.target.closest('.deductions-card-menu-button');
+                if (toggle) {
+                    const menu = toggle.parentElement.querySelector('.deductions-card-menu');
+                    const willOpen = !menu.classList.contains('show');
+
+                    document.querySelectorAll('.deductions-card-menu.show').forEach(openMenu => {
+                        openMenu.classList.remove('show');
+                    });
+                    document.querySelectorAll('.deductions-card-menu-button[aria-expanded="true"]').forEach(openButton => {
+                        openButton.setAttribute('aria-expanded', 'false');
+                    });
+
+                    if (willOpen) {
+                        menu.classList.add('show');
+                        toggle.setAttribute('aria-expanded', 'true');
+                    }
+                    event.stopPropagation();
+                    return;
+                }
+
+                const actionButton = event.target.closest('.deductions-card-menu [data-action][data-id]');
+                if (actionButton) {
+                    const item = deductions.find(x => Number(x.DedID) === Number(actionButton.dataset.id));
+                    if (!item) return;
+
+                    const menu = actionButton.closest('.deductions-card-menu');
+                    if (menu) menu.classList.remove('show');
+                    const menuToggle = actionButton.closest('.deductions-card-menu-wrap')?.querySelector('.deductions-card-menu-button');
+                    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+
+                    if (actionButton.dataset.action === 'update') openEdit(item);
+                    else openConfirm(item, actionButton.dataset.action);
+                    return;
+                }
+
+                if (!event.target.closest('.deductions-card-menu-wrap')) {
+                    document.querySelectorAll('.deductions-card-menu.show').forEach(openMenu => {
+                        openMenu.classList.remove('show');
+                    });
+                    document.querySelectorAll('.deductions-card-menu-button[aria-expanded="true"]').forEach(menuToggle => {
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    });
+                }
+            });
+            byId('newDeductionAction').addEventListener('click',()=>openEdit());
+            byId('refreshDeductionsButton').addEventListener('click',load);
+            byId('deductionForm').addEventListener('input',()=>{changed=true;byId('saveDeductionButton').disabled=false;});
+            byId('deductionForm').addEventListener('change',()=>{changed=true;byId('saveDeductionButton').disabled=false;});
+            byId('deductionForm').addEventListener('submit',async event=>{
+                event.preventDefault();
+                const input={
+                    DedID:Number(byId('editDedID').value), DedCode:byId('editDedCode').value,
+                    DedTitle:byId('editDedTitle').value.trim(), DedDescription:byId('editDedDescription').value.trim(),
+                    IsFixed:byId('editIsFixed').value==='true', IsActive:byId('editIsActive').value==='true',
+                    MaxCap:Number(byId('editMaxCap').value||0), VisibleInPayslip:byId('editVisibleInPayslip').value === 'true',
+                    ProrataBasis:byId('editProrataBasis').value === 'true'
+                };
+                if(!input.DedTitle||!input.DedDescription||input.MaxCap<0){
+                    byId('deductionValidation').textContent='Enter Deduction Title and Description, and ensure Maximum Cap is not negative.';
+                    byId('deductionValidation').classList.remove('d-none'); return;
+                }
+                try {
+                    const isUpdate=input.DedID>0;
+                    const data=await request(isUpdate?urls.update:urls.create,'POST',input);
+                    editModal.hide(); await load(); showResult(data.message||'Deduction saved successfully.');
+                } catch(error) {
+                    byId('deductionValidation').textContent=error.message;
+                    byId('deductionValidation').classList.remove('d-none');
+                }
+            });
+            byId('confirmDeductionAction').addEventListener('click',async()=>{
+                if(!pending)return;
+                const action=pending.action, item=deductions.find(x=>Number(x.DedID)===Number(pending.id));
+                const body={DedID:Number(pending.id),IsActive:action==='enable'};
+                try {
+                    let data;
+                    if(action==='delete') data=await request(urls.remove,'POST',body);
+                    else data=await request(urls.status,'POST',body);
+                    confirmModal.hide(); pending=null; await load(); showResult(data.message||'Action completed successfully.');
+                } catch(error) { confirmModal.hide(); pending=null; showResult(error.message,false); }
+            });
+            load();
+        })();
+    </script>
+}
