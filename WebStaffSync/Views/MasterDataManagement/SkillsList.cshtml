@@ -1,0 +1,1453 @@
+﻿@{
+    ViewData["Title"] = "Skills List";
+    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+}
+
+<div class="container-fluid skill-page" id="skillPage"
+     data-client="@clientSlug"
+     data-list-url="@Url.Action("SkillsListData", "SkillsListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateSkill", "SkillsListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateSkill", "SkillsListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateSkillStatus", "SkillsListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteSkill", "SkillsListMasterDataManagement", new { client = clientSlug })">
+    @Html.AntiForgeryToken()
+    <div class="skill-page-header mb-4">
+        <div class="skill-heading-row">
+            <div>
+                <div class="skill-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h3 class="skill-heading mb-1">Skills List</h3>
+                <div class="skill-subtitle">Manage skill details and their availability.</div>
+            </div>
+            <div class="skill-toolbar-actions">
+                <span class="skill-overview-label"><i class="fa fa-circle" aria-hidden="true"></i> Skills overview</span>
+                <div class="skill-action-dropdown" id="skillActionDropdownContainer">
+                    <button type="button" class="skill-action-toggle" id="skillActionToggle"
+                            aria-haspopup="true" aria-expanded="false" aria-controls="skillActionMenu">
+                        <span>Action</span><span class="skill-action-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="skill-action-menu" id="skillActionMenu" role="menu" aria-labelledby="skillActionToggle" hidden>
+                        <button type="button" class="skill-action-menu-item" role="menuitem" id="newSkillButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i> New Skill
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="skill-page-refresh" id="refreshSkill" title="Refresh skills">
+                    <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card skill-summary-panel mb-4">
+        <div class="card-body">
+            <div class="skill-summary-grid">
+                <div><div class="skill-summary-card">
+                    <div class="summary-icon"><i class="fa fa-lightbulb"></i></div>
+                    <div><div class="summary-label">Total Skills</div><div class="summary-value" id="totalSkills">0</div></div>
+                </div></div>
+                <div><div class="skill-summary-card">
+                    <div class="summary-icon active"><i class="fa fa-check-circle"></i></div>
+                    <div><div class="summary-label">Active Skills</div><div class="summary-value" id="activeSkills">0</div></div>
+                </div></div>
+                <div><div class="skill-summary-card">
+                    <div class="summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                    <div><div class="summary-label">Inactive Skills</div><div class="summary-value" id="inactiveSkills">0</div></div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="section-caption">SKILLS</div>
+        <div class="small text-muted" id="skillCount"></div>
+    </div>
+    <div id="skillCards" class="skill-card-grid" aria-live="polite"></div>
+</div>
+
+<div class="modal fade" id="skillEditModal" tabindex="-1" aria-labelledby="skillModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content skill-modal">
+            <div class="modal-header skill-modal-header">
+                <div><h5 class="modal-title" id="skillModalTitle">New Skill</h5>
+                    <div class="small text-muted" id="skillModalSubtitle">Create a skill record</div></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="skillForm" autocomplete="off">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="skillId" value="0">
+                    <div class="mb-3" id="skillCodeWrap" style="display:none">
+                        <label for="skillCode" class="form-label">Skill Code</label>
+                        <input type="text" class="form-control" id="skillCode" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="skillTitle" class="form-label">Skill Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="skillTitle" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="skillInitial" class="form-label">Skill Initial <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="skillInitial" maxlength="255" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="skillActive" class="form-label">Is Active</label>
+                        <select class="form-select" id="skillActive">
+                            <option value="true">Yes</option><option value="false">No</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="skillValidation" role="alert"></div>
+                </div>
+                <div class="modal-footer skill-modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveSkillBtn" disabled>
+                        <i class="fa fa-save me-1"></i> Save Skill
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="skillConfirmModal" tabindex="-1" aria-labelledby="skillConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content skill-confirm-modal">
+            <div class="modal-header skill-confirm-header">
+                <h5 class="modal-title" id="skillConfirmTitle">Confirm Skill Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body skill-confirm-body">
+                <p class="skill-confirm-question" id="skillConfirmText"></p>
+                <div class="skill-confirm-details">
+                    <div class="skill-confirm-detail-row"><span>Skill Code</span><strong id="skillConfirmCode">—</strong></div>
+                    <div class="skill-confirm-detail-row"><span>Skill Title</span><strong id="skillConfirmName">—</strong></div>
+                    <div class="skill-confirm-detail-row"><span>Skill Initial</span><strong id="skillConfirmInitial">—</strong></div>
+                </div>
+                <p class="skill-confirm-note" id="skillConfirmNote"></p>
+            </div>
+            <div class="modal-footer skill-confirm-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelSkillAction">No</button>
+                <button type="button" class="btn btn-primary" id="skillConfirmYes">Yes, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade skill-result-modal" id="skillMessageModal" tabindex="-1" aria-labelledby="skillMessageTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered skill-result-dialog">
+        <div class="modal-content skill-result-content">
+            <div class="modal-body text-center">
+                <div class="skill-result-icon" id="skillMessageIcon" aria-hidden="true">✓</div>
+                <h5 class="skill-result-title" id="skillMessageTitle">Success</h5>
+                <p class="skill-result-message" id="skillMessageText"></p>
+                <button type="button" class="btn btn-outline-secondary skill-result-ok" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+        /* Bootstrap-style select fallback for layouts without Bootstrap CSS. */
+        #skillEditModal .form-select {
+            display: block;
+            width: 100%;
+            min-height: 38px;
+            padding: .375rem 2.25rem .375rem .75rem;
+            font-size: .9rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: #344054;
+            background-color: #fff;
+            border: 1px solid #d0d5dd;
+            border-radius: .5rem;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364758b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right .75rem center;
+            background-size: 16px 12px;
+            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        }
+        #skillEditModal .form-select:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .18);
+        }
+
+        #skillMessageModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+            #skillMessageModal .skill-result-dialog {
+                max-width: 390px;
+                min-height: calc(100% - 1rem);
+                display: flex;
+                align-items: center;
+            }
+
+            #skillMessageModal .modal-dialog {
+                pointer-events: none;
+            }
+
+            #skillMessageModal .modal-content {
+                pointer-events: auto;
+            }
+
+        .skill-result-content {
+            border: 0;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(25, 42, 70, .22);
+        }
+
+            .skill-result-content .modal-body {
+                padding: 22px 24px 20px;
+            }
+
+        .skill-result-icon {
+            color: #26364a;
+            font-size: 48px;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+            .skill-result-icon.is-error {
+                color: #dc3545;
+            }
+
+        .skill-result-title {
+            color: #26364a;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+
+        .skill-result-message {
+            color: #7b8490;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .skill-result-ok {
+            min-width: 92px;
+            padding: 3px 18px;
+            border-color: #929292;
+            color: #333;
+            border-radius: 5px;
+        }
+
+        .skill-page {
+            padding: 22px 24px 30px;
+            color: #26364a;
+        }
+
+        .skill-eyebrow {
+            color: #8292a8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.25px;
+            margin-bottom: 5px;
+        }
+
+        .skill-heading {
+            color: #25364b;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .skill-subtitle {
+            color: #8290a3;
+            font-size: 13px;
+        }
+
+        .skill-action-dropdown {
+            position: relative;
+            display: inline-block;
+            flex: 0 0 auto;
+            z-index: 1050;
+        }
+
+        .skill-action-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 8px 13px;
+            border: 1px solid #59636f;
+            border-radius: 6px;
+            background: #59636f;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            line-height: 1.35;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+            .skill-action-toggle:hover, .skill-action-toggle:focus {
+                background: #48525d;
+                border-color: #48525d;
+                color: #fff;
+                outline: none;
+            }
+
+        .skill-action-caret {
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid currentColor;
+        }
+
+        .skill-action-menu {
+            position: absolute;
+            top: calc(100% + 3px);
+            right: 0;
+            left: auto;
+            z-index: 1060;
+            min-width: 190px;
+            padding: 5px 0;
+            margin: 0;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 5px;
+            box-shadow: 0 5px 12px rgba(0,0,0,.16);
+        }
+
+            .skill-action-menu[hidden] {
+                display: none !important;
+            }
+
+        .skill-action-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 13px;
+            border: 0;
+            background: transparent;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .skill-action-menu-item > i {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                min-width: 18px;
+                color: #397fb5;
+                font-size: 1rem;
+            }
+
+            .skill-action-menu-item:hover, .skill-action-menu-item:focus {
+                background: #f3f6fa;
+                color: #245b88;
+                outline: none;
+            }
+
+        .skill-page-refresh {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5df;
+            border-radius: 6px;
+            background: #fff;
+            color: #34495e;
+            font: inherit;
+            font-size: .88rem;
+            cursor: pointer;
+        }
+
+            .skill-page-refresh:hover, .skill-page-refresh:focus {
+                background: #f3f6fa;
+                border-color: #aebdca;
+                outline: none;
+            }
+
+        .skill-page-header {
+            width: 100%;
+        }
+
+        .skill-heading-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .skill-overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #d8e9df;
+            border-radius: 6px;
+            background: #f1faf5;
+            color: #438566;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .skill-overview-label .fa-circle {
+                font-size: 8px;
+                color: #36a477;
+            }
+
+        .skill-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 25px;
+        }
+
+        .skill-search-row {
+            margin-top: 12px;
+        }
+
+        .skill-confirm-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25,40,60,.24);
+        }
+
+        .skill-confirm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+            .skill-confirm-header .modal-title {
+                margin: 0;
+                color: #343f50;
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .skill-confirm-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .skill-confirm-question {
+            margin: 0 0 14px;
+            color: #596579;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .skill-confirm-details {
+            padding: 13px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e6ebf1;
+            border-radius: 7px;
+        }
+
+        .skill-confirm-detail-row {
+            display: grid;
+            grid-template-columns: 132px 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+
+            .skill-confirm-detail-row span {
+                color: #7b8797;
+            }
+
+            .skill-confirm-detail-row strong {
+                color: #39465a;
+                font-weight: 600;
+                overflow-wrap: anywhere;
+            }
+
+        .skill-confirm-note {
+            margin: 14px 0 0;
+            color: #788496;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .skill-confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 20px;
+            background: #fff;
+            border-top: 1px solid #e8edf3;
+        }
+
+            .skill-confirm-footer .btn {
+                min-width: 82px;
+                padding: 8px 13px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .skill-confirm-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
+
+            .skill-confirm-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
+
+            .skill-confirm-footer .btn-danger {
+                color: #fff;
+                background: #dc3545;
+                border-color: #dc3545;
+            }
+
+        .skill-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .skill-search {
+            width: min(330px, 65vw);
+        }
+
+            .skill-search .input-group-text, .skill-search .form-control, .skill-search .btn {
+                background: #fff;
+                border-color: #e4eaf1;
+            }
+
+            .skill-search .input-group-text {
+                color: #8292a8;
+            }
+
+        .skill-summary-panel {
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(35, 55, 80, .045);
+        }
+
+            .skill-summary-panel > .card-body {
+                padding: 16px;
+            }
+
+        .skill-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .skill-summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 88px;
+            padding: 17px 19px;
+            background: #edf5ff;
+            border: 1px solid #dce9f8;
+            border-left: 4px solid #4b8bd1;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+        }
+
+        .skill-summary-grid > div:nth-child(2) .skill-summary-card {
+            background: #eaf8f1;
+            border-color: #d9efe4;
+            border-left-color: #3d9c78;
+        }
+
+        .skill-summary-grid > div:nth-child(3) .skill-summary-card {
+            background: #fff4e7;
+            border-color: #f5e7d2;
+            border-left-color: #d89b36;
+        }
+
+        .skill-summary-grid > div:nth-child(4) .skill-summary-card {
+            background: #f2efff;
+            border-color: #e6e0fb;
+            border-left-color: #8068c8;
+        }
+
+        .summary-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-size: 18px;
+        }
+
+            .summary-icon.employees {
+                background: #eaf7f5;
+                color: #299887;
+            }
+
+            .summary-icon.active {
+                background: #eef8f0;
+                color: #3d9a5b;
+            }
+
+            .summary-icon.inactive {
+                background: #eeeaff;
+                color: #8068c8;
+            }
+
+        .summary-label {
+            color: #8592a4;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .summary-value {
+            color: #26364a;
+            font-size: 23px;
+            line-height: 1.1;
+            font-weight: 700;
+        }
+
+        .section-caption {
+            color: #718096;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .skill-card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .skill-card {
+            height: 100%;
+            min-height: 205px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e7edf4;
+            border-radius: 13px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(35,55,80,.035);
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .skill-card {
+            overflow: visible;
+        }
+
+            .skill-card:has(.skill-menu.show) {
+                z-index: 1065;
+            }
+
+        .skill-card-grid {
+            position: relative;
+            overflow: visible;
+        }
+
+        #skillCards, .skill-list-content, .skill-page-content {
+            overflow: visible !important;
+        }
+
+        .skill-card-grid > .skill-card {
+            min-width: 0;
+        }
+
+        .skill-card .dropdown {
+            position: relative;
+            z-index: 1066;
+        }
+
+        .skill-card .dropdown-menu {
+            z-index: 1067 !important;
+        }
+
+            .skill-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .skill-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35,55,80,.09);
+        }
+
+        .skill-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .skill-initial {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #edf4ff;
+            color: #4779c8;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: .3px;
+        }
+
+        .skill-menu-button {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #75849a;
+        }
+
+            .skill-menu-button:hover, .skill-menu-button:focus {
+                background: #f1f5fa;
+                color: #34465e;
+            }
+
+        .skill-card-title {
+            color: #2d3d52;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 14px 0 4px;
+            padding-right: 8px;
+        }
+
+        .skill-code {
+            color: #8a97a8;
+            font-size: 12px;
+        }
+
+        .skill-card-divider {
+            border-top: 1px solid #edf1f5;
+            margin: 14px 0 12px;
+        }
+
+        .skill-initial-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #8290a3;
+            font-size: 12px;
+        }
+
+            .skill-initial-row strong {
+                color: #34465e;
+                font-size: 15px;
+            }
+
+        .skill-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #32915a;
+        }
+
+            .skill-status:before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #40ad6b;
+            }
+
+            .skill-status.inactive {
+                color: #a27b35;
+            }
+
+                .skill-status.inactive:before {
+                    background: #d6a84d;
+                }
+
+        .skill-menu {
+            min-width: 165px;
+            padding: 6px;
+            margin: 0;
+            list-style: none !important;
+            border: 1px solid #343a40;
+            border-radius: 7px;
+            background: #f5f7fb;
+            border-color: #e3e9f1;
+            box-shadow: 0 8px 24px rgba(30,45,65,.14);
+            z-index: 1080;
+        }
+
+            .skill-menu li {
+                display: block;
+                list-style: none !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .skill-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: #34465e;
+                text-align: left;
+            }
+
+        .skill-card .dropdown {
+            position: relative;
+        }
+
+        .skill-card .dropdown-menu {
+            position: absolute;
+            display: none;
+        }
+
+            .skill-card .dropdown-menu.show {
+                display: block;
+            }
+
+        .skill-menu .dropdown-item {
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #34465e;
+        }
+
+            .skill-menu .dropdown-item:hover, .skill-menu .dropdown-item:focus {
+                background: #e9eef5;
+                color: #26364a;
+            }
+
+            .skill-menu .dropdown-item:disabled {
+                color: #8b9299;
+                opacity: .65;
+            }
+
+        .skill-menu .dropdown-divider {
+            border-top-color: #d8e0ea;
+        }
+
+        .skill-menu .dropdown-item i {
+            width: 19px;
+            color: #718096;
+        }
+
+        .skill-menu .dropdown-item.text-danger, .skill-menu .dropdown-item.text-danger i {
+            color: #c84d58;
+        }
+
+        .skill-empty {
+            text-align: center;
+            padding: 55px 15px;
+            border: 1px dashed #dce4ed;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .empty-icon {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 13px;
+            border-radius: 15px;
+            background: #edf4ff;
+            color: #5b83c1;
+            font-size: 22px;
+        }
+
+        .skill-code-badge {
+            min-width: 58px;
+            max-width: 104px;
+            width: auto;
+            padding: 0 9px;
+            font-size: 11px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .skill-loading {
+            text-align: center;
+            padding: 35px;
+            color: #7e8da1;
+            font-size: 13px;
+        }
+        /* Keep Bootstrap modal presentation self-contained for layouts where bootstrap.css is absent. */
+        #skillEditModal,
+        #skillConfirmModal,
+        #skillMessageModal {
+            display: none !important;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+            background: rgba(25, 38, 56, .42);
+        }
+
+            #skillEditModal.show,
+            #skillConfirmModal.show,
+            #skillMessageModal.show {
+                display: block !important;
+            }
+        /* Bootstrap utility class fallback: the shared layout may not load bootstrap.css. */
+        .d-none {
+            display: none !important;
+        }
+
+        #skillEditModal .modal-dialog,
+        #skillConfirmModal .modal-dialog,
+        #skillMessageModal .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            pointer-events: none;
+            max-width: 520px;
+            padding: 0 12px;
+        }
+
+        #skillConfirmModal .modal-dialog {
+            max-width: 420px;
+        }
+
+        #skillMessageModal .modal-dialog {
+            max-width: 390px;
+            min-height: calc(100% - 3.5rem);
+            margin: 1.75rem auto;
+            display: flex;
+            align-items: center;
+        }
+
+        #skillEditModal .modal-content,
+        #skillConfirmModal .modal-content,
+        #skillMessageModal .modal-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            pointer-events: auto;
+            background: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.12);
+            border-radius: 14px;
+            outline: 0;
+        }
+
+        #skillEditModal .modal-header,
+        #skillConfirmModal .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+        #skillEditModal .modal-body,
+        #skillConfirmModal .modal-body {
+            position: relative;
+            flex: 1 1 auto;
+            padding: 22px;
+            color: #34465e;
+        }
+
+        #skillEditModal .modal-footer,
+        #skillConfirmModal .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 22px;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #skillEditModal .btn,
+        #skillConfirmModal .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+
+        #skillEditModal .btn-primary,
+        #skillConfirmModal .btn-primary {
+            color: #fff;
+            background: #3979c6;
+            border-color: #3979c6;
+        }
+
+        #skillConfirmModal .btn-danger {
+            color: #fff;
+            background: #c94e59;
+            border-color: #c94e59;
+        }
+
+        #skillEditModal .btn-light,
+        #skillConfirmModal .btn-light {
+            color: #40516a;
+            background: #f5f7fa;
+            border-color: #dce3eb;
+        }
+
+        #skillEditModal .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        #skillEditModal .form-control {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            color: #34465e;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        #skillEditModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #skillEditModal .mb-3 {
+            margin-bottom: 16px;
+        }
+
+        #skillEditModal .mb-0 {
+            margin-bottom: 0;
+        }
+
+        #skillEditModal .text-danger {
+            color: #c84d58;
+        }
+
+        #skillEditModal .btn-close,
+        #skillConfirmModal .btn-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #68788e;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+            #skillEditModal .btn-close::before,
+            #skillConfirmModal .btn-close::before {
+                content: "×";
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1990;
+            background: #192638;
+            opacity: .42;
+        }
+
+            .modal-backdrop.show {
+                opacity: .42;
+            }
+
+        @@media (max-width: 575.98px) {
+            #skillEditModal .modal-dialog, #skillConfirmModal .modal-dialog {
+                margin: .75rem auto;
+            }
+        }
+
+        .skill-modal {
+            border: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 15px 45px rgba(25,40,60,.18);
+        }
+
+        .skill-modal-header {
+            padding: 18px 22px;
+            background: #f5f8fc;
+            border-bottom: 1px solid #e9eef4;
+        }
+
+            .skill-modal-header .modal-title {
+                color: #2d3d52;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .skill-modal-footer {
+            padding: 14px 22px;
+            background: #fbfcfe;
+            border-top: 1px solid #edf1f5;
+        }
+
+        #updateSkillForm .form-label {
+            color: #536277;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        #updateSkillForm .form-control {
+            min-height: 40px;
+            border-color: #dfe6ee;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+            #updateSkillForm .form-control:focus {
+                border-color: #8eb3e8;
+                box-shadow: 0 0 0 .18rem rgba(71,121,200,.12);
+            }
+
+        @@media (max-width: 1399.98px) {
+            .skill-card-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 1199.98px) {
+            .skill-card-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .skill-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .skill-card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .skill-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .skill-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .skill-page {
+                padding: 16px 12px 24px;
+            }
+
+            .skill-heading-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .skill-toolbar-actions {
+                justify-content: flex-start;
+            }
+
+            .skill-search-row {
+                margin-top: 10px;
+            }
+
+            .skill-toolbar {
+                width: 100%;
+            }
+
+            .skill-search {
+                flex: 1;
+                width: auto;
+            }
+
+            .skill-refresh {
+                white-space: nowrap;
+            }
+        }
+    
+        
+        
+        .skill-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @@media (max-width: 900px) {
+            .skill-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @@media (max-width: 650px) {
+            .skill-summary-grid, .skill-card-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+            .skill-toolbar-actions { flex-wrap: wrap; }
+        }
+</style>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+    <script>
+        (() => {
+            const page = document.getElementById('skillPage');
+            if (!page) return;
+            if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                console.error('Bootstrap 5 JavaScript bundle is not loaded.');
+                return;
+            }
+            const urls = {
+                list: page.dataset.listUrl, create: page.dataset.createUrl,
+                update: page.dataset.updateUrl, status: page.dataset.statusUrl,
+                del: page.dataset.deleteUrl
+            };
+            const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value
+                || document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            const el = id => document.getElementById(id);
+            const cards = el('skillCards');
+            const editModal = bootstrap.Modal.getOrCreateInstance(el('skillEditModal'));
+            const confirmModal = bootstrap.Modal.getOrCreateInstance(el('skillConfirmModal'));
+            const messageModal = bootstrap.Modal.getOrCreateInstance(el('skillMessageModal'));
+            let items = [], pending = null, formMode = 'create', originalValues = '';
+
+            function get(obj, pascal, camel) { return obj?.[pascal] ?? obj?.[camel]; }
+            function esc(value) {
+                return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+                }[ch]));
+            }
+            function showMessage(message, isError = false) {
+                el('skillMessageIcon').textContent = isError ? '!' : '✓';
+                el('skillMessageIcon').classList.toggle('is-error', isError);
+                el('skillMessageTitle').textContent = isError ? 'Unable to Complete' : 'Success';
+                el('skillMessageText').textContent = message;
+                messageModal.show();
+            }
+            async function request(url, method = 'GET', body = null) {
+                if (!url) throw new Error('The Skills List endpoint is not configured.');
+                const headers = {'Accept':'application/json','X-Requested-With':'XMLHttpRequest'};
+                if (method !== 'GET') {
+                    headers['Content-Type'] = 'application/json';
+                    headers['RequestVerificationToken'] = token;
+                }
+                const response = await fetch(url, {
+                    method, headers, credentials:'same-origin', cache:'no-store',
+                    body: body ? JSON.stringify(body) : null
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.success === false)
+                    throw new Error(data.message || 'The skill operation could not be completed.');
+                return data;
+            }
+            function render() {
+                const active = items.filter(x => get(x,'IsActive','isActive') === true);
+                const inactive = items.filter(x => get(x,'IsActive','isActive') !== true);
+                el('totalSkills').textContent = items.length;
+                el('activeSkills').textContent = active.length;
+                el('inactiveSkills').textContent = inactive.length;
+                el('skillCount').textContent = `${items.length} ${items.length === 1 ? 'skill' : 'skills'}`;
+                if (!items.length) {
+                    cards.innerHTML = '<div class="skill-empty"><div class="skill-empty-icon"><i class="fa fa-lightbulb"></i></div><h5>No skills found</h5><p class="text-muted mb-0">Select Action to create the first skill.</p></div>';
+                    return;
+                }
+                cards.innerHTML = items.map(x => {
+                    const id = Number(get(x,'SkillID','skillID'));
+                    const code = esc(get(x,'SkillCode','skillCode'));
+                    const title = esc(get(x,'SkillTitle','skillTitle'));
+                    const initial = esc(get(x,'SkillInitial','skillInitial'));
+                    const enabled = get(x,'IsActive','isActive') === true;
+                    return `<article class="skill-card">
+                        <div class="skill-card-top">
+                            <div class="skill-initial skill-code-badge" title="Skill Code">${code || '—'}</div>
+                            <div class="dropdown">
+                                <button class="skill-menu-button" type="button" data-bs-toggle="dropdown"
+                                        aria-expanded="false" aria-label="Skill options"><i class="fa fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end skill-menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${id}"><i class="fa fa-pencil"></i> Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${enabled ? 'disable' : 'enable'}" data-id="${id}">
+                                        <i class="fa ${enabled ? 'fa-ban' : 'fa-check-circle'}"></i> ${enabled ? 'Disable' : 'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${id}"><i class="fa fa-trash"></i> Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h5 class="skill-card-title">${title}</h5>
+                        <div class="skill-code">Skill Code: <strong>${code}</strong></div>
+                        <div class="skill-card-divider"></div>
+                        <div class="skill-initial-row mt-auto"><span><i class="fa fa-lightbulb-marker me-1"></i> Skill Initial</span><strong>${initial || '—'}</strong></div>
+                        <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
+                            <span class="skill-status ${enabled ? '' : 'inactive'}">${enabled ? 'Active' : 'Inactive'}</span>
+                        </div>
+                    </article>`;
+                }).join('');
+            }
+            async function load() {
+                cards.innerHTML = '<div class="skill-loading">Loading skills...</div>';
+                try {
+                    const data = await request(urls.list);
+                    items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+                    render();
+                } catch (error) {
+                    cards.innerHTML = `<div class="skill-empty text-danger">${esc(error.message)}</div>`;
+                    showMessage(error.message, true);
+                }
+            }
+            function openCreate() {
+                formMode = 'create';
+                el('skillForm').reset();
+                el('skillId').value = '0';
+                el('skillCodeWrap').style.display = 'none';
+                el('skillModalTitle').textContent = 'New Skill';
+                el('skillModalSubtitle').textContent = 'Create a skill record';
+                el('skillValidation').textContent = '';
+                el('skillValidation').classList.add('d-none');
+                el('saveSkillBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save Skill';
+                el('saveSkillBtn').disabled = true;
+                originalValues = '';
+                editModal.show();
+            }
+            function openUpdate(id) {
+                const item = items.find(x => Number(get(x,'SkillID','skillID')) === Number(id));
+                if (!item) return;
+                formMode = 'update';
+                el('skillId').value = get(item,'SkillID','skillID');
+                el('skillCode').value = get(item,'SkillCode','skillCode') || '';
+                el('skillCodeWrap').style.display = '';
+                el('skillModalTitle').textContent = 'Update Skill';
+                el('skillModalSubtitle').textContent = `${get(item,'SkillCode','skillCode') || ''} · ${get(item,'SkillTitle','skillTitle') || ''}`;
+                el('skillTitle').value = get(item,'SkillTitle','skillTitle') || '';
+                el('skillInitial').value = get(item,'SkillInitial','skillInitial') || '';
+                el('skillActive').value = String(get(item,'IsActive','isActive') === true);
+                el('skillValidation').textContent = '';
+                el('skillValidation').classList.add('d-none');
+                el('saveSkillBtn').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
+                originalValues = JSON.stringify([el('skillTitle').value,el('skillInitial').value,el('skillActive').value]);
+                el('saveSkillBtn').disabled = true;
+                editModal.show();
+            }
+            function updateSaveSkill() {
+                const values = JSON.stringify([el('skillTitle').value.trim(),el('skillInitial').value.trim(),el('skillActive').value]);
+                const valid = el('skillTitle').value.trim() && el('skillInitial').value.trim();
+                el('saveSkillBtn').disabled = !valid || (formMode === 'update' && values === originalValues);
+            }
+            ['input','change'].forEach(evt => {
+                el('skillTitle').addEventListener(evt,updateSaveSkill);
+                el('skillInitial').addEventListener(evt,updateSaveSkill);
+                el('skillActive').addEventListener(evt,updateSaveSkill);
+            });
+            function askAction(action,id) {
+                const item = items.find(x => Number(get(x,'SkillID','skillID')) === Number(id));
+                if (!item) return;
+                pending = {action,id:Number(id),item};
+                const code = get(item,'SkillCode','skillCode') || '';
+                const title = get(item,'SkillTitle','skillTitle') || '';
+                const initial = get(item,'SkillInitial','skillInitial') || '';
+                el('skillConfirmTitle').textContent = action === 'delete' ? 'Confirm Skill Delete' :
+                    action === 'enable' ? 'Confirm Skill Enable' : 'Confirm Skill Disable';
+                el('skillConfirmText').textContent = action === 'delete'
+                    ? 'Are you sure you want to permanently delete the following skill?'
+                    : `Are you sure you want to ${action} the following skill?`;
+                el('skillConfirmCode').textContent = code;
+                el('skillConfirmName').textContent = title;
+                el('skillConfirmInitial').textContent = initial;
+                el('skillConfirmNote').textContent = action === 'delete'
+                    ? 'This operation permanently deletes the skill record, matching the desktop Skills Master.'
+                    : action === 'enable' ? 'The skill will be marked as active.' : 'The skill will be marked as inactive.';
+                el('skillConfirmYes').textContent = action === 'delete' ? 'Yes, Delete' : action === 'enable' ? 'Yes, Enable' : 'Yes, Disable';
+                el('skillConfirmYes').className = action === 'delete' ? 'btn btn-danger' : 'btn btn-primary';
+                confirmModal.show();
+            }
+            cards.addEventListener('click',event => {
+                const button = event.target.closest('[data-action]');
+                if (!button) return;
+                const {action,id} = button.dataset;
+                if (action === 'update') openUpdate(id); else askAction(action,id);
+            });
+            el('skillForm').addEventListener('submit',async event => {
+                event.preventDefault();
+                const button = el('saveSkillBtn');
+                const input = {
+                    SkillID:Number(el('skillId').value) || 0,
+                    SkillTitle:el('skillTitle').value.trim(),
+                    SkillInitial:el('skillInitial').value.trim().toUpperCase(),
+                    IsActive:el('skillActive').value === 'true'
+                };
+                if (!input.SkillTitle || !input.SkillInitial) {
+                    el('skillValidation').textContent = 'Skill Title and Skill Initial are required.';
+                    el('skillValidation').classList.remove('d-none'); return;
+                }
+                button.disabled = true;
+                try {
+                    const result = await request(formMode === 'create' ? urls.create : urls.update,'POST',input);
+                    editModal.hide(); await load();
+                    showMessage(result.message || (formMode === 'create' ? 'Skill created successfully.' : 'Skill updated successfully.'));
+                } catch(error) {
+                    el('skillValidation').textContent = error.message;
+                    el('skillValidation').classList.remove('d-none');
+                    button.disabled = false;
+                }
+            });
+            el('skillConfirmYes').addEventListener('click',async () => {
+                if (!pending) return;
+                const button = el('skillConfirmYes'), current = pending;
+                button.disabled = true;
+                try {
+                    const url = current.action === 'delete' ? urls.del : urls.status;
+                    const body = current.action === 'delete' ? {SkillID:current.id} :
+                        {SkillID:current.id,IsActive:current.action === 'enable'};
+                    const result = await request(url,'POST',body);
+                    confirmModal.hide(); pending = null; await load();
+                    showMessage(result.message || `Skill ${current.action}d successfully.`);
+                } catch(error) { showMessage(error.message,true); }
+                finally { button.disabled = false; }
+            });
+            const actionDropdown = el('skillActionDropdownContainer');
+            const actionToggle = el('skillActionToggle'), actionMenu = el('skillActionMenu');
+            function setActionMenuOpen(open) {
+                actionMenu.hidden = !open; actionToggle.setAttribute('aria-expanded',open ? 'true' : 'false');
+            }
+            actionToggle.addEventListener('click',event => {
+                event.preventDefault(); event.stopPropagation(); setActionMenuOpen(actionMenu.hidden);
+            });
+            actionMenu.addEventListener('click',event => {
+                if (event.target.closest('#newSkillButton')) setActionMenuOpen(false);
+            });
+            document.addEventListener('click',event => { if (!actionDropdown.contains(event.target)) setActionMenuOpen(false); });
+            document.addEventListener('keydown',event => { if (event.key === 'Escape') setActionMenuOpen(false); });
+            el('newSkillButton').addEventListener('click',openCreate);
+            el('refreshSkill').addEventListener('click',load);
+            load();
+        })();
+    </script>
+}

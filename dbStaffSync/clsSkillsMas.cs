@@ -52,6 +52,37 @@ namespace dbStaffSync
             return objSkillsList;
         }
 
+        // WebStaffSync Skills List needs both active and inactive records.
+        // Keep the original GetSkillList() behaviour unchanged for existing desktop callers.
+        public List<SkillModel> GetAllSkillList()
+        {
+            List<SkillModel> objSkillsList = new List<SkillModel>();
+            DataTable dt = new DataTable();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                string strQuery = "SELECT * FROM SkillsMas WHERE IsDeleted = false";
+                OleDbCommand cmd = conn.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = strQuery;
+
+                OleDbDataAdapter da = new OleDbDataAdapter(cmd);
+                da.Fill(dt);
+                string dataTableToJson = JsonConvert.SerializeObject(dt);
+                objSkillsList = JsonConvert.DeserializeObject<List<SkillModel>>(dataTableToJson);
+            }
+            catch (Exception)
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+            return objSkillsList;
+        }
+
         public List<SkillModel> GetSkillList(string filterText)
         {
             List<SkillModel> objSkillsList = new List<SkillModel>();
@@ -137,7 +168,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO SkillsMas (SkillID, SkillCode, SkillTitle, SkillInitial, IsActive, IsDeleted) VALUES " +
-                 "(" + maxRowCount.Data  + ",'" + "STT-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "','" + txtSkillTitle.Trim() + "','" + txtSkillInitial.Trim() + "'," + IsActive + "," + IsDeleted + ")";
+                 "(" + maxRowCount.Data + ",'" + "SKL-" + (maxRowCount.Data).ToString().PadLeft(4, '0').Trim() + "','" + txtSkillTitle.Trim() + "','" + txtSkillInitial.Trim() + "'," + IsActive + "," + IsDeleted + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

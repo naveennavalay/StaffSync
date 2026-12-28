@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.Configuration
+﻿@using Microsoft.Extensions.Configuration
 @inject IConfiguration Configuration
 @{
     var configuredClientSlug = Configuration["Tenant:ClientSlug"] ?? "";
@@ -286,7 +286,7 @@
                         @* <a href="#" data-master-list="Education List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-5 10 5-10 5L2 10zM6 12v5c4 3 8 3 12 0v-5M22 10v6" /></svg><span>Education List</span></a> *@
                         <a class="dropdown-item" asp-controller="EducationListMasterDataManagement" asp-action="EducationList" asp-route-client="@clientSlug"><i class="fa fa-graduation-cap me-2" aria-hidden="true"></i>Education List</a>
 
-                        <a href="#" data-master-list="Skills List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3zM19 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z" /></svg><span>Skills List</span></a>
+                        <a class="dropdown-item" asp-controller="SkillsListMasterDataManagement" asp-action="SkillsList" asp-route-client="@clientSlug"><i class="fa fa-lightbulb me-2" aria-hidden="true"></i>Skills List</a>
                         <a href="#" data-master-list="Public Holiday Configuration"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 9h18M8 14l2 2 5-5" /></svg><span>Public Holiday Configuration</span></a>
                         <a href="#" data-master-list="Leave Type"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 9h18M12 17s-4-2.2-4-4.5a2 2 0 0 1 4-1 2 2 0 0 1 4 1C16 14.8 12 17 12 17z" /></svg><span>Leave Type</span></a>
                         <a href="#" data-master-list="Salary Profile"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M7 15h4M16 14h.01" /></svg><span>Salary Profile</span></a>

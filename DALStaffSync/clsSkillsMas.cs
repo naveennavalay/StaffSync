@@ -13,8 +13,13 @@ namespace DALStaffSync
         dbStaffSync.clsSkillsMas objSkillsMas = new dbStaffSync.clsSkillsMas();
 
         public List<SkillModel> GetSkillList()
-        {            
+        {
             return objSkillsMas.GetSkillList();
+        }
+
+        public List<SkillModel> GetAllSkillList()
+        {
+            return objSkillsMas.GetAllSkillList();
         }
 
         public List<SkillModel> GetSkillList(string filterText)
