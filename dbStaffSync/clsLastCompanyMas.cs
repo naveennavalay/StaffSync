@@ -90,7 +90,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO LastCompDetMas (LastCompanyInfoID, LastCompanyCode, LastCompanyTitle, Industry, Address, IsActive, IsDeleted) VALUES " +
-                 "(" + maxRowCount.Data  + ",'" + "COM-" + (maxRowCount).ToString().PadLeft(4, '0').Trim() + "','" + txtLastCompanyTitle.Trim() + "','" + txtLastCompanyTitle.Trim() + "','" + txtLastCompanyAddress.Trim() + "'," + IsActive + "," + IsDeleted + ")";
+                 "(" + maxRowCount.Data  + ",'" + "COM-" + maxRowCount.Data.ToString().PadLeft(4, '0').Trim() + "','" + txtLastCompanyTitle.Trim() + "','" + txtLastCompanyTitle.Trim() + "','" + txtLastCompanyAddress.Trim() + "'," + IsActive + "," + IsDeleted + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
@@ -150,7 +150,7 @@ namespace dbStaffSync
                 conn = dbStaffSync.openDBConnection();
                 dtDataset = new DataSet();
 
-                string strQuery = "DELETE * FROM LastCompDetMas WHERE LastCompanyInfoID = " + txtLastCompanyInfoID.ToString().Trim();
+                string strQuery = "update LastCompDetMas set IsDeleted = true WHERE LastCompanyInfoID = " + txtLastCompanyInfoID.ToString().Trim();
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;

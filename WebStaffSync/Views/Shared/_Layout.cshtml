@@ -1,4 +1,4 @@
-﻿@using Microsoft.Extensions.Configuration
+@using Microsoft.Extensions.Configuration
 @inject IConfiguration Configuration
 @{
     var configuredClientSlug = Configuration["Tenant:ClientSlug"] ?? "";
@@ -277,7 +277,7 @@
                         @* <a href="#" data-master-list="Shifts List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg><span>Shifts List</span></a> *@
                         <a asp-controller="ShiftsListMasterDataManagement" asp-action="ShiftsList" asp-route-client="@ViewBag.ClientSlug"><i class="fa fa-clock"></i><span>Shifts List</span></a>
 
-                        <a href="#" data-master-list="Company List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2" /></svg><span>Company List</span></a>
+                        <a class="dropdown-item" asp-controller="CompaniesListMasterDataManagement" asp-action="CompaniesList" asp-route-client="@clientSlug"><i class="fa fa-building me-2" aria-hidden="true"></i>Company List</a>
                         <a class="dropdown-item" asp-controller="CountriesListMasterDataManagement" asp-action="CountriesList" asp-route-client="@ViewBag.ClientSlug"><i class="fa fa-globe me-2" aria-hidden="true"></i>Country List</a>
                         
                         @* <a href="#" data-master-list="State List"><svg class="master-list-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15" /></svg><span>State List</span></a> *@
