@@ -191,6 +191,7 @@
     <Compile Include="Controllers\LeaveTypeListMasterDataManagementController.cs" />
     <Compile Include="Controllers\MasterDataManagementController.cs" />
     <Compile Include="Controllers\PublicHolidaysController.cs" />
+    <Compile Include="Controllers\ReimbursementsListMasterDataManagementController.cs" />
     <Compile Include="Controllers\RelationshipMasterDataManagementController.cs" />
     <Compile Include="Controllers\SessionInactivityController.cs" />
     <Compile Include="Controllers\ShiftsListMasterDataManagementController.cs" />
