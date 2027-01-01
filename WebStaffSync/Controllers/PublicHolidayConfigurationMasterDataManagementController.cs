@@ -1,5 +1,9 @@
 using System;
+using System.Net;
 using System.Net.Http;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +12,12 @@ using WebStaffSync.Infrastructure;
 
 namespace WebStaffSync.Controllers
 {
-    [Authorize(Roles = "Global Administrator")]
+    /// <summary>
+    /// MVC endpoints for the Public Holiday Configuration page.
+    /// Browser requests are proxied through WebStaffSync to IntegrationService.
+    /// The browser never receives the IntegrationService profile API key.
+    /// </summary>
+    [Authorize]
     public sealed class PublicHolidayConfigurationMasterDataManagementController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -29,78 +38,87 @@ namespace WebStaffSync.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult PublicHolidayConfiguration(string? client)
         {
-            if (!TenantRouteHelper.TryResolve(client, _configuration, out var clientSlug, out var redirect))
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out var slug, out var redirect))
                 return NotFound();
 
             if (redirect)
-                return RedirectToAction(nameof(PublicHolidayConfiguration), new { client = clientSlug });
+                return RedirectToAction(nameof(PublicHolidayConfiguration), new { client = slug });
 
-            ViewBag.ClientSlug = clientSlug;
+            ViewBag.ClientSlug = slug;
+            ViewBag.EmployeeName = User.Identity?.Name ?? "Employee";
+
             return View("~/Views/MasterDataManagement/PublicHolidayConfiguration.cshtml");
         }
 
+        /// <summary>
+        /// Returns holiday records for the calendar year passed by the year selector.
+        /// Example: calendarYear=2027 represents the 2026-2027 dropdown label.
+        /// </summary>
         [HttpGet]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public Task<IActionResult> PublicHolidayConfigurationData(
-            int calendarYear, string? client, CancellationToken cancellationToken)
-        {
-            if (calendarYear < 2000 || calendarYear > 2100)
-                return Task.FromResult<IActionResult>(
-                    BadRequest(new { success = false, message = "A valid calendar year is required." }));
-
-            return ForwardAsync(
-                HttpMethod.Get,
-                $"api/public-holidays/{calendarYear}",
-                null,
-                client,
-                cancellationToken);
-        }
-
-        [HttpGet]
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public Task<IActionResult> PublicHolidayTypes(string? client, CancellationToken cancellationToken)
-        {
-            return ForwardAsync(
-                HttpMethod.Get,
-                "api/public-holidays/types",
-                null,
-                client,
-                cancellationToken);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public Task<IActionResult> UpdatePublicHoliday(
-            [FromBody] PublicHolidayUpdateRequest model,
+            int calendarYear,
             string? client,
             CancellationToken cancellationToken)
         {
-            if (model == null)
+            if (calendarYear < 2000 || calendarYear > 2100)
                 return Task.FromResult<IActionResult>(
-                    BadRequest(new { success = false, message = "Invalid holiday details." }));
+                    BadRequest(new { success = false, message = "A valid holiday year is required." }));
 
-            if (model.PubHolDetID <= 0 ||
-                string.IsNullOrWhiteSpace(model.PubHolidayTitle) ||
-                model.PubHolidayTitle.Trim().Length > 200 ||
-                model.PubHolTypeID <= 0 ||
-                model.PubHolDate == default(DateTime))
+            return ForwardAsync(
+                HttpMethod.Get,
+                calendarYear.ToString(),
+                null,
+                client,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Returns holiday types for the editor dropdown.
+        /// </summary>
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public Task<IActionResult> PublicHolidayTypes(
+            string? client,
+            CancellationToken cancellationToken)
+        {
+            return ForwardAsync(
+                HttpMethod.Get,
+                "types",
+                null,
+                client,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Updates the selected public holiday. The request token is validated
+        /// before forwarding the request to IntegrationService.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public Task<IActionResult> UpdatePublicHoliday(
+            [FromBody] JsonElement input,
+            string? client,
+            CancellationToken cancellationToken)
+        {
+            if (input.ValueKind != JsonValueKind.Object)
             {
                 return Task.FromResult<IActionResult>(
-                    BadRequest(new { success = false, message = "Enter a valid holiday name, date and holiday type." }));
+                    BadRequest(new { success = false, message = "Invalid public holiday information." }));
             }
 
             return ForwardAsync(
-                HttpMethod.Put,
-                "api/public-holidays/update",
-                model,
+                HttpMethod.Post,
+                "update",
+                input,
                 client,
                 cancellationToken);
         }
 
         private async Task<IActionResult> ForwardAsync(
             HttpMethod method,
-            string apiPath,
-            object? body,
+            string operation,
+            JsonElement? input,
             string? client,
             CancellationToken cancellationToken)
         {
@@ -108,37 +126,52 @@ namespace WebStaffSync.Controllers
                 return NotFound();
 
             if (redirect)
-                return BadRequest(new { success = false, message = "Use the canonical tenant URL and retry." });
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Use the canonical tenant URL and retry."
+                });
+            }
 
             var apiKey = _configuration["IntegrationService:ProfileApiKey"];
             if (string.IsNullOrWhiteSpace(apiKey))
+            {
                 return StatusCode(500, new
                 {
                     success = false,
                     message = "IntegrationService:ProfileApiKey is not configured."
                 });
+            }
 
             try
             {
                 var api = _httpClientFactory.CreateClient("IntegrationService");
-                using var request = new HttpRequestMessage(method, apiPath);
+                var relativeUrl = "api/public-holidays/" + operation;
+
+                using var request = new HttpRequestMessage(method, relativeUrl);
                 request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
 
-                if (body != null)
+                if (input.HasValue)
+                {
                     request.Content = new StringContent(
-                        System.Text.Json.JsonSerializer.Serialize(body),
-                        System.Text.Encoding.UTF8,
+                        input.Value.GetRawText(),
+                        Encoding.UTF8,
                         "application/json");
+                }
 
                 using var response = await api.SendAsync(
-                    request, HttpCompletionOption.ResponseContentRead, cancellationToken);
+                    request,
+                    HttpCompletionOption.ResponseContentRead,
+                    cancellationToken);
 
-                var content = await response.Content.ReadAsStringAsync(cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
                 return new ContentResult
                 {
-                    Content = content,
+                    StatusCode = (int)response.StatusCode,
                     ContentType = "application/json; charset=utf-8",
-                    StatusCode = (int)response.StatusCode
+                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
                 };
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -147,22 +180,17 @@ namespace WebStaffSync.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Public holiday API request failed: {ApiPath}", apiPath);
-                return StatusCode(502, new
+                _logger.LogError(
+                    ex,
+                    "Public holiday request {Operation} failed.",
+                    operation);
+
+                return StatusCode((int)HttpStatusCode.BadGateway, new
                 {
                     success = false,
-                    message = "Unable to communicate with the public holiday service. Please try again."
+                    message = "Public Holiday service is currently unavailable. Please try again."
                 });
             }
         }
-    }
-
-    public sealed class PublicHolidayUpdateRequest
-    {
-        public int PubHolDetID { get; set; }
-        public string PubHolidayTitle { get; set; } = string.Empty;
-        public DateTime PubHolDate { get; set; }
-        public int PubHolTypeID { get; set; }
-        public bool IsFestival { get; set; }
     }
 }

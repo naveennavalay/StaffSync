@@ -1,4 +1,4 @@
-﻿@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     ViewData["Title"] = "Public Holiday Configuration";
     var clientSlug = Convert.ToString(ViewBag.ClientSlug) ?? "";
@@ -60,13 +60,12 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="holidayEditTitle">Public Holiday</h5>
                 <button type="button" id="closeHolidayModalTop" class="btn-close holiday-modal-close"
-                        aria-label="Close" title="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                        aria-label="Close" title="Close"><span aria-hidden="true">&times;</span></button>
             </div>
             <form id="holidayEditForm">
                 <div class="modal-body">
                     <input type="hidden" id="editHolidayId" />
+                    <input type="hidden" id="editHolidayMasterId" />
 
                     <div class="holiday-form-group">
                         <label class="form-label" for="editHolidayName">Holiday Name</label>
@@ -133,10 +132,10 @@
         cursor: pointer;
     }
 
-        #holidayEditModal .holiday-modal-close:hover {
-            opacity: 1;
-            background: #f1f3f5;
-        }
+    #holidayEditModal .holiday-modal-close:hover {
+        opacity: 1;
+        background: #f1f3f5;
+    }
 
     #holidayEditModal .modal-body {
         padding: 1.25rem;
@@ -190,15 +189,15 @@
         overflow: hidden;
     }
 
-        #holidayEditModal .k-datepicker .k-input-inner,
-        #holidayEditModal .k-dropdownlist .k-input-inner,
-        #holidayEditModal .k-dropdown .k-input-inner {
-            min-height: 36px;
-            padding: .375rem .75rem;
-            border: 0;
-            color: #212529;
-            font: inherit;
-        }
+    #holidayEditModal .k-datepicker .k-input-inner,
+    #holidayEditModal .k-dropdownlist .k-input-inner,
+    #holidayEditModal .k-dropdown .k-input-inner {
+        min-height: 36px;
+        padding: .375rem .75rem;
+        border: 0;
+        color: #212529;
+        font: inherit;
+    }
 
     #holidayEditModal .k-input-button,
     #holidayEditModal .k-select {
@@ -216,12 +215,12 @@
         margin-top: .25rem;
     }
 
-        #holidayEditModal .holiday-festival-check .form-check-input {
-            width: 1rem;
-            height: 1rem;
-            margin: 0;
-            accent-color: #0d6efd;
-        }
+    #holidayEditModal .holiday-festival-check .form-check-input {
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        accent-color: #0d6efd;
+    }
 
     #holidayEditModal .modal-footer {
         display: flex;
@@ -245,32 +244,32 @@
         transition: background-color .15s ease, border-color .15s ease;
     }
 
-        #holidayEditModal .holiday-bootstrap-btn.btn-secondary {
-            color: #fff;
-            background: #6c757d;
-            border-color: #6c757d;
-        }
+    #holidayEditModal .holiday-bootstrap-btn.btn-secondary {
+        color: #fff;
+        background: #6c757d;
+        border-color: #6c757d;
+    }
 
-            #holidayEditModal .holiday-bootstrap-btn.btn-secondary:hover {
-                background: #5c636a;
-                border-color: #565e64;
-            }
+    #holidayEditModal .holiday-bootstrap-btn.btn-secondary:hover {
+        background: #5c636a;
+        border-color: #565e64;
+    }
 
-        #holidayEditModal .holiday-bootstrap-btn.btn-primary {
-            color: #fff;
-            background: #0d6efd;
-            border-color: #0d6efd;
-        }
+    #holidayEditModal .holiday-bootstrap-btn.btn-primary {
+        color: #fff;
+        background: #0d6efd;
+        border-color: #0d6efd;
+    }
 
-            #holidayEditModal .holiday-bootstrap-btn.btn-primary:hover {
-                background: #0b5ed7;
-                border-color: #0a58ca;
-            }
+    #holidayEditModal .holiday-bootstrap-btn.btn-primary:hover {
+        background: #0b5ed7;
+        border-color: #0a58ca;
+    }
 
-        #holidayEditModal .holiday-bootstrap-btn:disabled {
-            opacity: .65;
-            cursor: not-allowed;
-        }
+    #holidayEditModal .holiday-bootstrap-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
 
     .public-holiday-page {
         min-height: calc(100vh - 120px);
@@ -470,23 +469,23 @@
         transition: opacity .15s ease-in-out;
     }
 
-        #holidayEditModal.show {
-            display: flex !important;
-            opacity: 1;
-            visibility: visible;
-        }
+    #holidayEditModal.show {
+        display: flex !important;
+        opacity: 1;
+        visibility: visible;
+    }
 
-        #holidayEditModal .holiday-modal-dialog {
-            width: 100%;
-            max-width: 585px;
-            margin: auto;
-            pointer-events: auto;
-        }
+    #holidayEditModal .holiday-modal-dialog {
+        width: 100%;
+        max-width: 585px;
+        margin: auto;
+        pointer-events: auto;
+    }
 
-        #holidayEditModal .modal-content {
-            width: 100%;
-            background: #fff;
-        }
+    #holidayEditModal .modal-content {
+        width: 100%;
+        background: #fff;
+    }
 
     body.holiday-modal-open {
         overflow: hidden;
@@ -617,7 +616,7 @@
                 dataTextField: "text",
                 dataValueField: "value",
                 dataSource: years,
-                value: "2026",
+                value: String(new Date().getFullYear()),
                 change: function () {
                     if (detailedGrid && compactGrid) loadHolidays();
                 }
@@ -823,6 +822,7 @@
             if (!item) return;
 
             document.getElementById("editHolidayId").value = item.pubHolDetID;
+            document.getElementById("editHolidayMasterId").value = item.pubHolMasID || 0;
             $("#editHolidayName").val(item.holidayTitle || "");
             $("#editHolidayDate").data("kendoDatePicker").value(dateForInput(item.holidayDate));
             $("#editHolidayType").data("kendoDropDownList").value(String(item.pubHolTypeID || ""));
@@ -914,6 +914,7 @@
             const holidayTypeId = Number($("#editHolidayType").data("kendoDropDownList").value());
             const model = {
                 PubHolDetID: Number(document.getElementById("editHolidayId").value),
+                PubHolMasID: Number(document.getElementById("editHolidayMasterId").value),
                 PubHolidayTitle: document.getElementById("editHolidayName").value.trim(),
                 PubHolDate: dateValue
                     ? `${dateValue.getFullYear()}-${String(dateValue.getMonth() + 1).padStart(2, "0")}-${String(dateValue.getDate()).padStart(2, "0")}T00:00:00`
