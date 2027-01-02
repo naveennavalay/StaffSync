@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Configuration;
 using System.Diagnostics;
@@ -345,6 +345,187 @@ namespace IntegrationService.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("save-leaves")]
+        public IHttpActionResult SaveEmployeeLeaves(EmployeeLeavesSaveRequest input)
+        {
+            if (!IsTrustedWebStaffSyncRequest())
+            {
+                return Content(
+                    HttpStatusCode.Unauthorized,
+                    new
+                    {
+                        success = false,
+                        message = "The profile request is not authorised."
+                    });
+            }
+
+            if (input == null || input.EmployeeId <= 0)
+                return BadRequest("A valid employee is required.");
+
+            if (input.WeeklyOffMasID <= 0)
+                return BadRequest("Please select a valid Weekly Off profile.");
+
+            try
+            {
+                var employeeDal = new clsEmployeeMaster();
+                var employee = employeeDal.GetSelectedEmployeeInfo(input.EmployeeId);
+                if (employee == null)
+                    return NotFound();
+
+                var weeklyOffDal = new clsWeeklyOffInfo();
+                var leaveDal = new clsLeaveTRList();
+                var leaveEntitlementDal = new clsEmpLeaveEntitlementInfo();
+
+                // Validate the selected Weekly Off master profile.
+                var weeklyOffMaster = weeklyOffDal.GetAllWeeklyOffProfiles();
+                bool validWeeklyOff = weeklyOffMaster != null &&
+                    weeklyOffMaster.Select(
+                        "WklyOffMasID = " + input.WeeklyOffMasID
+                    ).Length > 0;
+
+                if (!validWeeklyOff)
+                    return BadRequest("The selected Weekly Off profile is invalid.");
+
+                // Verify the employee's current assignment before updating it.
+                var weeklyHistory =
+                    weeklyOffDal.getEmployeeSpecificWeeklyOffMasterInfo(input.EmployeeId);
+
+                var existingWeeklyAssignment = weeklyHistory == null
+                    ? null
+                    : weeklyHistory.FirstOrDefault(
+                        x => x.WeeklyOffID == input.WeeklyOffID);
+
+                if (input.WeeklyOffID > 0 && existingWeeklyAssignment == null)
+                {
+                    return BadRequest(
+                        "The existing Weekly Off assignment could not be verified. Refresh the popup and try again.");
+                }
+
+                int leaveMasId = leaveDal.getMaxLeaveMasID(input.EmployeeId);
+                if (leaveMasId <= 0 && input.LeaveEntitlements != null &&
+                    input.LeaveEntitlements.Count > 0)
+                {
+                    return BadRequest("The employee's current leave configuration could not be found.");
+                }
+
+                var existingEntitlements = leaveMasId > 0
+                    ? leaveEntitlementDal.getEmployeeLeaveEntitilementList(
+                        input.EmployeeId, leaveMasId)
+                    : new System.Collections.Generic.List<LeaveEntitlementInfo>();
+
+                if (existingEntitlements == null)
+                    existingEntitlements = new System.Collections.Generic.List<LeaveEntitlementInfo>();
+
+                var requestedItems = input.LeaveEntitlements ??
+                    new System.Collections.Generic.List<EmployeeLeaveEntitlementSaveItem>();
+
+                // Validate every submitted row before making any database changes.
+                foreach (var item in requestedItems)
+                {
+                    if (item == null ||
+                        item.LeaveEntmtID <= 0 ||
+                        item.LeaveMasID != leaveMasId ||
+                        item.LeaveTypeID <= 0 ||
+                        item.TotalLeaves < 0)
+                    {
+                        return BadRequest("One or more leave allotment values are invalid.");
+                    }
+
+                    var existing = existingEntitlements.FirstOrDefault(x =>
+                        x.LeaveEntmtID == item.LeaveEntmtID &&
+                        x.EmpID == input.EmployeeId &&
+                        x.LeaveMasID == item.LeaveMasID &&
+                        x.LeaveTypeID == item.LeaveTypeID);
+
+                    if (existing == null)
+                    {
+                        return BadRequest(
+                            "A leave entitlement could not be verified. Refresh the popup and try again.");
+                    }
+
+                    if (item.TotalLeaves < existing.UsedLeaves)
+                    {
+                        return BadRequest(
+                            "Total Leaves Allotted cannot be less than Total Utilised Leaves for " +
+                            existing.LeaveTypeTitle + ".");
+                    }
+                }
+
+                // Update the current employee Weekly Off assignment, or create
+                // the first assignment if the employee has no assignment yet.
+                int weeklyOffResult;
+                if (existingWeeklyAssignment != null)
+                {
+                    weeklyOffResult = weeklyOffDal.UpdateEmployeeSpecificWeeklyInfo(
+                        existingWeeklyAssignment.WeeklyOffID,
+                        input.EmployeeId,
+                        input.WeeklyOffMasID,
+                        existingWeeklyAssignment.EffectDateFrom);
+                }
+                else
+                {
+                    weeklyOffResult = weeklyOffDal.InsertEmployeeSpecificWeeklyInfo(
+                        input.EmployeeId,
+                        input.WeeklyOffMasID,
+                        DateTime.Today);
+                }
+
+                if (weeklyOffResult <= 0)
+                {
+                    return Ok(new
+                    {
+                        success = false,
+                        message = "Weekly Off information could not be saved. Leave allotments were not updated."
+                    });
+                }
+
+                // Preserve the already-utilised leave count. Only the allotted
+                // and available balances are recalculated.
+                foreach (var item in requestedItems)
+                {
+                    var existing = existingEntitlements.First(x =>
+                        x.LeaveEntmtID == item.LeaveEntmtID);
+
+                    decimal newBalanceLeaves = item.TotalLeaves - existing.UsedLeaves;
+
+                    int updateResult = leaveEntitlementDal.UpadateLeaveEntitlementInfo(
+                        existing.LeaveEntmtID,
+                        input.EmployeeId,
+                        existing.LeaveMasID,
+                        existing.LeaveTypeID,
+                        item.TotalLeaves,
+                        newBalanceLeaves,
+                        existing.OrderID);
+
+                    if (updateResult <= 0)
+                    {
+                        return Ok(new
+                        {
+                            success = false,
+                            message = "Weekly Off was saved, but a leave allotment could not be updated. Please refresh and verify the employee's leave information."
+                        });
+                    }
+                }
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Weekly Off and Leave Allotment information saved successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError(
+                    "SaveEmployeeLeaves failed for employee {0}: {1}",
+                    input.EmployeeId,
+                    ex);
+
+                return InternalServerError();
+            }
+        }
+
         private bool IsTrustedWebStaffSyncRequest()
         {
             string configuredKey =
@@ -390,5 +571,24 @@ namespace IntegrationService.Controllers
                 return difference == 0;
             }
         }
+
+    public class EmployeeLeavesSaveRequest
+    {
+        public int EmployeeId { get; set; }
+        public int WeeklyOffMasID { get; set; }
+        public int WeeklyOffID { get; set; }
+        public string WeeklyOffEffectiveDateFrom { get; set; }
+        public System.Collections.Generic.List<EmployeeLeaveEntitlementSaveItem> LeaveEntitlements { get; set; }
+            = new System.Collections.Generic.List<EmployeeLeaveEntitlementSaveItem>();
+    }
+
+    public class EmployeeLeaveEntitlementSaveItem
+    {
+        public int LeaveEntmtID { get; set; }
+        public int LeaveMasID { get; set; }
+        public int LeaveTypeID { get; set; }
+        public int OrderID { get; set; }
+        public decimal TotalLeaves { get; set; }
+    }
     }
 }

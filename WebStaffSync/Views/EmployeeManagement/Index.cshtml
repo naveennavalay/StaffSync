@@ -1,7 +1,8 @@
-﻿﻿@{
+﻿﻿﻿@{
 ViewData["Title"] = "Employee Management";
 var clientSlug = ViewBag.ClientSlug as string ?? "";
 var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client = clientSlug });
+var weeklyOffMasterListUrl = Url.Action("WeeklyOffListData", "WeeklyOffListMasterDataManagement", new { client = clientSlug });
 }
 
 @section Styles {
@@ -2337,7 +2338,9 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
             "use strict";
 
             var listUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(listUrl));
+            var weeklyOffMasterListUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(weeklyOffMasterListUrl));
             var profileUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("EmployeeProfile", "EmployeeManagement", new { client = clientSlug })));
+            var saveEmployeeLeavesUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveEmployeeLeaves", "EmployeeManagement", new { client = clientSlug })));
             var savePersonalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SavePersonalInformation", "EmployeeManagement", new { client = clientSlug })));
             var saveProfessionalInfoUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("SaveProfessionalInformation", "EmployeeManagement", new { client = clientSlug })));
             var employeeDocumentUploadUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Upload", "EmployeeDocuments", new { client = clientSlug })));
@@ -5307,6 +5310,9 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 return fallback;
             }
 
+            var currentEmployeeWeeklyOffAssignmentId = 0;
+            var currentEmployeeWeeklyOffEffectiveDate = null;
+
             function renderEmployeeLeaves(profile) {
                 var summary = profile.leaveSummary || {};
                 var rows = leaveRead(summary, ["leaveEntitlements", "LeaveEntitlements"], []);
@@ -5316,8 +5322,17 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     var available = Number(leaveRead(r, ["BalanceLeaves"], 0)) || 0;
                     var usedValue = leaveRead(r, ["UsedLeaves"], null);
                     var utilised = usedValue === null ? Math.max(0, allotted - available) : (Number(usedValue) || 0);
-                    return { LeaveType: leaveRead(r, ["LeaveTypeTitle"], ""), TotalLeavesAllotted: allotted,
-                        TotalLeavesAvailable: available, TotalUtilisedLeaves: utilised };
+                    return {
+                        LeaveEntmtID: Number(leaveRead(r, ["LeaveEntmtID"], 0)) || 0,
+                        EmpID: Number(leaveRead(r, ["EmpID"], 0)) || 0,
+                        LeaveMasID: Number(leaveRead(r, ["LeaveMasID"], 0)) || 0,
+                        LeaveTypeID: Number(leaveRead(r, ["LeaveTypeID"], 0)) || 0,
+                        OrderID: Number(leaveRead(r, ["OrderID"], 0)) || 0,
+                        LeaveType: leaveRead(r, ["LeaveTypeTitle"], ""),
+                        TotalLeavesAllotted: allotted,
+                        TotalLeavesAvailable: available,
+                        TotalUtilisedLeaves: utilised
+                    };
                 });
                 var totalAllotted = mapped.reduce(function (sum, r) { return sum + r.TotalLeavesAllotted; }, 0);
                 var totalAvailable = mapped.reduce(function (sum, r) { return sum + r.TotalLeavesAvailable; }, 0);
@@ -5329,54 +5344,185 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                 $("#employeeLeavesTotalAvailable").val(totalAvailable.toFixed(2));
                 $("#employeeLeavesTotalUtilised").val(totalUtilised.toFixed(2));
 
-                // Weekly-off master lookup. The desktop form binds the dropdown to
-                // getWklyOffProfileMasInfoList("") using WklyOffTitle/WklyOffMasID.
-                // Prefer a master collection when the profile payload supplies it;
-                // retain history/current assignment as a fallback for older API payloads.
+                // Load the complete Weekly Off master list from the same MVC endpoint
+                // used by the Weekly Off List page. The employee profile payload may
+                // contain only the employee's current assignment/history, not every
+                // master profile, so it must not be treated as the authoritative list.
                 var weeklyRows = Array.isArray(profile.weeklyOffHistory) ? profile.weeklyOffHistory : [];
                 var currentWeekly = profile.weeklyOff || {};
-                var currentWeeklyId = Number(leaveRead(currentWeekly, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
-                var currentWeeklyTitle = typeof currentWeekly === "string" ? currentWeekly : leaveRead(currentWeekly, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
-                var masterRows = [];
-                [profile.weeklyOffProfiles, profile.weeklyOffMaster, profile.weeklyOffMasterList, profile.wklyOffProfiles, profile.weeklyOffOptions].forEach(function (list) {
-                    if (Array.isArray(list)) masterRows = masterRows.concat(list);
-                });
-                var options = [];
-                masterRows.forEach(function (w) {
-                    var id = Number(leaveRead(w, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
-                    var title = leaveRead(w, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
-                    if (id > 0 && title && !options.some(function (o) { return o.id === id; })) options.push({ id:id, title:title });
-                });
-                weeklyRows.forEach(function (w) {
-                    var id = Number(leaveRead(w, ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
-                    var title = leaveRead(w, ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
-                    if (id > 0 && title && !options.some(function (o) { return o.id === id; })) options.push({ id:id, title:title });
-                });
-                if (currentWeeklyId > 0 && currentWeeklyTitle && !options.some(function (o) { return o.id === currentWeeklyId; })) options.push({ id:currentWeeklyId, title:currentWeeklyTitle });
-                options.sort(function (a, b) { return a.title.localeCompare(b.title); });
-                var $weekly = $("#employeeWeeklyOff").empty();
-                if (!options.length) {
-                    $("<option>").val("").text("Weekly Off master list is not included in the employee profile response").appendTo($weekly);
-                    $weekly.prop("disabled", true);
-                } else {
-                    $weekly.prop("disabled", false);
+                currentEmployeeWeeklyOffAssignmentId = Number(
+                    leaveRead(currentWeekly, ["WeeklyOffID"], 0)
+                ) || 0;
+                currentEmployeeWeeklyOffEffectiveDate = leaveRead(
+                    currentWeekly, ["EffectDateFrom"], null
+                );
+                var currentWeeklyId = Number(leaveRead(currentWeekly,
+                    ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID"], 0)) || 0;
+                var currentWeeklyTitle = typeof currentWeekly === "string"
+                    ? currentWeekly
+                    : leaveRead(currentWeekly,
+                        ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name"], "");
+
+                var $weekly = $("#employeeWeeklyOff");
+
+                function weeklyOffId(item) {
+                    return Number(leaveRead(item,
+                        ["WklyOffMasID", "WeeklyOffID", "WeeklyOffMasID", "WeeklyOffTypeID", "id", "Id"], 0)) || 0;
+                }
+
+                function weeklyOffTitle(item) {
+                    return $.trim(String(leaveRead(item,
+                        ["WklyOffTitle", "WeeklyOffTitle", "WeeklyOffName", "Title", "Name", "title"], "") || ""));
+                }
+
+                function populateWeeklyOffDropdown(masterItems) {
+                    var options = [];
+                    (Array.isArray(masterItems) ? masterItems : []).forEach(function (item) {
+                        var id = weeklyOffId(item);
+                        var title = weeklyOffTitle(item);
+                        if (id > 0 && title && !options.some(function (option) { return option.id === id; })) {
+                            options.push({ id: id, title: title });
+                        }
+                    });
+
+                    // Keep the employee's current assignment visible even if it is
+                    // absent from the master response (for example, legacy profile data).
+                    if (currentWeeklyId > 0 && currentWeeklyTitle &&
+                        !options.some(function (option) { return option.id === currentWeeklyId; })) {
+                        options.push({ id: currentWeeklyId, title: currentWeeklyTitle });
+                    }
+
+                    options.sort(function (a, b) { return a.title.localeCompare(b.title); });
+
+                    var selectedValue = currentWeeklyId > 0 ? String(currentWeeklyId) : "";
+                    $weekly.empty().prop("disabled", options.length === 0);
                     $("<option>").val("").text("Select Weekly Off").appendTo($weekly);
-                    options.forEach(function (o) { $("<option>").val(String(o.id)).text(o.title).appendTo($weekly); });
-                    if (currentWeeklyId > 0) $weekly.val(String(currentWeeklyId));
+
+                    options.forEach(function (option) {
+                        $("<option>").val(String(option.id)).text(option.title).appendTo($weekly);
+                    });
+
+                    if (selectedValue) $weekly.val(selectedValue);
+                }
+
+                // Render any profile-provided values immediately, then replace them
+                // with the complete master list returned by WeeklyOffListData.
+                var profileWeeklyOptions = [];
+                [
+                    profile.weeklyOffProfiles,
+                    profile.weeklyOffMaster,
+                    profile.weeklyOffMasterList,
+                    profile.wklyOffProfiles,
+                    profile.weeklyOffOptions,
+                    weeklyRows
+                ].forEach(function (list) {
+                    if (Array.isArray(list)) profileWeeklyOptions = profileWeeklyOptions.concat(list);
+                });
+                populateWeeklyOffDropdown(profileWeeklyOptions);
+
+                if (weeklyOffMasterListUrl) {
+                    $.ajax({
+                        url: weeklyOffMasterListUrl,
+                        type: "GET",
+                        dataType: "json",
+                        cache: false,
+                        headers: { "Accept": "application/json" }
+                    }).done(function (response) {
+                        if (response && response.success === true && Array.isArray(response.items)) {
+                            populateWeeklyOffDropdown(response.items);
+                        } else {
+                            console.warn("Weekly Off master list endpoint returned no items; profile values are retained.");
+                        }
+                    }).fail(function (xhr) {
+                        console.error("Unable to load the complete Weekly Off master list.", xhr.status, xhr.responseText);
+                    });
+                } else {
+                    console.error("WeeklyOffListData MVC URL could not be generated.");
                 }
 
                 var $grid = $("#employeeLeavesGrid");
                 var oldGrid = $grid.data("kendoGrid");
                 if (oldGrid) oldGrid.destroy();
+
+                // Save Changes is enabled only after the user changes the Weekly Off
+                // selection or edits a value in the Total Leaves Allotted grid column.
+                var $leaveSaveButton = $("#employeeInfoSave");
+                $leaveSaveButton.prop("disabled", true);
+
+                function refreshLeaveTotalsFromGrid() {
+                    var gridWidget = $grid.data("kendoGrid");
+                    if (!gridWidget) return;
+                    var currentRows = gridWidget.dataSource.data();
+                    var allottedSum = 0;
+                    var availableSum = 0;
+                    var utilisedSum = 0;
+                    currentRows.forEach(function (row) {
+                        allottedSum += Number(row.TotalLeavesAllotted) || 0;
+                        availableSum += Number(row.TotalLeavesAvailable) || 0;
+                        utilisedSum += Number(row.TotalUtilisedLeaves) || 0;
+                    });
+                    $("#employeeLeavesAllotted").val(allottedSum.toFixed(2));
+                    $("#employeeLeavesTotalAllotted").val(allottedSum.toFixed(2));
+                    $("#employeeLeavesTotalAvailable").val(availableSum.toFixed(2));
+                    $("#employeeLeavesTotalUtilised").val(utilisedSum.toFixed(2));
+                }
+
+                $weekly.off("change.employeeLeaves").on("change.employeeLeaves", function () {
+                    $leaveSaveButton.prop("disabled", false);
+                });
+
                 $grid.empty().kendoGrid({
-                    dataSource: { data: mapped, pageSize: 15 }, height: 305, scrollable: true, sortable: true, pageable: false,
+                    dataSource: {
+                        data: mapped,
+                        pageSize: 15,
+                        schema: {
+                            model: {
+                                fields: {
+                                    LeaveEntmtID: { type: "number", editable: false },
+                                    EmpID: { type: "number", editable: false },
+                                    LeaveMasID: { type: "number", editable: false },
+                                    LeaveTypeID: { type: "number", editable: false },
+                                    OrderID: { type: "number", editable: false },
+                                    LeaveType: { type: "string", editable: false },
+                                    TotalLeavesAllotted: { type: "number", editable: true, validation: { min: 0 } },
+                                    TotalLeavesAvailable: { type: "number", editable: false },
+                                    TotalUtilisedLeaves: { type: "number", editable: false }
+                                }
+                            }
+                        }
+                    },
+                    height: 305,
+                    scrollable: true,
+                    sortable: true,
+                    pageable: false,
+                    navigatable: true,
+                    editable: { mode: "incell", confirmation: false },
                     noRecords: { template: "No leave information available for this employee." },
                     columns: [
                         { field:"LeaveType", title:"Leave Type", width:350 },
-                        { field:"TotalLeavesAllotted", title:"Total Leaves Allotted", width:135, format:"{0:n2}", attributes:{"class":"text-right"} },
+                        { field:"TotalLeavesAllotted", title:"Total Leaves Allotted", width:135, format:"{0:n2}", attributes:{"class":"text-right"}, editor: function (container, options) {
+                            $('<input name="' + options.field + '" type="number" min="0" step="0.01" required />')
+                                .appendTo(container)
+                                .kendoNumericTextBox({ format: "n2", decimals: 2, min: 0, step: 0.25, spinners: true });
+                        } },
                         { field:"TotalLeavesAvailable", title:"Total Leaves Available", width:135, format:"{0:n2}", attributes:{"class":"text-right"} },
                         { field:"TotalUtilisedLeaves", title:"Total Utilised Leaves", width:135, format:"{0:n2}", attributes:{"class":"text-right"} }
-                    ]
+                    ],
+                    save: function () {
+                        $leaveSaveButton.prop("disabled", false);
+                        setTimeout(refreshLeaveTotalsFromGrid, 0);
+                    },
+                    dataBound: function () {
+                        // Only the allotted column is editable; all other columns remain read-only.
+                        this.tbody.find("td").each(function () {
+                            var cellIndex = $(this).index();
+                            if (cellIndex !== 1) $(this).attr("aria-readonly", "true");
+                        });
+                    },
+                    change: function () {
+                        $leaveSaveButton.prop("disabled", false);
+                        refreshLeaveTotalsFromGrid();
+                    }
                 });
 
                 // Match each total textbox to the live rendered width of its Kendo column.
@@ -5397,14 +5543,104 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     setTimeout(alignLeaveTotalsToGridColumns, 50);
                 });
 
-                // Footer totals sit directly beneath their matching Kendo grid columns.
-                // When allotted is positive, only allotted is editable; otherwise, if available is positive, only available is editable.
-                var $allotted = $("#employeeLeavesTotalAllotted");
-                var $available = $("#employeeLeavesTotalAvailable");
-                var $utilised = $("#employeeLeavesTotalUtilised");
-                if (totalAllotted > 0) { $allotted.prop("readonly", false); $available.prop("readonly", true); $utilised.prop("readonly", true); }
-                else if (totalAvailable > 0) { $allotted.prop("readonly", true); $available.prop("readonly", false); $utilised.prop("readonly", true); }
-                else { $allotted.prop("readonly", false); $available.prop("readonly", false); $utilised.prop("readonly", true); }
+                // Footer fields are calculated totals. Editing is performed directly
+                // in the Kendo "Total Leaves Allotted" column above.
+                $("#employeeLeavesTotalAllotted, #employeeLeavesTotalAvailable, #employeeLeavesTotalUtilised")
+                    .prop("readonly", true);
+            }
+
+
+            function saveEmployeeLeaves(empId, $saveButton) {
+                var grid = $("#employeeLeavesGrid").data("kendoGrid");
+                if (!grid) {
+                    showEmployeeMessage("Leave information is not available to save.", false, false);
+                    return;
+                }
+
+                var weeklyOffMasId = parseInt($("#employeeWeeklyOff").val(), 10) || 0;
+                if (weeklyOffMasId <= 0) {
+                    showEmployeeMessage("Please select a Weekly Off profile.", false, false);
+                    return;
+                }
+
+                var leaveItems = [];
+                var invalidLeave = false;
+
+                grid.dataSource.data().forEach(function (row) {
+                    var allotted = Number(row.TotalLeavesAllotted);
+                    var utilised = Number(row.TotalUtilisedLeaves) || 0;
+
+                    if (!Number.isFinite(allotted) || allotted < 0 ||
+                        allotted < utilised ||
+                        Number(row.LeaveEntmtID) <= 0 ||
+                        Number(row.LeaveMasID) <= 0 ||
+                        Number(row.LeaveTypeID) <= 0) {
+                        invalidLeave = true;
+                        return;
+                    }
+
+                    leaveItems.push({
+                        leaveEntmtID: Number(row.LeaveEntmtID),
+                        leaveMasID: Number(row.LeaveMasID),
+                        leaveTypeID: Number(row.LeaveTypeID),
+                        orderID: Number(row.OrderID) || 0,
+                        totalLeaves: allotted
+                    });
+                });
+
+                if (invalidLeave) {
+                    showEmployeeMessage(
+                        "Please verify the leave allotment values. Total Leaves Allotted cannot be less than Total Utilised Leaves.",
+                        false,
+                        false
+                    );
+                    return;
+                }
+
+                var token = $("input[name='__RequestVerificationToken']").first().val() || "";
+                var payload = {
+                    employeeId: empId,
+                    weeklyOffMasID: weeklyOffMasId,
+                    weeklyOffID: currentEmployeeWeeklyOffAssignmentId,
+                    weeklyOffEffectiveDateFrom: currentEmployeeWeeklyOffEffectiveDate,
+                    leaveEntitlements: leaveItems
+                };
+
+                $saveButton.prop("disabled", true).text("Saving...");
+
+                $.ajax({
+                    url: saveEmployeeLeavesUrl,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    data: JSON.stringify(payload),
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "Accept": "application/json"
+                    }
+                }).done(function (response) {
+                    if (!response || response.success !== true) {
+                        showEmployeeMessage(
+                            (response && response.message) || "Leave information could not be saved.",
+                            false,
+                            false
+                        );
+                        return;
+                    }
+
+                    delete profileCache[empId];
+                    showEmployeeMessage(
+                        response.message || "Weekly Off and Leave Allotment information saved successfully.",
+                        true,
+                        true
+                    );
+                }).fail(function (xhr) {
+                    var message = (xhr.responseJSON && xhr.responseJSON.message) ||
+                        "Leave information could not be saved. Please try again.";
+                    showEmployeeMessage(message, false, false);
+                }).always(function () {
+                    $saveButton.text("Save Changes");
+                });
             }
 
             function showEmployeeProfile(empId, section) {
@@ -5486,7 +5722,8 @@ var listUrl = Url.Action("ActiveEmployees", "EmployeeManagement", new { client =
                     return;
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Leaves Information") {
-                    showEmployeeMessage("Leave summary and weekly-off values are displayed from the existing profile API. A leave update endpoint is not currently connected, so no database changes have been made.", false, false);
+                    if (empId > 0) saveEmployeeLeaves(empId, $(this));
+                    else showEmployeeMessage("The selected employee could not be identified. Please close and reopen the popup.", false, false);
                     return;
                 }
                 if ($("#employeeInfoTitle").text().trim() === "Salary Profile") {

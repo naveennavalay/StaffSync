@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net;
 using System.Security.Claims;
 using System.Threading;
@@ -165,6 +165,97 @@ namespace WebStaffSync.Controllers
                 _logger.LogError(ex, "Unable to retrieve profile for employee {EmployeeId}.", employeeId);
                 return StatusCode((int)HttpStatusCode.BadGateway,
                     new { success = false, message = "Employee profile information is currently unavailable." });
+            }
+        }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveEmployeeLeaves(
+            string? client, [FromBody] JsonElement input, CancellationToken cancellationToken)
+        {
+            if (TenantRouteHelper.GetConfiguredSlug(_configuration) is null)
+                return StatusCode(500, new { success = false, message = "Tenant configuration is missing or invalid." });
+            if (!TenantRouteHelper.TryResolve(client, _configuration, out _, out var redirect))
+                return NotFound();
+            if (redirect)
+                return BadRequest(new { success = false, message = "Use the canonical tenant URL and retry." });
+
+            var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idText, out int adminEmployeeId) || adminEmployeeId <= 0)
+                return Challenge();
+
+            if (input.ValueKind != JsonValueKind.Object ||
+                !input.TryGetProperty("employeeId", out var employeeIdElement) ||
+                !employeeIdElement.TryGetInt32(out int employeeId) || employeeId <= 0)
+                return BadRequest(new { success = false, message = "A valid employee is required." });
+
+            var apiKey = _configuration["IntegrationService:ProfileApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "IntegrationService:ProfileApiKey is not configured." });
+
+            try
+            {
+                var api = _httpClientFactory.CreateClient("IntegrationService");
+
+                using var listRequest = new HttpRequestMessage(
+                    HttpMethod.Get,
+                    $"api/employee-management/active-employees/{adminEmployeeId}");
+                listRequest.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+
+                using var listResponse = await api.SendAsync(
+                    listRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+                if (!listResponse.IsSuccessStatusCode)
+                    return StatusCode((int)listResponse.StatusCode,
+                        new { success = false, message = "Unable to validate the selected employee's organisation." });
+
+                var listBody = await listResponse.Content.ReadAsStringAsync(cancellationToken);
+                using var listJson = JsonDocument.Parse(listBody);
+
+                if (!listJson.RootElement.TryGetProperty("items", out var items) ||
+                    items.ValueKind != JsonValueKind.Array)
+                    return StatusCode(502,
+                        new { success = false, message = "The employee list response is invalid." });
+
+                bool belongsToTenant = items.EnumerateArray().Any(item =>
+                    (item.TryGetProperty("EmpID", out var id) ||
+                     item.TryGetProperty("empID", out id)) &&
+                    id.TryGetInt32(out int value) && value == employeeId);
+
+                if (!belongsToTenant)
+                    return NotFound();
+
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post, "api/employee-profile/save-leaves");
+                request.Headers.Add("X-StaffSync-Profile-Key", apiKey);
+                request.Content = new StringContent(
+                    input.GetRawText(), Encoding.UTF8, "application/json");
+
+                using var response = await api.SendAsync(
+                    request, HttpCompletionOption.ResponseContentRead, cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    ContentType = "application/json; charset=utf-8",
+                    Content = string.IsNullOrWhiteSpace(body) ? "{}" : body
+                };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Unable to save Leave Information for employee {EmployeeId}.", employeeId);
+                return StatusCode((int)HttpStatusCode.BadGateway, new
+                {
+                    success = false,
+                    message = "Leave information could not be saved because the profile service is unavailable."
+                });
             }
         }
 
