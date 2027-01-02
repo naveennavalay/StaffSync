@@ -47,6 +47,11 @@ namespace WebStaffSync.Controllers
         public Task<IActionResult> AdvanceConfigurationListData(string? client, CancellationToken cancellationToken)
             => ForwardAsync(HttpMethod.Get, "list", null, client, cancellationToken);
 
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public Task<IActionResult> AdvanceConfigurationDashboardData(string? client, CancellationToken cancellationToken)
+            => ForwardAsync(HttpMethod.Get, "dashboard", null, client, cancellationToken);
+
         [HttpPost, ValidateAntiForgeryToken]
         public Task<IActionResult> CreateAdvanceConfiguration(string? client, [FromBody] JsonElement input, CancellationToken cancellationToken)
             => ForwardAsync(HttpMethod.Post, "create", input, client, cancellationToken);

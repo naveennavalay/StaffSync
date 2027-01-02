@@ -68,6 +68,60 @@ namespace IntegrationService.Controllers
             }
         }
 
+
+        [HttpGet, Route("dashboard/{adminEmployeeId:int}")]
+        public IHttpActionResult Dashboard(int adminEmployeeId)
+        {
+            if (!Trusted()) return UnauthorizedResult("The Advance Configuration request is not authorised.");
+            if (adminEmployeeId <= 0) return BadRequest("A valid administrator identity is required.");
+            try
+            {
+                int clientId = new clsEmployeeMaster().GetEmployeeClientID(adminEmployeeId);
+                if (clientId <= 0) return NotFound();
+
+                DataTable table = new clsAdvanceTransaction().GetAdvanceConfigurationDashboard(clientId)
+                    ?? new DataTable();
+
+                var items = table.Rows.Cast<DataRow>().Select(r => new
+                {
+                    AdvanceTypeID = Convert.ToInt32(r["AdvanceTypeID"]),
+                    EmployeeCount = Convert.ToInt32(r["EmployeeCount"]),
+                    IssuedAmount = Convert.ToDecimal(r["IssuedAmount"]),
+                    RepaymentReceivedAmount = Convert.ToDecimal(r["RepaymentReceivedAmount"]),
+                    OutstandingBalance = Convert.ToDecimal(r["OutstandingBalance"])
+                }).ToList();
+
+                decimal issued = items.Sum(x => x.IssuedAmount);
+                decimal repaid = items.Sum(x => x.RepaymentReceivedAmount);
+                decimal balance = items.Sum(x => x.OutstandingBalance);
+                decimal denominator = issued + repaid + balance;
+                decimal issuedPct = denominator > 0 ? Math.Round((issued / denominator) * 100m, 2) : 0m;
+                decimal repaidPct = denominator > 0 ? Math.Round((repaid / denominator) * 100m, 2) : 0m;
+                decimal balancePct = denominator > 0 ? Math.Round((balance / denominator) * 100m, 2) : 0m;
+
+                return Ok(new
+                {
+                    success = true,
+                    items,
+                    summary = new
+                    {
+                        IssuedAmount = issued,
+                        RepaymentReceivedAmount = repaid,
+                        OutstandingBalance = balance,
+                        IssuedPercentage = issuedPct,
+                        RepaymentReceivedPercentage = repaidPct,
+                        OutstandingBalancePercentage = balancePct
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Advance Configuration dashboard failed: {0}", ex);
+                return Content(HttpStatusCode.InternalServerError,
+                    new { success = false, message = "Advance Configuration dashboard information could not be loaded." });
+            }
+        }
+
         [HttpPost, Route("create/{adminEmployeeId:int}")]
         public IHttpActionResult Create(int adminEmployeeId, AdvanceConfigurationSaveRequest input)
         {

@@ -5,6 +5,7 @@
 
 <div class="container-fluid advance-config-page" id="advanceConfigPage"
      data-list-url="@Url.Action("AdvanceConfigurationListData", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-dashboard-url="@Url.Action("AdvanceConfigurationDashboardData", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
      data-create-url="@Url.Action("CreateAdvanceConfiguration", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
      data-update-url="@Url.Action("UpdateAdvanceConfiguration", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
      data-status-url="@Url.Action("UpdateAdvanceConfigurationStatus", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
@@ -1263,6 +1264,27 @@
         }
     }
 
+
+    .advance-card-employee-count {
+        display:flex; align-items:center; gap:7px; margin-top:14px;
+        color:#718091; font-size:12px; min-width:0;
+    }
+    .advance-card-employee-count i { color:#4f83cc; }
+    .advance-card-employee-count strong { color:#263b50; font-size:16px; margin-left:2px; }
+    .advance-card-metrics-row { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin-top:12px; }
+    .advance-mini-chart { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:132px; }
+    .advance-mini-pie { display:block; width:46px; height:46px; flex:0 0 46px; border-radius:50%; border:1px solid rgba(35,55,75,.10); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
+    .advance-mini-legend { display:flex; flex-direction:column; gap:3px; min-width:76px; color:#7d8995; font-size:8px; line-height:1.15; }
+    .advance-mini-legend span { display:flex; align-items:center; gap:4px; justify-content:flex-start; text-align:left; white-space:nowrap; }
+    .advance-mini-legend strong { color:#526476; font-weight:600; margin-left:auto; text-align:right; }
+    .advance-mini-key { display:inline-block; width:6px; height:6px; flex:0 0 6px; border-radius:50%; }
+    .advance-mini-key.issued { background:#16a5d8; }
+    .advance-mini-key.repaid { background:#f3c51b; }
+    .advance-mini-key.balance { background:#b78362; }
+    @@media (max-width: 767.98px) {
+        .advance-card-metrics-row { align-items:center; }
+    }
+
 </style>
 
 @section Scripts {
@@ -1287,11 +1309,12 @@
             resultElement.addEventListener('hidden.bs.modal', () => resultElement.hidden = true);
 
             const urls = {
-                list: page.dataset.listUrl, create: page.dataset.createUrl, update: page.dataset.updateUrl,
+                list: page.dataset.listUrl, dashboard: page.dataset.dashboardUrl,
+                create: page.dataset.createUrl, update: page.dataset.updateUrl,
                 status: page.dataset.statusUrl, remove: page.dataset.deleteUrl, audit: page.dataset.auditUrl
             };
             const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-            let items = [], pending = null, changed = false, selectedType = null;
+            let items = [], dashboardItems = [], pending = null, changed = false, selectedType = null;
 
             async function request(url, method='GET', body=null) {
                 const headers = { 'Accept':'application/json' };
@@ -1313,6 +1336,9 @@
                 byId('advanceResultMessage').textContent = message || '';
                 resultModal.show();
             }
+            function formatAmount(value) {
+                return '₹ ' + Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
             function render() {
                 byId('totalAdvanceCount').textContent = items.length;
                 byId('activeAdvanceCount').textContent = items.filter(x => x.IsActive !== false).length;
@@ -1325,7 +1351,6 @@
                 byId('advanceCards').innerHTML = items.map(x => {
                     const active = x.IsActive !== false;
                     const method = x.MaxPerOfNetOrGross || 'Percentage';
-                    const value = method === 'Percentage' ? `${esc(x.MaxPercentage ?? 0)}%` : `₹ ${esc(x.MaxFixed ?? 0)}`;
                     return `<article class="advance-card" data-id="${Number(x.AdvanceTypeID)}">
                         <div class="advance-card-top">
                             <span class="advance-card-code">${esc(x.AdvanceCode || ('ADV-' + String(x.AdvanceTypeID).padStart(4,'0')))}</span>
@@ -1341,11 +1366,31 @@
                         </div>
                         <h3 class="advance-card-title">${esc(x.AdvanceTitle || x.AdvanceTypeTitle || 'Advance')}</h3>
                         <div class="advance-card-description">${esc(x.BasedOnNetOrGross || 'Gross Salary')} · ${esc(method)}</div>
-                        <div class="advance-card-meta">
-                            <span class="advance-chip">${esc(value)}</span>
-                            <span class="advance-chip">Max Tenure: ${esc(x.MaxTenure ?? 0)} months</span>
-                            ${x.ApprovalRequired?'<span class="advance-chip">Approval</span>':''}
-                            ${x.RecoveryRequired?'<span class="advance-chip">Recovery</span>':''}
+                        <div class="advance-card-metrics-row">
+                            <div class="advance-card-employee-count">
+                                <i class="fa fa-users"></i>
+                                <strong>${Number(x.EmployeeCount || 0).toLocaleString('en-IN')}</strong>
+                            </div>
+                            ${(() => {
+                                const issued = Math.max(0, Number(x.IssuedAmount || 0));
+                                const repaid = Math.max(0, Number(x.RepaymentReceivedAmount || 0));
+                                const balance = Math.max(0, Number(x.OutstandingBalance || 0));
+                                const total = issued + repaid + balance;
+                                const issuedPct = total > 0 ? issued / total * 100 : 0;
+                                const repaidPct = total > 0 ? repaid / total * 100 : 0;
+                                const repaidEnd = issuedPct + repaidPct;
+                                const pieStyle = total > 0
+                                    ? `background:conic-gradient(#16a5d8 0 ${issuedPct}%, #f3c51b ${issuedPct}% ${repaidEnd}%, #b78362 ${repaidEnd}% 100%)`
+                                    : 'background:#e8edf2';
+                                return `<div class="advance-mini-chart" role="group" aria-label="Advance amounts for ${esc(x.AdvanceTitle || x.AdvanceTypeTitle || 'Advance')}">
+                                    <span class="advance-mini-pie" style="${pieStyle}" title="Issued: ${esc(formatAmount(issued))} | Received: ${esc(formatAmount(repaid))} | Balance: ${esc(formatAmount(balance))}" aria-label="Issued ${esc(formatAmount(issued))}, Received ${esc(formatAmount(repaid))}, Balance ${esc(formatAmount(balance))}"></span>
+                                    <div class="advance-mini-legend">
+                                        <span><i class="advance-mini-key issued"></i>Issued<strong>${esc(formatAmount(issued))}</strong></span>
+                                        <span><i class="advance-mini-key repaid"></i>Received<strong>${esc(formatAmount(repaid))}</strong></span>
+                                        <span><i class="advance-mini-key balance"></i>Balance<strong>${esc(formatAmount(balance))}</strong></span>
+                                    </div>
+                                </div>`;
+                            })()}
                         </div>
                         <div class="advance-status ${active?'':'inactive'}"><i class="fa fa-circle"></i> ${active?'Active':'Inactive'}</div>
                     </article>`;
@@ -1354,8 +1399,17 @@
             async function load() {
                 byId('advanceCards').innerHTML = '<div class="advance-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading advance configurations...</div>';
                 try {
-                    const data = await request(urls.list);
+                    const [data, dashboard] = await Promise.all([request(urls.list), request(urls.dashboard)]);
                     items = Array.isArray(data.items) ? data.items.slice() : [];
+                    dashboardItems = Array.isArray(dashboard.items) ? dashboard.items : [];
+                    const dashboardByType = new Map(dashboardItems.map(x => [Number(x.AdvanceTypeID), x]));
+                    items.forEach(x => {
+                        const metrics = dashboardByType.get(Number(x.AdvanceTypeID));
+                        x.EmployeeCount = Number(metrics?.EmployeeCount || 0);
+                        x.IssuedAmount = Number(metrics?.IssuedAmount || 0);
+                        x.RepaymentReceivedAmount = Number(metrics?.RepaymentReceivedAmount || 0);
+                        x.OutstandingBalance = Number(metrics?.OutstandingBalance || 0);
+                    });
                     items.sort((a, b) => Number(a.AdvanceTypeID || 0) - Number(b.AdvanceTypeID || 0));
                     render();
                 } catch (error) {

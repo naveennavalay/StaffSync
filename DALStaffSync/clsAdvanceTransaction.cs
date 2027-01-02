@@ -105,5 +105,10 @@ namespace DALStaffSync
         {
             return objAdvanceTransaction.GetEmployeeAllAdvanceInformation(employeeID);
         }
+
+        public DataTable GetAdvanceConfigurationDashboard(int clientId)
+        {
+            return objAdvanceTransaction.GetAdvanceConfigurationDashboard(clientId);
+        }
     }
 }

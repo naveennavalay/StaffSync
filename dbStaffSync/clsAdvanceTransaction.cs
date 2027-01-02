@@ -1241,5 +1241,100 @@ namespace dbStaffSync
             else
                 return new List<EmployeeSpecificAdvanceStatemetns>();
         }
+
+        /// <summary>
+        /// Returns issued advance ledger rows grouped by Advance Type for one client.
+        /// Only requests with transaction records are counted as assigned/issued.
+        /// </summary>
+        public DataTable GetAdvanceConfigurationDashboard(int clientId)
+        {
+            DataTable source = new DataTable();
+            DataTable result = new DataTable();
+            result.Columns.Add("AdvanceTypeID", typeof(int));
+            result.Columns.Add("EmployeeCount", typeof(int));
+            result.Columns.Add("IssuedAmount", typeof(decimal));
+            result.Columns.Add("RepaymentReceivedAmount", typeof(decimal));
+            result.Columns.Add("OutstandingBalance", typeof(decimal));
+
+            if (clientId <= 0)
+                return result;
+
+            OleDbConnection connection = null;
+            try
+            {
+                connection = dbStaffSync.openDBConnection();
+                const string query =
+                    "SELECT " +
+                        "E.EmpID, " +
+                        "R.EmpAdvanceRequestID, " +
+                        "R.AdvanceTypeID, " +
+                        "D.EmpAdvanceRecoveryID, " +
+                        "D.CrBalance, " +
+                        "D.DrBalance, " +
+                        "D.CBalance " +
+                    "FROM " +
+                        "((EmpMas AS E INNER JOIN PersonalInfoMas AS P ON E.EmpID = P.EmpID) " +
+                        "INNER JOIN EmpAdvanceRequestMas AS R ON P.PersonalInfoID = R.PersonalInfoID) " +
+                        "INNER JOIN EmpAdvanceDetails AS D ON R.EmpAdvanceRequestID = D.EmpAdvanceRequestID " +
+                    "WHERE " +
+                        "E.ClientID = ? " +
+                        "AND R.IsActive = True " +
+                        "AND R.IsDeleted = False " +
+                    "ORDER BY R.AdvanceTypeID, R.EmpAdvanceRequestID, D.EmpAdvanceRecoveryID";
+
+                using (OleDbCommand command = connection.CreateCommand())
+                {
+                    command.CommandType = CommandType.Text;
+                    command.CommandText = query;
+                    command.Parameters.Add("?", OleDbType.Integer).Value = clientId;
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                        adapter.Fill(source);
+                }
+
+                var requestTotals = source.Rows.Cast<DataRow>()
+                    .GroupBy(r => new
+                    {
+                        AdvanceTypeID = Convert.ToInt32(r["AdvanceTypeID"]),
+                        EmpID = Convert.ToInt32(r["EmpID"]),
+                        RequestID = Convert.ToInt32(r["EmpAdvanceRequestID"])
+                    })
+                    .Select(g =>
+                    {
+                        var latest = g.OrderByDescending(r => Convert.ToInt32(r["EmpAdvanceRecoveryID"])).First();
+                        return new
+                        {
+                            g.Key.AdvanceTypeID,
+                            g.Key.EmpID,
+                            Issued = g.Sum(r => r["CrBalance"] == DBNull.Value ? 0m : Convert.ToDecimal(r["CrBalance"])),
+                            Repaid = g.Sum(r => r["DrBalance"] == DBNull.Value ? 0m : Convert.ToDecimal(r["DrBalance"])),
+                            Balance = latest["CBalance"] == DBNull.Value ? 0m : Convert.ToDecimal(latest["CBalance"])
+                        };
+                    });
+
+                foreach (var typeGroup in requestTotals.GroupBy(x => x.AdvanceTypeID))
+                {
+                    DataRow row = result.NewRow();
+                    row["AdvanceTypeID"] = typeGroup.Key;
+                    row["EmployeeCount"] = typeGroup.Select(x => x.EmpID).Distinct().Count();
+                    row["IssuedAmount"] = typeGroup.Sum(x => x.Issued);
+                    row["RepaymentReceivedAmount"] = typeGroup.Sum(x => x.Repaid);
+                    row["OutstandingBalance"] = typeGroup.Sum(x => x.Balance);
+                    result.Rows.Add(row);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "GetAdvanceConfigurationDashboard failed for client {0}: {1}", clientId, ex);
+                throw;
+            }
+            finally
+            {
+                if (connection != null)
+                    dbStaffSync.closeDBConnection();
+            }
+
+            return result;
+        }
     }
 }
