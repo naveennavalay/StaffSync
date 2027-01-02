@@ -96,32 +96,83 @@
     <div id="weeklyOffCards" class="weeklyOff-card-grid" aria-live="polite"></div>
     <!-- Update Weekly Off Modal -->
     <div class="modal fade" id="updateWeeklyOffModal" tabindex="-1" aria-labelledby="updateWklyOffTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content weeklyOff-modal">
                 <div class="modal-header weeklyOff-modal-header">
                     <div>
                         <h5 class="modal-title" id="updateWklyOffTitle">Update Weekly Off</h5>
-                        <div class="small text-muted" id="weeklyOffModalSubtitle">Edit weekly off information</div>
+                        <div class="small text-muted" id="weeklyOffModalSubtitle">Edit weekly off profile details</div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+
                 <form id="updateWeeklyOffForm" autocomplete="off">
                     @Html.AntiForgeryToken()
-                    <div class="modal-body p-4">
+                    <div class="modal-body weeklyOff-profile-modal-body">
                         <input type="hidden" id="editWeeklyOffId" name="WklyOffMasID">
-                        <div class="mb-3" id="weeklyOffCodeFieldGroup">
-                            <label for="editWklyOffCode" class="form-label">Weekly Off Code <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="editWklyOffCode" name="WklyOffCode" maxlength="30" required readonly>
-                        </div>
-                        <div class="mb-3">
-                            <label for="editWklyOffTitle" class="form-label">Weekly Off Title <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="editWklyOffTitle" name="WklyOffTitle" maxlength="100" required>
-                        </div>
-                        <input type="hidden" id="editWeeklyOffEffectiveDate" name="WklyOffEffectiveDate">
+
+                        <section class="weeklyOff-modal-section">
+                            <h6 class="weeklyOff-modal-section-title">Weekly Off Profile Info</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4" id="weeklyOffCodeFieldGroup">
+                                    <label for="editWklyOffCode" class="form-label">Weekly Off Code</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="editWklyOffCode"
+                                               name="WklyOffCode" maxlength="30" readonly>
+                                        <button type="button" class="btn btn-outline-secondary" id="weeklyOffAuditButton"
+                                                title="View Audit Log" aria-label="View Audit Log">
+                                            <i class="fa fa-book"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <label for="editWklyOffTitle" class="form-label">Weekly Off Title <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="editWklyOffTitle"
+                                           name="WklyOffTitle" maxlength="100" required
+                                           placeholder="Enter Weekly Off Title">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="editWeeklyOffEffectiveDate" class="form-label">Effective From <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="editWeeklyOffEffectiveDate"
+                                           name="WklyOffEffectiveDate" required>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="weeklyOff-modal-section mt-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <h6 class="weeklyOff-modal-section-title mb-0">Weekly Off Details</h6>
+                                <span class="badge rounded-pill text-bg-primary" id="weeklyOffModalSelectedCount">0 days selected</span>
+                            </div>
+                            <div class="table-responsive weeklyOff-modal-days-wrap">
+                                <table class="table table-bordered table-hover align-middle weeklyOff-modal-days-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">Select</th>
+                                            <th>Day Name</th>
+                                            <th>Selection</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="1" aria-label="Select Monday"></td><td>Monday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="2" aria-label="Select Tuesday"></td><td>Tuesday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="3" aria-label="Select Wednesday"></td><td>Wednesday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="4" aria-label="Select Thursday"></td><td>Thursday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="5" aria-label="Select Friday"></td><td>Friday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="6" aria-label="Select Saturday"></td><td>Saturday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="7" aria-label="Select Sunday"></td><td>Sunday</td><td class="weeklyOff-day-state">Working Day</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
                         <div class="alert alert-danger small mt-3 mb-0 d-none" id="weeklyOffFormError" role="alert"></div>
                     </div>
+
                     <div class="modal-footer weeklyOff-modal-footer">
-                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa fa-times me-1"></i>Close
+                        </button>
                         <button type="submit" class="btn btn-primary" id="saveWeeklyOffButton" disabled>
                             <i class="fa fa-save me-1"></i> Save Changes
                         </button>
@@ -706,7 +757,7 @@
         }
 
         .weeklyOff-effectiveDate {
-            width: 43px;
+            width: 90px;
             height: 43px;
             display: grid;
             place-items: center;
@@ -1198,6 +1249,169 @@
                 white-space: nowrap;
             }
         }
+
+        /* Update popup follows the desktop Weekly Off Profile Details layout. */
+        #updateWeeklyOffModal .modal-dialog {
+            max-width: 820px;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal {
+            border: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(25, 40, 60, .24);
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            background: #f7f9fc;
+            border-bottom: 1px solid #e5ebf2;
+        }
+
+        #updateWeeklyOffModal .modal-title {
+            color: #26364a;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-profile-modal-body {
+            padding: 22px 24px;
+            background: #fff;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-section {
+            padding: 17px;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-section-title {
+            margin: 0 0 15px;
+            color: #344256;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        #updateWeeklyOffModal .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: #344256;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        #updateWeeklyOffModal .form-control {
+            min-height: 40px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            color: #344256;
+            font-size: 14px;
+        }
+
+        #updateWeeklyOffModal .form-control:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .13);
+        }
+
+        #updateWeeklyOffModal #editWklyOffCode {
+            background: #f1f4f8;
+            font-weight: 600;
+        }
+
+        #updateWeeklyOffModal .input-group .btn {
+            min-width: 43px;
+            border-color: #cbd5e1;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-days-wrap {
+            border: 1px solid #d9e2ec;
+            border-radius: 7px;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-days-table {
+            font-size: 13px;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-days-table thead th {
+            padding: 9px 12px;
+            background: #edf2f7;
+            color: #344256;
+            font-weight: 700;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-days-table tbody td {
+            padding: 7px 12px;
+            height: 39px;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-days-table tbody tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-day-check {
+            width: 17px;
+            height: 17px;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-day-state {
+            color: #6b7788;
+            font-size: 12px;
+        }
+
+        #updateWeeklyOffModal tr.is-weekly-off-day .weeklyOff-day-state {
+            color: #218653;
+            font-weight: 600;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 14px 22px;
+            border-top: 1px solid #e5ebf2;
+            background: #fff;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-footer .btn {
+            min-width: 105px;
+            min-height: 39px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-footer .btn-secondary {
+            color: #fff;
+            background: #737e88;
+            border-color: #737e88;
+        }
+
+        #updateWeeklyOffModal .weeklyOff-modal-footer .btn-primary {
+            color: #fff;
+            background: #1674e8;
+            border-color: #1674e8;
+        }
+
+        @@media (max-width: 575.98px) {
+            #updateWeeklyOffModal .weeklyOff-profile-modal-body {
+                padding: 15px;
+            }
+
+            #updateWeeklyOffModal .weeklyOff-modal-section {
+                padding: 13px;
+            }
+
+            #updateWeeklyOffModal .weeklyOff-modal-footer {
+                padding: 12px 15px;
+            }
+        }
+
     </style>
 
 @section Scripts {
@@ -1338,25 +1552,139 @@
                     }
                 }
 
+                function toDateInput(value) {
+                    if (!value) return '';
+                    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (match) return `${match[1]}-${match[2]}-${match[3]}`;
+                    const date = new Date(value);
+                    if (Number.isNaN(date.getTime())) return '';
+                    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                }
+
+                function getSelectedWeeklyOffDays() {
+                    return Array.from(document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check:checked'))
+                        .map(check => Number(check.value))
+                        .sort((a, b) => a - b);
+                }
+
+                function updateWeeklyOffDaySummary() {
+                    const checks = Array.from(document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check'));
+                    let count = 0;
+
+                    checks.forEach(check => {
+                        const selected = check.checked;
+                        if (selected) count++;
+                        const row = check.closest('tr');
+                        row?.classList.toggle('is-weekly-off-day', selected);
+                        const state = row?.querySelector('.weeklyOff-day-state');
+                        if (state) state.textContent = selected ? 'Weekly Off Day' : 'Working Day';
+                    });
+
+                    const badge = document.getElementById('weeklyOffModalSelectedCount');
+                    if (badge) badge.textContent = `${count} day${count === 1 ? '' : 's'} selected`;
+                }
+
+                function parseWeeklyOffDays(profile) {
+                    const raw = get(profile, 'SelectedDays', 'selectedDays')
+                        ?? get(profile, 'WklyOffDays', 'wklyOffDays')
+                        ?? get(profile, 'WeeklyOffDays', 'weeklyOffDays')
+                        ?? get(profile, 'Days', 'days');
+
+                    const dayMap = {
+                        monday: 1, mon: 1,
+                        tuesday: 2, tue: 2,
+                        wednesday: 3, wed: 3,
+                        thursday: 4, thu: 4,
+                        friday: 5, fri: 5,
+                        saturday: 6, sat: 6,
+                        sunday: 7, sun: 7
+                    };
+
+                    if (Array.isArray(raw)) {
+                        return raw.map(item => {
+                            if (typeof item === 'number') return item;
+                            if (typeof item === 'string') {
+                                const trimmed = item.trim();
+                                if (/^[1-7]$/.test(trimmed)) return Number(trimmed);
+                                return dayMap[trimmed.toLowerCase()] || 0;
+                            }
+                            const numeric = Number(
+                                get(item, 'DayID', 'dayID') ??
+                                get(item, 'DayNo', 'dayNo') ??
+                                get(item, 'WklyOffDay', 'wklyOffDay') ??
+                                get(item, 'DayOfWeek', 'dayOfWeek') ?? 0
+                            );
+                            if (numeric >= 1 && numeric <= 7) return numeric;
+                            const name = String(get(item, 'DayName', 'dayName') || '').toLowerCase();
+                            return dayMap[name] || 0;
+                        }).filter(day => day >= 1 && day <= 7);
+                    }
+
+                    if (typeof raw === 'string' && raw.trim()) {
+                        return raw.split(/[,;|]/)
+                            .map(item => {
+                                const trimmed = item.trim();
+                                if (/^[1-7]$/.test(trimmed)) return Number(trimmed);
+                                return dayMap[trimmed.toLowerCase()] || 0;
+                            })
+                            .filter(day => day >= 1 && day <= 7);
+                    }
+
+                    return [];
+                }
+
+                function setWeeklyOffDays(days) {
+                    const selected = new Set(days || []);
+                    document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check').forEach(check => {
+                        check.checked = selected.has(Number(check.value));
+                    });
+                    updateWeeklyOffDaySummary();
+                }
+
+                function getUpdateFormSnapshot() {
+                    return JSON.stringify({
+                        code: document.getElementById('editWklyOffCode').value.trim(),
+                        title: document.getElementById('editWklyOffTitle').value.trim(),
+                        effectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value,
+                        days: getSelectedWeeklyOffDays()
+                    });
+                }
+
+                function refreshSaveButtonState() {
+                    const code = document.getElementById('editWklyOffCode').value.trim();
+                    const title = document.getElementById('editWklyOffTitle').value.trim();
+                    const effectiveDate = document.getElementById('editWeeklyOffEffectiveDate').value;
+                    const days = getSelectedWeeklyOffDays();
+                    const complete = (weeklyOffFormMode === 'create' || !!code) &&
+                        !!title && !!effectiveDate && days.length > 0;
+                    const changed = weeklyOffFormMode === 'create' || getUpdateFormSnapshot() !== originalFormValues;
+                    document.getElementById('saveWeeklyOffButton').disabled = !(complete && changed);
+                }
+
                 function openUpdate(id) {
                     weeklyOffFormMode = 'update';
                     const d = weeklyOffProfiles.find(x => Number(get(x, 'WklyOffMasID', 'weeklyOffID')) === Number(id));
                     if (!d) return;
+
+                    document.getElementById('updateWeeklyOffForm').reset();
                     document.getElementById('editWeeklyOffId').value = get(d, 'WklyOffMasID', 'weeklyOffID') ?? '';
                     document.getElementById('editWklyOffCode').value = get(d, 'WklyOffCode', 'weeklyOffCode') ?? '';
                     document.getElementById('weeklyOffCodeFieldGroup').style.display = '';
                     document.getElementById('editWklyOffCode').disabled = false;
                     document.getElementById('editWklyOffCode').required = true;
                     document.getElementById('editWklyOffCode').readOnly = true;
-                    document.getElementById('updateWklyOffTitle').textContent = 'Update Weekly Off';
+                    document.getElementById('updateWklyOffTitle').textContent = 'Weekly Off Profile Details';
                     document.getElementById('saveWeeklyOffButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
                     document.getElementById('editWklyOffTitle').value = get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? '';
-                    document.getElementById('editWeeklyOffEffectiveDate').value = get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate') ?? '';
-                    document.getElementById('weeklyOffModalSubtitle').textContent = `${get(d, 'WklyOffCode', 'weeklyOffCode') ?? ''} · ${get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? ''}`;
+                    document.getElementById('editWeeklyOffEffectiveDate').value =
+                        toDateInput(get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate'));
+                    document.getElementById('weeklyOffModalSubtitle').textContent =
+                        `${get(d, 'WklyOffCode', 'weeklyOffCode') ?? ''} · ${get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? ''}`;
+
+                    setWeeklyOffDays(parseWeeklyOffDays(d));
                     document.getElementById('weeklyOffFormError').classList.add('d-none');
-                    originalFormValues = Array.from(new FormData(document.getElementById('updateWeeklyOffForm')).entries())
-                        .map(x => x.join('=')).join('&');
-                    document.getElementById('saveWeeklyOffButton').disabled = true;
+                    originalFormValues = getUpdateFormSnapshot();
+                    refreshSaveButtonState();
                     editModal.show();
                 }
 
@@ -1369,8 +1697,6 @@
                     const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
                     document.getElementById('editWeeklyOffEffectiveDate').value = localToday;
                     document.getElementById('weeklyOffCodeFieldGroup').style.display = 'none';
-                    // Weekly Off Code is generated by the server for new weeklyOffProfiles.
-                    // Disable and remove required validation while its field is hidden.
                     document.getElementById('editWklyOffCode').required = false;
                     document.getElementById('editWklyOffCode').disabled = true;
                     document.getElementById('editWklyOffCode').readOnly = true;
@@ -1378,8 +1704,9 @@
                     document.getElementById('weeklyOffModalSubtitle').textContent = 'Enter the new weekly off information';
                     document.getElementById('weeklyOffFormError').classList.add('d-none');
                     document.getElementById('saveWeeklyOffButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Weekly Off';
-                    document.getElementById('saveWeeklyOffButton').disabled = true;
+                    setWeeklyOffDays([]);
                     originalFormValues = '';
+                    refreshSaveButtonState();
                     editModal.show();
                 }
 
@@ -1441,26 +1768,45 @@
                     else askAction(action, id);
                 });
 
-                document.getElementById('updateWeeklyOffForm').addEventListener('input', () => {
-                    const form = document.getElementById('updateWeeklyOffForm');
-                    const current = Array.from(new FormData(form).entries()).map(x => x.join('=')).join('&');
-                    const complete = (weeklyOffFormMode === 'create' || document.getElementById('editWklyOffCode').value.trim()) &&
-                        document.getElementById('editWklyOffTitle').value.trim();
-                    document.getElementById('saveWeeklyOffButton').disabled = !complete ||
-                        (weeklyOffFormMode === 'update' && current === originalFormValues);
+                const weeklyOffEditForm = document.getElementById('updateWeeklyOffForm');
+                weeklyOffEditForm.addEventListener('input', refreshSaveButtonState);
+                weeklyOffEditForm.addEventListener('change', event => {
+                    if (event.target.matches('.weeklyOff-day-check')) updateWeeklyOffDaySummary();
+                    refreshSaveButtonState();
                 });
 
                 document.getElementById('updateWeeklyOffForm').addEventListener('submit', async event => {
                     event.preventDefault();
+
                     const button = document.getElementById('saveWeeklyOffButton');
+                    const selectedDays = getSelectedWeeklyOffDays();
+
+                    if (!document.getElementById('editWklyOffTitle').value.trim()) {
+                        document.getElementById('weeklyOffFormError').textContent = 'Weekly Off Title is required.';
+                        document.getElementById('weeklyOffFormError').classList.remove('d-none');
+                        return;
+                    }
+                    if (!document.getElementById('editWeeklyOffEffectiveDate').value) {
+                        document.getElementById('weeklyOffFormError').textContent = 'Effective From date is required.';
+                        document.getElementById('weeklyOffFormError').classList.remove('d-none');
+                        return;
+                    }
+                    if (selectedDays.length === 0) {
+                        document.getElementById('weeklyOffFormError').textContent = 'Select at least one weekly off day.';
+                        document.getElementById('weeklyOffFormError').classList.remove('d-none');
+                        return;
+                    }
+
                     button.disabled = true;
                     try {
                         const payload = {
                             WklyOffMasID: Number(document.getElementById('editWeeklyOffId').value) || 0,
                             WklyOffCode: weeklyOffFormMode === 'create' ? null : document.getElementById('editWklyOffCode').value.trim(),
                             WklyOffTitle: document.getElementById('editWklyOffTitle').value.trim(),
-                            WklyOffEffectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value
+                            WklyOffEffectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value,
+                            SelectedDays: selectedDays
                         };
+
                         const savedAsNew = weeklyOffFormMode === 'create';
                         await postJson(savedAsNew ? urls.create : urls.update, payload);
                         editModal.hide();
@@ -1473,6 +1819,10 @@
                         document.getElementById('weeklyOffFormError').classList.remove('d-none');
                         button.disabled = false;
                     }
+                });
+
+                document.getElementById('weeklyOffAuditButton')?.addEventListener('click', () => {
+                    showResultMessage('Audit Log is not connected to this page yet.', true);
                 });
 
                 document.getElementById('confirmWeeklyOffAction').addEventListener('click', async () => {

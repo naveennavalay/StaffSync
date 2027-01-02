@@ -1,4 +1,4 @@
-//using C1.Framework;
+﻿//using C1.Framework;
 using ModelStaffSync;
 using Newtonsoft.Json;
 //using Org.BouncyCastle.Asn1.X509;
@@ -492,7 +492,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO WklyOffProfileDetails (WklyOffDetID, WklyOffMasID, WklyOffDay, WklyOffOrderID) VALUES " +
-                 "(" + maxRowCount.Data + "," + txtWklyOffMasID + "," + txtWklyOffDay + "," + maxRowCount.Data + ")";
+                 "(" + maxRowCount.Data + "," + txtWklyOffMasID + "," + txtWklyOffDay + "," + txtWklyOffOrderID + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
