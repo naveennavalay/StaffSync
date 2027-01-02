@@ -1,0 +1,1541 @@
+@{
+    ViewData["Title"] = "Advance Configuration";
+    var clientSlug = (string)(ViewBag.ClientSlug ?? "");
+}
+
+<div class="container-fluid advance-config-page" id="advanceConfigPage"
+     data-list-url="@Url.Action("AdvanceConfigurationListData", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-create-url="@Url.Action("CreateAdvanceConfiguration", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-update-url="@Url.Action("UpdateAdvanceConfiguration", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-status-url="@Url.Action("UpdateAdvanceConfigurationStatus", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-delete-url="@Url.Action("DeleteAdvanceConfiguration", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })"
+     data-audit-url="@Url.Action("AdvanceConfigurationAuditLog", "AdvanceConfigurationListMasterDataManagement", new { client = clientSlug })">
+    @Html.AntiForgeryToken()
+
+    <div class="advance-page-header mb-4">
+        <div class="advance-heading-row">
+            <div>
+                <div class="advance-eyebrow">MASTER DATA MANAGEMENT</div>
+                <h2 class="advance-heading mb-2">Advance Configuration</h2>
+                <div class="advance-subtitle">Manage employee advance eligibility and recovery settings.</div>
+            </div>
+            <div class="advance-toolbar-actions">
+                <div class="advance-overview-label"><i class="fa fa-circle"></i> Advance configuration overview</div>
+                <div class="advance-action-dropdown">
+                    <button type="button" class="advance-action-toggle" id="advanceActionToggle" aria-expanded="false">
+                        <i class="fa fa-bolt"></i> Action <span class="advance-action-caret"></span>
+                    </button>
+                    <div class="advance-action-menu" id="advanceActionMenu" hidden>
+                        <button type="button" class="advance-action-menu-item" id="newAdvanceAction">
+                            <i class="fa fa-plus-circle"></i> New Advance Type
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="advance-page-refresh" id="refreshAdvanceButton">
+                    <i class="fa fa-refresh"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card advance-summary-panel mb-4">
+        <div class="card-body">
+            <div class="advance-summary-grid">
+                <div class="advance-summary-card">
+                    <div class="advance-summary-icon"><i class="fa fa-coins"></i></div>
+                    <div><div class="advance-summary-label">Total Advance Configurations</div><div class="advance-summary-value" id="totalAdvanceCount">0</div></div>
+                </div>
+                <div class="advance-summary-card active-card">
+                    <div class="advance-summary-icon active"><i class="fa fa-check-circle"></i></div>
+                    <div><div class="advance-summary-label">Active Configurations</div><div class="advance-summary-value" id="activeAdvanceCount">0</div></div>
+                </div>
+                <div class="advance-summary-card inactive-card">
+                    <div class="advance-summary-icon inactive"><i class="fa fa-pause-circle"></i></div>
+                    <div><div class="advance-summary-label">Inactive Configurations</div><div class="advance-summary-value" id="inactiveAdvanceCount">0</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="advance-list-toolbar mb-3">
+        <div>
+            <div class="advance-section-caption">ADVANCE CONFIGURATION</div>
+            <div class="small text-muted" id="advanceResultCount">Loading advance configurations...</div>
+        </div>
+    </div>
+    <div id="advanceCards" class="advance-card-grid" aria-live="polite">
+        <div class="advance-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading advance configurations...</div>
+    </div>
+</div>
+
+<!-- New / Update Advance Configuration -->
+<div class="modal fade" id="advanceEditModal" tabindex="-1" aria-labelledby="advanceModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable advance-master-dialog">
+        <div class="modal-content advance-modal">
+            <div class="modal-header advance-modal-header">
+                <div>
+                    <h5 class="modal-title" id="advanceModalTitle">Advance Configuration Details</h5>
+                    <div class="small text-muted" id="advanceModalSubtitle">Configure advance eligibility and recovery options.</div>
+                </div>
+                <button type="button" class="advance-modal-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="advanceForm" autocomplete="off">
+                <div class="modal-body p-4 advance-master-body">
+                    <input type="hidden" id="editAdvanceTypeID" value="0" />
+                    <input type="hidden" id="editAdvanceConfigID" value="0" />
+
+                    <section class="advance-master-section advance-code-section" id="advanceCodeSection">
+                        <h6 class="advance-master-section-title">Advance Info</h6>
+                        <div class="advance-code-row">
+                            <label for="editAdvanceCode" class="form-label">Advance Code</label>
+                            <div class="advance-code-control">
+                                <input type="text" class="form-control" id="editAdvanceCode" readonly placeholder="Generated automatically" />
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="advance-master-section">
+                        <h6 class="advance-master-section-title">Advance Details</h6>
+                        <div class="advance-details-layout">
+                            <div class="advance-detail-field advance-title-field">
+                                <label for="editAdvanceTitle" class="form-label">Advance Title <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="editAdvanceTitle" maxlength="100" required />
+                            </div>
+                            <div class="advance-detail-field advance-active-field">
+                                <label for="editAdvanceActive" class="form-label">Is Active</label>
+                                <select class="form-select" id="editAdvanceActive">
+                                    <option value="true">Yes</option>
+                                    <option value="false">No</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="advance-master-section">
+                        <h6 class="advance-master-section-title">Advance Configuration</h6>
+                        <div class="advance-configuration-layout">
+                            <div class="advance-config-field advance-based-field">
+                                <label for="editBasedOn" class="form-label">Based On</label>
+                                <select class="form-select" id="editBasedOn">
+                                    <option value="Gross Salary">Gross Salary</option>
+                                    <option value="Net Salary">Net Salary</option>
+                                </select>
+                            </div>
+                            <div class="advance-config-field advance-type-field">
+                                <label for="editAdvanceType" class="form-label">Advance Type</label>
+                                <select class="form-select" id="editAdvanceType">
+                                    <option value="Percentage">Percentage</option>
+                                    <option value="Fixed">Fixed</option>
+                                </select>
+                            </div>
+                            <div class="advance-config-field advance-percentage-field" id="advancePercentageField">
+                                <label for="editAdvancePercentage" class="form-label">Percentage</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editAdvancePercentage" min="0" max="100" step="0.01" value="40" />
+                                    <span class="advance-unit-label">%</span>
+                                </div>
+                            </div>
+                            <div class="advance-config-field advance-fixed-field" id="advanceFixedField">
+                                <label for="editAdvanceFixed" class="form-label">Fixed</label>
+                                <input type="number" class="form-control" id="editAdvanceFixed" min="0" step="0.01" value="0" />
+                            </div>
+                            <div class="advance-config-field advance-tenure-field">
+                                <label for="editMaxTenure" class="form-label">Max. Tenure</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editMaxTenure" min="1" step="1" value="5" />
+                                    <span class="advance-unit-label">Months</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="advance-options-grid">
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editApprovalRequired" checked />
+                                <span class="form-check-label">Approval Required</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editInterestRequired" />
+                                <span class="form-check-label">Interest Required</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editAutoDeduct" checked />
+                                <span class="form-check-label">Auto Deduct From Salary</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editAllowPause" checked />
+                                <span class="form-check-label">Allow Pause</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editRecoveryRequired" checked />
+                                <span class="form-check-label">Recovery Required</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editIncludeInSalary" checked />
+                                <span class="form-check-label">Include in Salary as Deduction</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editAutoNextSalary" checked />
+                                <span class="form-check-label">Auto Deduct From Next Salary</span>
+                            </label>
+                            <label class="form-check advance-option">
+                                <input class="form-check-input" type="checkbox" id="editWaiverAllowed" checked />
+                                <span class="form-check-label">Waiver Allowed</span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="advanceValidation" role="alert"></div>
+                </div>
+                <div class="modal-footer advance-modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveAdvanceButton" disabled><i class="fa fa-save me-1"></i> Save Advance Configuration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Advance Type selection -->
+<div class="modal fade" id="advanceTypeSelectModal" tabindex="-1" aria-labelledby="advanceTypeSelectTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content advance-modal">
+            <div class="modal-header advance-modal-header">
+                <h5 class="modal-title" id="advanceTypeSelectTitle">Select Advance Type</h5>
+                <button type="button" class="advance-modal-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label for="advanceTypeSelect" class="form-label">Advance Type</label>
+                <select class="form-select" id="advanceTypeSelect">
+                    <option value="">Select Advance Type</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="confirmAdvanceType">Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation -->
+<div class="modal fade" id="advanceConfirmModal" tabindex="-1" aria-labelledby="advanceConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content advance-confirm-modal">
+            <div class="modal-header advance-confirm-header">
+                <h5 class="modal-title" id="advanceConfirmTitle">Confirm Advance Configuration Action</h5>
+                <button type="button" class="advance-modal-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body advance-confirm-body">
+                <p class="advance-confirm-question" id="advanceConfirmMessage"></p>
+                <div class="advance-confirm-details">
+                    <div class="advance-confirm-detail-row"><span>Advance Code</span><strong id="confirmAdvanceCode">—</strong></div>
+                    <div class="advance-confirm-detail-row"><span>Advance Title</span><strong id="confirmAdvanceTitle">—</strong></div>
+                    <div class="advance-confirm-detail-row"><span>Advance Type</span><strong id="confirmAdvanceType">—</strong></div>
+                </div>
+                <p class="advance-confirm-note" id="advanceConfirmNote"></p>
+            </div>
+            <div class="modal-footer advance-confirm-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelAdvanceAction">No</button>
+                <button type="button" class="btn btn-primary" id="confirmAdvanceAction">Yes, Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Audit log -->
+<div class="modal fade" id="advanceAuditModal" tabindex="-1" aria-labelledby="advanceAuditTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content advance-modal">
+            <div class="modal-header advance-modal-header">
+                <h5 class="modal-title" id="advanceAuditTitle">Advance Configuration Audit Log</h5>
+                <button type="button" class="advance-modal-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead><tr><th>Date</th><th>Action</th><th>Changed By</th><th>Details</th></tr></thead>
+                        <tbody id="advanceAuditRows"><tr><td colspan="4" class="text-center text-muted">No audit information loaded.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Result message -->
+<div class="modal fade advance-result-modal" id="advanceResultModal" tabindex="-1" aria-labelledby="advanceResultTitle" aria-hidden="true" hidden>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content advance-result-content">
+            <button type="button" class="advance-result-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            <div class="advance-result-icon" id="advanceResultIcon">✓</div>
+            <h5 class="advance-result-title" id="advanceResultTitle">Success</h5>
+            <p class="advance-result-message" id="advanceResultMessage"></p>
+            <div class="text-center"><button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">OK</button></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .advance-config-page { padding: 28px 30px 36px; color: #26384a; font-family: 'DM Sans',sans-serif; }
+    .advance-heading-row { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .advance-eyebrow,.advance-section-caption { color:#8796a5; font-size:11px; font-weight:800; letter-spacing:1.5px; }
+    .advance-heading { color:#26384a; font-size:27px; font-weight:750; }
+    .advance-subtitle { color:#7c8997; font-size:14px; }
+    .advance-toolbar-actions { display:flex; align-items:center; gap:10px; }
+    .advance-overview-label { display:flex; align-items:center; gap:9px; padding:10px 14px; border:1px solid #dcebe5; border-radius:9px; background:#f2faf6; color:#397d68; font-size:13px; font-weight:650; }
+    .advance-overview-label i { font-size:9px; color:#42a789; }
+    .advance-action-dropdown { position:relative; }
+    .advance-action-toggle { border:0; border-radius:9px; background:#20364d; color:#fff; padding:11px 16px; font-weight:650; }
+    .advance-action-caret { display:inline-block; margin-left:7px; border:4px solid transparent; border-top-color:#fff; transform:translateY(2px); }
+    .advance-action-menu { position:absolute; top:calc(100% + 7px); right:0; z-index:30; min-width:220px; padding:6px; border:1px solid #e1e7ee; border-radius:10px; background:#fff; box-shadow:0 12px 30px rgba(30,48,70,.14); }
+    .advance-action-menu[hidden] { display:none !important; }
+    .advance-action-menu-item,.advance-page-refresh { border:0; border-radius:8px; background:#fff; color:#34485c; padding:10px 13px; font-size:13px; font-weight:600; }
+    .advance-action-menu-item { width:100%; text-align:left; }
+    .advance-action-menu-item:hover,.advance-page-refresh:hover { background:#f1f5f9; }
+    .advance-page-refresh { border:1px solid #dce3ea; }
+    .advance-summary-panel { border:0; border-radius:14px; background:transparent; }
+    .advance-summary-panel .card-body { padding:0; }
+    .advance-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .advance-summary-card { min-height:86px; display:flex; align-items:center; gap:14px; padding:16px 20px; border:1px solid #e1eaf2; border-left:4px solid #65a5cb; border-radius:12px; background:#edf5ff; }
+    .advance-summary-card.active-card { border-color:#dcefe7; border-left-color:#55a88b; background:#effaf5; }
+    .advance-summary-card.inactive-card { border-color:#f1e8d8; border-left-color:#d7a64c; background:#fff6e9; }
+    .advance-summary-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#fff; color:#5892b9; font-size:18px; }
+    .advance-summary-icon.active { color:#399b78; } .advance-summary-icon.inactive { color:#bd923d; }
+    .advance-summary-label { color:#8795a3; font-size:12px; } .advance-summary-value { color:#293c50; font-size:25px; font-weight:750; line-height:1.2; }
+    .advance-list-toolbar { display:flex; justify-content:space-between; align-items:end; }
+    .advance-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+    .advance-card { position:relative; min-height:175px; padding:18px; border:1px solid #e3e8ed; border-radius:13px; background:#fff; box-shadow:0 3px 10px rgba(31,50,70,.035); }
+    .advance-card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .advance-card-code { color:#8292a2; font-size:11px; font-weight:800; letter-spacing:.8px; }
+    .advance-card-menu-button { width:34px; height:34px; border:0; border-radius:9px; background:#f6f8fa; color:#63778a; }
+    .advance-card-menu { min-width:145px; border:1px solid #e4e9ef; border-radius:9px; box-shadow:0 10px 25px rgba(20,35,50,.13); }
+    .advance-card-title { margin:0 0 7px; color:#293d50; font-size:17px; font-weight:750; }
+    .advance-card-description { min-height:20px; color:#8794a1; font-size:13px; }
+    .advance-card-meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+    .advance-chip { padding:4px 9px; border-radius:20px; background:#f2f5f8; color:#687b8d; font-size:11px; font-weight:650; }
+    .advance-status { margin-top:13px; color:#399b78; font-size:12px; font-weight:700; } .advance-status.inactive { color:#bd923d; }
+    .advance-loading,.advance-empty { padding:26px; border:1px dashed #dce4eb; border-radius:12px; color:#81909e; text-align:center; }
+    .advance-master-dialog { max-width:1050px; }
+    .advance-modal { overflow:hidden; border:0; border-radius:14px; box-shadow:0 20px 60px rgba(20,35,55,.22); }
+    .advance-modal-header { padding:19px 24px; border-bottom:1px solid #e7edf2; background:#f8fafc; }
+    .advance-modal-header .modal-title { color:#293d50; font-size:18px; font-weight:750; }
+    .advance-modal-close { width:32px; height:32px; border:0; border-radius:8px; background:#edf1f5; color:#536779; font-size:23px; line-height:1; }
+    .advance-master-body { background:#fff; }
+    .advance-master-section { margin-bottom:24px; }
+    .advance-master-section:last-of-type { margin-bottom:0; }
+    .advance-master-section-title { margin:0 0 16px; padding-bottom:9px; border-bottom:1px solid #e7edf2; color:#34495d; font-size:14px; font-weight:750; }
+    .advance-code-row { display:grid; grid-template-columns:145px minmax(0,1fr); align-items:center; gap:12px; max-width:720px; }
+    .advance-code-row .form-label { margin:0; color:#536678; font-size:13px; font-weight:650; }
+    .advance-code-control { display:flex; align-items:center; gap:10px; }
+    .advance-code-control .form-control { max-width:170px; }
+    .advance-code-lookup { height:38px; width:40px; }
+    .advance-audit-link { margin-left:4px; color:#2e70a5; font-size:13px; text-decoration:underline; white-space:nowrap; }
+    .advance-details-layout { display:grid; grid-template-columns:minmax(280px,1fr) 220px; gap:20px; max-width:850px; }
+    .advance-detail-field .form-label,.advance-config-field .form-label { margin-bottom:6px; color:#536678; font-size:13px; font-weight:650; }
+    .advance-configuration-layout { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px 18px; max-width:900px; }
+    .advance-based-field { grid-column:span 2; } .advance-type-field { grid-column:span 2; }
+    .advance-percentage-field,.advance-fixed-field { grid-column:span 1; }
+    .advance-tenure-field { grid-column:span 1; }
+    .advance-master-body .form-control,.advance-master-body .form-select,.advance-modal .form-control,.advance-modal .form-select { min-height:39px; border-color:#d5dee7; border-radius:7px; color:#30465a; font-size:13px; box-shadow:none; }
+    .advance-master-body .form-control:focus,.advance-master-body .form-select:focus { border-color:#8db5d1; box-shadow:0 0 0 .18rem rgba(74,139,180,.12); }
+    .advance-master-body .input-group-text { border-color:#d5dee7; background:#f3f6f9; color:#627589; font-size:13px; }
+    .advance-options-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px 22px; margin-top:30px; }
+    .advance-option { display:flex; align-items:center; gap:8px; min-height:20px; margin:0; }
+    .advance-option .form-check-input { width:15px; height:15px; margin:0; border-color:#aebdca; }
+    .advance-option .form-check-label { color:#3d5266; font-size:13px; font-weight:600; }
+    .advance-modal-footer { padding:14px 22px; border-top:1px solid #e7edf2; background:#fbfcfd; }
+    .advance-confirm-modal { border:0; border-radius:13px; overflow:hidden; box-shadow:0 18px 48px rgba(20,35,55,.2); }
+    .advance-confirm-header { background:#f8fafc; border-bottom:1px solid #e8edf2; }
+    .advance-confirm-header .modal-title { font-size:16px; font-weight:750; color:#30465a; }
+    .advance-confirm-question { color:#40566a; font-size:14px; }
+    .advance-confirm-details { padding:12px 14px; border:1px solid #e5ebf0; border-radius:9px; background:#f8fafc; }
+    .advance-confirm-detail-row { display:flex; justify-content:space-between; gap:12px; padding:5px 0; font-size:12px; }
+    .advance-confirm-detail-row span { color:#81909d; } .advance-confirm-detail-row strong { color:#34495d; text-align:right; }
+    .advance-confirm-note { margin:13px 0 0; color:#82909d; font-size:12px; }
+    .advance-result-content { position:relative; padding:28px 25px 24px; border:0; border-radius:14px; text-align:center; box-shadow:0 18px 50px rgba(20,35,55,.2); }
+    .advance-result-close { position:absolute; top:10px; right:12px; border:0; background:transparent; color:#82909d; font-size:24px; }
+    .advance-result-icon { width:48px; height:48px; display:grid; place-items:center; margin:0 auto 12px; border-radius:50%; background:#e8f7ef; color:#27966b; font-size:25px; font-weight:800; }
+    .advance-result-icon.is-error { background:#fff0ed; color:#c75c4c; }
+    .advance-result-title { color:#30465a; font-weight:750; } .advance-result-message { margin:8px 0 20px; color:#738291; font-size:14px; }
+    .advance-modal-open { overflow:hidden; }
+    .advance-modal-fallback-backdrop { position:fixed; inset:0; z-index:1040; background:rgba(20,32,45,.48); }
+    @@media(max-width:900px) { .advance-heading-row{align-items:flex-start;flex-direction:column}.advance-toolbar-actions{flex-wrap:wrap}.advance-options-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advance-configuration-layout{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @@media(max-width:600px) { .advance-config-page{padding:20px 14px}.advance-summary-grid{grid-template-columns:1fr}.advance-details-layout{grid-template-columns:1fr}.advance-options-grid{grid-template-columns:1fr}.advance-code-row{grid-template-columns:1fr}.advance-code-control{flex-wrap:wrap}.advance-configuration-layout{grid-template-columns:1fr}.advance-based-field,.advance-type-field,.advance-percentage-field,.advance-fixed-field,.advance-tenure-field{grid-column:span 1} }
+
+    /* Advance Configuration Details popup - align with StaffSync Personal Information popup. */
+    #advanceEditModal .advance-master-dialog {
+        width:98vw !important; max-width:1480px !important;
+        height:calc(100vh - 36px); max-height:calc(100vh - 36px);
+        margin:18px auto !important;
+    }
+    #advanceEditModal .advance-modal {
+        display:flex; flex-direction:column; width:100%; height:100%; max-height:100%;
+        overflow:hidden; border:1px solid #bfd0df; border-radius:12px;
+        background:#dfebf5; box-shadow:0 12px 38px rgba(26,48,68,.22);
+    }
+    #advanceEditModal .advance-modal-header {
+        flex:0 0 auto; min-height:82px; padding:18px 24px;
+        background:#dceaf5; border-bottom:1px solid #c6d7e5;
+    }
+    #advanceEditModal .advance-modal-header .modal-title {
+        color:#263b4e; font-size:18px; font-weight:750; line-height:1.35;
+    }
+    #advanceEditModal #advanceModalSubtitle { margin-top:3px; color:#657b8e !important; font-size:12px; }
+    #advanceEditModal .advance-modal-close {
+        flex:0 0 32px; width:32px; height:32px; border-radius:6px;
+        background:#eaf2f8; color:#536779;
+    }
+    #advanceEditModal #advanceForm {
+        display:flex; flex:1 1 auto; flex-direction:column; min-height:0; background:#dfebf5;
+    }
+    #advanceEditModal .advance-master-body {
+        flex:1 1 auto; min-height:0; overflow-y:auto;
+        padding:18px 22px !important; background:#dfebf5;
+    }
+    #advanceEditModal .advance-master-section {
+        margin:0 0 12px; padding:12px 14px;
+        border:1px solid #c4d5e3; border-radius:2px;
+        background:rgba(239,246,252,.52);
+    }
+    #advanceEditModal .advance-master-section:last-of-type { margin-bottom:0; }
+    #advanceEditModal .advance-master-section-title {
+        margin:0 0 12px; padding:0 0 9px; border-bottom:1px solid #c7d7e4;
+        color:#30485c; font-size:13px; font-weight:750;
+    }
+    #advanceEditModal .advance-master-body .form-label {
+        color:#43596c; font-size:12px; font-weight:650;
+    }
+    #advanceEditModal .advance-master-body .form-control,
+    #advanceEditModal .advance-master-body .form-select,
+    #advanceEditModal .advance-master-body .input-group-text {
+        min-height:36px; border:1px solid #bdcdda; border-radius:5px;
+        background-color:#f8fbfe; color:#405b73; font-size:13px; box-shadow:none;
+    }
+    #advanceEditModal .advance-master-body .form-control:focus,
+    #advanceEditModal .advance-master-body .form-select:focus {
+        border-color:#83a9c7; box-shadow:0 0 0 2px rgba(91,143,180,.12);
+    }
+    #advanceEditModal .advance-master-body .input-group-text { background:#eaf2f8; }
+    #advanceEditModal .advance-master-body .form-check-input { width:15px; height:15px; border-color:#9fb3c4; }
+    #advanceEditModal .advance-master-body .form-check-label { color:#40566a; font-size:12px; font-weight:650; }
+    #advanceEditModal .advance-modal-footer {
+        flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; gap:10px;
+        min-height:70px; padding:12px 22px; background:#dceaf5; border-top:1px solid #c6d7e5;
+    }
+    #advanceEditModal .advance-modal-footer .btn {
+        min-height:38px; padding:8px 16px; border-radius:4px; font-size:13px; font-weight:650;
+    }
+    #advanceEditModal .advance-modal-footer .btn-secondary,
+    #advanceEditModal .advance-modal-footer .btn-light {
+        color:#fff; background:#343b42; border-color:#343b42;
+    }
+    #advanceEditModal .advance-modal-footer .btn-primary {
+        color:#fff; background:#5795dc; border-color:#5795dc;
+    }
+    @@media (max-width:767px) {
+        #advanceEditModal .advance-master-dialog {
+            width:calc(100vw - 16px) !important; height:calc(100vh - 16px);
+            max-height:calc(100vh - 16px); margin:8px auto !important;
+        }
+        #advanceEditModal .advance-modal-header { min-height:68px; padding:14px 16px; }
+        #advanceEditModal .advance-master-body { padding:12px !important; }
+        #advanceEditModal .advance-master-section { padding:10px; }
+        #advanceEditModal .advance-modal-footer { min-height:60px; padding:10px 14px; }
+    }
+
+
+    /* Explicit visibility rules: do not depend on Bootstrap CSS being present in _Layout. */
+    #advanceConfigPage .advance-card-menu {
+        display:none !important; position:absolute !important;
+        top:calc(100% + 4px) !important; right:0 !important; left:auto !important;
+        z-index:40 !important; min-width:165px; margin:0; padding:6px;
+        list-style:none !important; background:#fff; border:1px solid #e2e8ef;
+        border-radius:9px; box-shadow:0 10px 26px rgba(20,35,50,.14);
+    }
+    #advanceConfigPage .advance-card-menu.show { display:block !important; }
+    #advanceConfigPage .advance-card-menu li { display:block; list-style:none !important; margin:0; padding:0; }
+    #advanceConfigPage .advance-card-menu .dropdown-item {
+        display:flex; align-items:center; width:100%; padding:8px 10px;
+        border:0; border-radius:6px; background:transparent; color:#40566a;
+        text-align:left; font-size:13px; cursor:pointer;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-item:hover { background:#f1f5f9; }
+    #advanceConfigPage .advance-card-menu-wrap { position:relative; z-index:2; }
+
+    /* Bootstrap-compatible modal base styles; hidden until Bootstrap adds .show. */
+    .modal {
+        display:none !important; position:fixed !important; inset:0 !important;
+        z-index:1055 !important; width:100%; height:100%; overflow-x:hidden;
+        overflow-y:auto; outline:0; background:rgba(22,37,52,.42);
+    }
+    .modal.show { display:block !important; }
+    .modal[hidden], .modal:not(.show) { display:none !important; }
+    .modal-dialog { position:relative; width:auto; margin:1.75rem auto; pointer-events:none; }
+    .modal-dialog-centered { display:flex; align-items:center; min-height:calc(100% - 3.5rem); }
+    .modal-content {
+        position:relative; display:flex; flex-direction:column; width:100%;
+        pointer-events:auto; background:#fff; background-clip:padding-box;
+        border:1px solid rgba(0,0,0,.12); border-radius:12px; outline:0;
+    }
+    .modal-backdrop {
+        position:fixed !important; inset:0 !important; z-index:1050 !important;
+        background:#172b40;
+    }
+    .modal-backdrop.show { opacity:.52; }
+    #advanceEditModal .modal-dialog { width:98vw; max-width:1480px; }
+    #advanceTypeSelectModal .modal-dialog { width:calc(100% - 32px); max-width:520px; }
+    #advanceConfirmModal .modal-dialog { width:calc(100% - 32px); max-width:560px; }
+    #advanceAuditModal .modal-dialog { width:calc(100% - 32px); max-width:800px; }
+    #advanceResultModal .modal-dialog { width:calc(100% - 32px); max-width:430px; }
+    #advanceResultModal[hidden] { display:none !important; }
+
+
+    /* ================================================================
+       Advance Configuration popup alignment - StaffSync Department style
+       ================================================================ */
+
+    /* Main edit popup: preserve the original legacy control sequence and
+       align labels/controls in the same compact rows as the reference. */
+    #advanceEditModal .advance-master-dialog {
+        width: calc(100vw - 48px) !important;
+        max-width: 1480px !important;
+        margin: 24px auto !important;
+    }
+    #advanceEditModal .advance-modal {
+        display:flex !important;
+        flex-direction:column !important;
+        overflow:hidden !important;
+        border:1px solid #cbd8e3 !important;
+        border-radius:12px !important;
+        background:#dceaf5 !important;
+    }
+    #advanceEditModal .advance-modal-header {
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:center !important;
+        justify-content:space-between !important;
+        gap:18px !important;
+        min-height:76px !important;
+        padding:18px 24px !important;
+        background:#dceaf5 !important;
+        border-bottom:1px solid #c5d5e2 !important;
+    }
+    #advanceEditModal .advance-modal-header > div { min-width:0; }
+    #advanceEditModal .advance-modal-header .modal-title {
+        margin:0 !important;
+        color:#263b4e !important;
+        font-size:18px !important;
+        font-weight:700 !important;
+    }
+    #advanceEditModal #advanceModalSubtitle { margin-top:4px !important; }
+    #advanceEditModal .advance-modal-close {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        flex:0 0 32px !important;
+        width:32px !important;
+        height:32px !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:6px !important;
+        background:#eaf2f8 !important;
+        color:#536779 !important;
+        font-size:21px !important;
+        line-height:1 !important;
+    }
+    #advanceEditModal #advanceForm {
+        display:flex !important;
+        flex:1 1 auto !important;
+        flex-direction:column !important;
+        min-height:0 !important;
+    }
+    #advanceEditModal .advance-master-body {
+        padding:16px 22px !important;
+        background:#dceaf5 !important;
+    }
+    #advanceEditModal .advance-master-section {
+        margin:0 0 12px !important;
+        padding:12px 14px !important;
+        border:1px solid #c4d4e1 !important;
+        border-radius:2px !important;
+        background:rgba(239,246,252,.55) !important;
+    }
+    #advanceEditModal .advance-master-section-title {
+        margin:0 0 12px !important;
+        padding:0 0 9px !important;
+        border-bottom:1px solid #c6d6e3 !important;
+        color:#30485c !important;
+        font-size:13px !important;
+        font-weight:700 !important;
+    }
+    #advanceEditModal .advance-code-row {
+        display:grid !important;
+        grid-template-columns:145px minmax(0,1fr) !important;
+        align-items:center !important;
+        gap:12px !important;
+        max-width:100% !important;
+    }
+    #advanceEditModal .advance-code-row > .form-label {
+        margin:0 !important;
+        color:#43596c !important;
+        font-size:12px !important;
+        font-weight:650 !important;
+    }
+    #advanceEditModal .advance-code-control {
+        display:flex !important;
+        align-items:center !important;
+        gap:10px !important;
+        min-width:0 !important;
+    }
+    #advanceEditModal .advance-code-control .form-control {
+        width:170px !important;
+        max-width:170px !important;
+        flex:0 0 170px !important;
+    }
+    #advanceEditModal .advance-code-lookup {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        width:40px !important;
+        height:36px !important;
+        padding:0 !important;
+        border:1px solid #b9cbd9 !important;
+        border-radius:5px !important;
+        background:#edf4f9 !important;
+    }
+
+    /* Advance Title and Is Active share one aligned row. */
+    #advanceEditModal .advance-details-layout {
+        display:grid !important;
+        grid-template-columns:minmax(0, 2fr) minmax(220px, 1fr) !important;
+        align-items:end !important;
+        gap:24px !important;
+        max-width:100% !important;
+    }
+    #advanceEditModal .advance-detail-field {
+        display:grid !important;
+        grid-template-columns:145px minmax(0,1fr) !important;
+        align-items:center !important;
+        gap:12px !important;
+        min-width:0 !important;
+    }
+    #advanceEditModal .advance-detail-field .form-label {
+        margin:0 !important;
+        color:#43596c !important;
+        font-size:12px !important;
+        font-weight:650 !important;
+    }
+
+    /* Configuration row order: Based On, Advance Type, Percentage, Fixed,
+       Max. Tenure. First two controls occupy the wider two-column spans. */
+    #advanceEditModal .advance-configuration-layout {
+        display:grid !important;
+        grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+        align-items:end !important;
+        gap:12px 18px !important;
+        max-width:100% !important;
+    }
+    #advanceEditModal .advance-based-field,
+    #advanceEditModal .advance-type-field { grid-column:span 3 !important; }
+    #advanceEditModal .advance-percentage-field,
+    #advanceEditModal .advance-fixed-field,
+    #advanceEditModal .advance-tenure-field { grid-column:span 2 !important; }
+    #advanceEditModal .advance-config-field { min-width:0 !important; }
+    #advanceEditModal .advance-config-field .form-label {
+        display:block !important;
+        margin:0 0 5px !important;
+        color:#43596c !important;
+        font-size:12px !important;
+        font-weight:650 !important;
+    }
+    #advanceEditModal .advance-master-body .form-control,
+    #advanceEditModal .advance-master-body .form-select {
+        display:block !important;
+        width:100% !important;
+        min-width:0 !important;
+        min-height:36px !important;
+        padding:6px 10px !important;
+        border:1px solid #bdcdda !important;
+        border-radius:5px !important;
+        background-color:#f8fbfe !important;
+        color:#405b73 !important;
+        font-size:13px !important;
+        box-shadow:none !important;
+    }
+    #advanceEditModal .advance-master-body .input-group {
+        display:flex !important;
+        width:100% !important;
+        align-items:stretch !important;
+    }
+    #advanceEditModal .advance-master-body .input-group .form-control {
+        flex:1 1 auto !important;
+        width:1% !important;
+    }
+    #advanceEditModal .advance-master-body .input-group-text {
+        display:flex !important;
+        align-items:center !important;
+        padding:6px 10px !important;
+        border:1px solid #bdcdda !important;
+        background:#eaf2f8 !important;
+        color:#536b80 !important;
+        font-size:12px !important;
+    }
+    #advanceEditModal .advance-options-grid {
+        display:grid !important;
+        grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+        gap:12px 22px !important;
+        margin-top:24px !important;
+    }
+    #advanceEditModal .advance-option {
+        display:flex !important;
+        align-items:center !important;
+        gap:8px !important;
+        margin:0 !important;
+    }
+    #advanceEditModal .advance-option .form-check-input {
+        flex:0 0 15px !important;
+        width:15px !important;
+        height:15px !important;
+        margin:0 !important;
+    }
+    #advanceEditModal .advance-option .form-check-label {
+        color:#40566a !important;
+        font-size:12px !important;
+        font-weight:650 !important;
+    }
+    #advanceEditModal .advance-modal-footer {
+        display:flex !important;
+        align-items:center !important;
+        justify-content:flex-end !important;
+        gap:10px !important;
+        min-height:64px !important;
+        padding:12px 22px !important;
+        border-top:1px solid #c5d5e2 !important;
+        background:#dceaf5 !important;
+    }
+
+    /* Shared Bootstrap-like button appearance, independent of layout CSS. */
+    #advanceEditModal .modal-footer .btn,
+    #advanceTypeSelectModal .modal-footer .btn,
+    #advanceConfirmModal .modal-footer .btn,
+    #advanceResultModal .btn {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        min-height:37px !important;
+        padding:8px 15px !important;
+        border:1px solid transparent !important;
+        border-radius:5px !important;
+        font-size:13px !important;
+        font-weight:650 !important;
+        line-height:1.25 !important;
+        cursor:pointer !important;
+    }
+    #advanceEditModal .modal-footer .btn-primary,
+    #advanceTypeSelectModal .modal-footer .btn-primary,
+    #advanceConfirmModal .modal-footer .btn-primary,
+    #advanceResultModal .btn-primary {
+        color:#fff !important;
+        background:#397fbd !important;
+        border-color:#397fbd !important;
+    }
+    #advanceEditModal .modal-footer .btn-light,
+    #advanceTypeSelectModal .modal-footer .btn-light,
+    #advanceConfirmModal .modal-footer .btn-secondary {
+        color:#fff !important;
+        background:#71808c !important;
+        border-color:#71808c !important;
+    }
+
+    /* Select Advance Type: compact centered Bootstrap popup with footer actions. */
+    #advanceTypeSelectModal .modal-dialog {
+        width:calc(100% - 32px) !important;
+        max-width:520px !important;
+        margin:1.75rem auto !important;
+    }
+    #advanceTypeSelectModal .modal-content {
+        display:flex !important;
+        flex-direction:column !important;
+        overflow:hidden !important;
+        border:1px solid #dce4eb !important;
+        border-radius:12px !important;
+        background:#fff !important;
+        box-shadow:0 18px 48px rgba(20,35,55,.2) !important;
+    }
+    #advanceTypeSelectModal .modal-header,
+    #advanceConfirmModal .modal-header {
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:center !important;
+        justify-content:space-between !important;
+        gap:12px !important;
+        min-height:64px !important;
+        padding:16px 22px !important;
+        border-bottom:1px solid #e7edf2 !important;
+        background:#f8fafc !important;
+    }
+    #advanceTypeSelectModal .modal-title,
+    #advanceConfirmModal .modal-title {
+        margin:0 !important;
+        color:#30465a !important;
+        font-size:16px !important;
+        font-weight:700 !important;
+    }
+    #advanceTypeSelectModal .modal-header .advance-modal-close,
+    #advanceConfirmModal .modal-header .advance-modal-close {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        flex:0 0 30px !important;
+        width:30px !important;
+        height:30px !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:6px !important;
+        background:#edf2f6 !important;
+        color:#536779 !important;
+        font-size:21px !important;
+    }
+    #advanceTypeSelectModal .modal-body {
+        padding:18px 22px !important;
+        background:#fff !important;
+    }
+    #advanceTypeSelectModal .form-label {
+        display:block !important;
+        margin:0 0 7px !important;
+        color:#536678 !important;
+        font-size:13px !important;
+        font-weight:600 !important;
+    }
+    #advanceTypeSelectModal .form-select {
+        display:block !important;
+        width:100% !important;
+        min-height:39px !important;
+        padding:7px 11px !important;
+        border:1px solid #d5dee7 !important;
+        border-radius:7px !important;
+        background:#fff !important;
+        color:#30465a !important;
+        font-size:13px !important;
+    }
+    #advanceTypeSelectModal .modal-footer {
+        display:flex !important;
+        align-items:center !important;
+        justify-content:flex-end !important;
+        gap:8px !important;
+        padding:12px 22px !important;
+        border-top:1px solid #e7edf2 !important;
+        background:#fbfcfd !important;
+    }
+
+    /* Disable/Delete confirmation: match the compact Department confirmation
+       popup, with title and close icon on one header line and right-aligned
+       No / Yes buttons in a dedicated footer. */
+    #advanceConfirmModal .modal-dialog {
+        width:calc(100% - 32px) !important;
+        max-width:395px !important;
+        margin:1.75rem auto !important;
+    }
+    #advanceConfirmModal .advance-confirm-modal {
+        display:flex !important;
+        flex-direction:column !important;
+        overflow:hidden !important;
+        border:1px solid #e1e7ed !important;
+        border-radius:13px !important;
+        background:#fff !important;
+        box-shadow:0 18px 48px rgba(20,35,55,.22) !important;
+    }
+    #advanceConfirmModal .advance-confirm-header {
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:center !important;
+        justify-content:space-between !important;
+        gap:12px !important;
+        min-height:64px !important;
+        padding:16px 22px !important;
+        border-bottom:1px solid #e7edf2 !important;
+        background:#fff !important;
+    }
+    #advanceConfirmModal .advance-confirm-header .modal-title {
+        flex:1 1 auto !important;
+        margin:0 !important;
+        color:#30465a !important;
+        font-size:16px !important;
+        font-weight:700 !important;
+        line-height:1.35 !important;
+    }
+    #advanceConfirmModal .advance-confirm-body {
+        padding:18px 22px !important;
+        background:#fff !important;
+    }
+    #advanceConfirmModal .advance-confirm-question {
+        margin:0 0 14px !important;
+        color:#5e6d7a !important;
+        font-size:13px !important;
+        line-height:1.5 !important;
+    }
+    #advanceConfirmModal .advance-confirm-details {
+        padding:12px 14px !important;
+        border:1px solid #e3e8ed !important;
+        border-radius:8px !important;
+        background:#f8fafc !important;
+    }
+    #advanceConfirmModal .advance-confirm-detail-row {
+        display:flex !important;
+        align-items:center !important;
+        justify-content:space-between !important;
+        gap:14px !important;
+        padding:5px 0 !important;
+        font-size:12px !important;
+    }
+    #advanceConfirmModal .advance-confirm-detail-row span { color:#8794a0 !important; }
+    #advanceConfirmModal .advance-confirm-detail-row strong {
+        color:#405366 !important;
+        font-weight:700 !important;
+        text-align:right !important;
+    }
+    #advanceConfirmModal .advance-confirm-note {
+        margin:14px 0 0 !important;
+        color:#8995a0 !important;
+        font-size:12px !important;
+        line-height:1.5 !important;
+    }
+    #advanceConfirmModal .advance-confirm-footer {
+        display:flex !important;
+        align-items:center !important;
+        justify-content:flex-end !important;
+        gap:8px !important;
+        padding:13px 22px !important;
+        border-top:1px solid #e7edf2 !important;
+        background:#fff !important;
+    }
+    #advanceConfirmModal .advance-confirm-footer .btn-secondary { min-width:82px !important; }
+    #advanceConfirmModal .advance-confirm-footer .btn-primary { min-width:104px !important; }
+
+    /* Result/success message uses a compact centered dialog, not a full-width panel. */
+    #advanceResultModal .modal-dialog {
+        width:calc(100% - 32px) !important;
+        max-width:430px !important;
+        margin:1.75rem auto !important;
+    }
+    #advanceResultModal .advance-result-content {
+        display:block !important;
+        width:100% !important;
+        min-height:0 !important;
+        padding:30px 25px 24px !important;
+        border:0 !important;
+        border-radius:13px !important;
+        background:#fff !important;
+        text-align:center !important;
+    }
+
+    @@media (max-width:767px) {
+        #advanceEditModal .advance-details-layout { grid-template-columns:1fr !important; gap:12px !important; }
+        #advanceEditModal .advance-detail-field { grid-template-columns:120px minmax(0,1fr) !important; }
+        #advanceEditModal .advance-configuration-layout { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+        #advanceEditModal .advance-based-field,
+        #advanceEditModal .advance-type-field,
+        #advanceEditModal .advance-percentage-field,
+        #advanceEditModal .advance-fixed-field,
+        #advanceEditModal .advance-tenure-field { grid-column:span 1 !important; }
+        #advanceEditModal .advance-options-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+        #advanceEditModal .advance-code-row { grid-template-columns:120px minmax(0,1fr) !important; }
+    }
+
+
+    /* ================================================================
+       Final compact sizing and Department-style card action menu
+       ================================================================ */
+
+    /* Keep the edit popup proportionate to the form content. */
+    #advanceEditModal .advance-master-dialog {
+        width:calc(100vw - 80px) !important;
+        max-width:1120px !important;
+        margin:24px auto !important;
+    }
+    #advanceEditModal .advance-master-body {
+        padding:14px 18px !important;
+    }
+    #advanceEditModal .advance-master-section {
+        margin-bottom:10px !important;
+        padding:10px 12px !important;
+    }
+    #advanceEditModal .advance-master-section-title {
+        margin-bottom:10px !important;
+        padding-bottom:7px !important;
+    }
+
+    /* Compact Advance Code row. */
+    #advanceEditModal .advance-code-row {
+        grid-template-columns:125px minmax(0,1fr) !important;
+        gap:10px !important;
+    }
+    #advanceEditModal .advance-code-control .form-control {
+        width:155px !important;
+        max-width:155px !important;
+        flex:0 0 155px !important;
+    }
+
+    /* Title/active row uses only the space required by each control. */
+    #advanceEditModal .advance-details-layout {
+        grid-template-columns:minmax(0,2fr) minmax(260px,1fr) !important;
+        gap:18px !important;
+    }
+    #advanceEditModal .advance-detail-field {
+        grid-template-columns:125px minmax(0,1fr) !important;
+        gap:10px !important;
+    }
+    #advanceEditModal .advance-detail-field.advance-active-field {
+        grid-template-columns:105px minmax(0,1fr) !important;
+    }
+
+    /* Seven compact tracks produce the intended widths:
+       Based On (2), Advance Type (2), Percentage (1), Fixed (1), Tenure (1). */
+    #advanceEditModal .advance-configuration-layout {
+        grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+        gap:10px 14px !important;
+    }
+    #advanceEditModal .advance-based-field,
+    #advanceEditModal .advance-type-field { grid-column:span 2 !important; }
+    #advanceEditModal .advance-percentage-field,
+    #advanceEditModal .advance-fixed-field,
+    #advanceEditModal .advance-tenure-field { grid-column:span 1 !important; }
+    #advanceEditModal .advance-master-body .form-control,
+    #advanceEditModal .advance-master-body .form-select {
+        min-height:35px !important;
+        padding:5px 9px !important;
+        font-size:12px !important;
+    }
+    #advanceEditModal .advance-master-body .input-group-text {
+        padding:5px 8px !important;
+        font-size:11px !important;
+    }
+    #advanceEditModal .advance-options-grid {
+        gap:10px 16px !important;
+        margin-top:20px !important;
+    }
+    #advanceEditModal .advance-option .form-check-label {
+        font-size:11.5px !important;
+    }
+    #advanceEditModal .advance-modal-footer {
+        min-height:58px !important;
+        padding:10px 18px !important;
+    }
+
+    /* Department List style action menu:
+       hidden by default; displayed only after its three-dot button is clicked.
+       The menu is anchored to the card's button and never stretches across
+       the card or overlaps other card content unnecessarily. */
+    #advanceConfigPage .advance-card {
+        overflow:visible !important;
+    }
+    #advanceConfigPage .advance-card-top {
+        position:relative !important;
+        z-index:5 !important;
+    }
+    #advanceConfigPage .advance-card-menu-wrap {
+        position:relative !important;
+        z-index:20 !important;
+    }
+    #advanceConfigPage .advance-card-menu-button {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        width:32px !important;
+        height:32px !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:8px !important;
+        background:#f4f6f8 !important;
+        color:#718092 !important;
+        cursor:pointer !important;
+    }
+    #advanceConfigPage .advance-card-menu {
+        display:none !important;
+        position:absolute !important;
+        top:calc(100% + 7px) !important;
+        right:0 !important;
+        left:auto !important;
+        z-index:1080 !important;
+        width:166px !important;
+        min-width:166px !important;
+        margin:0 !important;
+        padding:7px 6px !important;
+        list-style:none !important;
+        border:1px solid #e1e6ec !important;
+        border-radius:9px !important;
+        background:#fff !important;
+        box-shadow:0 8px 22px rgba(25,42,58,.16) !important;
+        transform:none !important;
+    }
+    #advanceConfigPage .advance-card-menu.show {
+        display:block !important;
+    }
+    #advanceConfigPage .advance-card-menu li {
+        display:block !important;
+        width:100% !important;
+        margin:0 !important;
+        padding:0 !important;
+        list-style:none !important;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-item {
+        display:flex !important;
+        align-items:center !important;
+        gap:8px !important;
+        width:100% !important;
+        min-height:34px !important;
+        padding:7px 9px !important;
+        border:0 !important;
+        border-radius:6px !important;
+        background:transparent !important;
+        color:#536577 !important;
+        font-size:12px !important;
+        font-weight:500 !important;
+        line-height:1.25 !important;
+        text-align:left !important;
+        white-space:nowrap !important;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-item i {
+        width:14px !important;
+        margin:0 !important;
+        color:#718092 !important;
+        font-size:12px !important;
+        text-align:center !important;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-item.text-danger,
+    #advanceConfigPage .advance-card-menu .dropdown-item.text-danger i {
+        color:#c45b65 !important;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-item:hover,
+    #advanceConfigPage .advance-card-menu .dropdown-item:focus {
+        background:#f3f6f9 !important;
+        color:#34495d !important;
+    }
+    #advanceConfigPage .advance-card-menu .dropdown-divider {
+        height:1px !important;
+        margin:5px 3px !important;
+        border:0 !important;
+        background:#e6ebf0 !important;
+        opacity:1 !important;
+    }
+
+    @@media (max-width:900px) {
+        #advanceEditModal .advance-master-dialog {
+            width:calc(100vw - 28px) !important;
+            max-width:none !important;
+        }
+        #advanceEditModal .advance-configuration-layout {
+            grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        }
+        #advanceEditModal .advance-based-field,
+        #advanceEditModal .advance-type-field,
+        #advanceEditModal .advance-percentage-field,
+        #advanceEditModal .advance-fixed-field,
+        #advanceEditModal .advance-tenure-field {
+            grid-column:span 1 !important;
+        }
+    }
+
+
+    /* Latest requested layout: compact popup with no unused vertical area. */
+    #advanceEditModal .advance-master-dialog {
+        width:calc(100vw - 120px) !important;
+        max-width:1080px !important;
+        height:auto !important;
+        max-height:none !important;
+        margin:24px auto !important;
+    }
+    #advanceEditModal .modal-dialog-centered {
+        min-height:0 !important;
+        align-items:flex-start !important;
+    }
+    #advanceEditModal .advance-modal {
+        height:auto !important;
+        max-height:none !important;
+    }
+    #advanceEditModal #advanceForm {
+        flex:0 0 auto !important;
+    }
+    #advanceEditModal .advance-master-body {
+        flex:0 0 auto !important;
+        min-height:0 !important;
+        overflow:visible !important;
+        padding:14px 18px !important;
+    }
+    #advanceEditModal .advance-master-section {
+        margin-bottom:10px !important;
+        padding:10px 12px !important;
+    }
+    #advanceEditModal .advance-master-section:last-of-type {
+        margin-bottom:0 !important;
+    }
+    #advanceEditModal .advance-modal-header {
+        min-height:72px !important;
+        padding:15px 22px !important;
+    }
+    #advanceEditModal .advance-modal-footer {
+        min-height:58px !important;
+        padding:10px 18px !important;
+    }
+
+    /* First row: Based On. Second row: Advance Type, Percentage, Fixed,
+       and Max. Tenure. Keep the field order from the existing form. */
+    #advanceEditModal .advance-configuration-layout {
+        display:grid !important;
+        grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+        gap:12px 14px !important;
+        align-items:end !important;
+    }
+    #advanceEditModal .advance-based-field {
+        grid-column:1 / -1 !important;
+        max-width:520px !important;
+    }
+    #advanceEditModal .advance-type-field,
+    #advanceEditModal .advance-percentage-field,
+    #advanceEditModal .advance-fixed-field,
+    #advanceEditModal .advance-tenure-field {
+        grid-column:span 1 !important;
+        min-width:0 !important;
+    }
+    #advanceEditModal .advance-unit-label {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:flex-start !important;
+        min-height:35px !important;
+        padding:0 2px !important;
+        border:0 !important;
+        background:transparent !important;
+        color:#536b80 !important;
+        font-size:12px !important;
+        white-space:nowrap !important;
+    }
+    #advanceEditModal .advance-master-body .input-group {
+        align-items:center !important;
+        gap:5px !important;
+    }
+    #advanceEditModal .advance-master-body .input-group .form-control {
+        flex:1 1 auto !important;
+        width:auto !important;
+        min-width:0 !important;
+    }
+    #advanceEditModal .advance-master-body .input-group .advance-unit-label {
+        flex:0 0 auto !important;
+    }
+    #advanceEditModal .advance-options-grid {
+        margin-top:18px !important;
+        gap:10px 16px !important;
+    }
+
+    /* The lookup and audit controls are removed; keep the code field compact. */
+    #advanceEditModal .advance-code-row {
+        grid-template-columns:125px minmax(0,1fr) !important;
+        max-width:460px !important;
+    }
+    #advanceEditModal .advance-code-control .form-control {
+        width:155px !important;
+        max-width:155px !important;
+        flex:0 0 155px !important;
+    }
+    #advanceEditModal .advance-code-control {
+        gap:0 !important;
+    }
+
+    @@media (max-width:767px) {
+        #advanceEditModal .advance-master-dialog {
+            width:calc(100vw - 20px) !important;
+            max-width:none !important;
+            margin:10px auto !important;
+        }
+        #advanceEditModal .advance-configuration-layout {
+            grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        }
+        #advanceEditModal .advance-based-field {
+            grid-column:1 / -1 !important;
+            max-width:none !important;
+        }
+        #advanceEditModal .advance-type-field,
+        #advanceEditModal .advance-percentage-field,
+        #advanceEditModal .advance-fixed-field,
+        #advanceEditModal .advance-tenure-field {
+            grid-column:span 1 !important;
+        }
+    }
+
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            const page = document.getElementById('advanceConfigPage');
+            if (!page) return;
+            const byId = id => document.getElementById(id);
+            if (!window.bootstrap || !window.bootstrap.Modal) {
+                console.error('Advance Configuration: Bootstrap bundle is not available.');
+                return;
+            }
+
+            const editModal = new bootstrap.Modal(byId('advanceEditModal'));
+            const confirmModal = new bootstrap.Modal(byId('advanceConfirmModal'));
+            const typeSelectModal = new bootstrap.Modal(byId('advanceTypeSelectModal'));
+            const auditModal = new bootstrap.Modal(byId('advanceAuditModal'));
+            const resultElement = byId('advanceResultModal');
+            if (resultElement.parentElement !== document.body) document.body.appendChild(resultElement);
+            const resultModal = bootstrap.Modal.getOrCreateInstance(resultElement);
+            resultElement.addEventListener('hidden.bs.modal', () => resultElement.hidden = true);
+
+            const urls = {
+                list: page.dataset.listUrl, create: page.dataset.createUrl, update: page.dataset.updateUrl,
+                status: page.dataset.statusUrl, remove: page.dataset.deleteUrl, audit: page.dataset.auditUrl
+            };
+            const token = page.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            let items = [], pending = null, changed = false, selectedType = null;
+
+            async function request(url, method='GET', body=null) {
+                const headers = { 'Accept':'application/json' };
+                if (body) { headers['Content-Type']='application/json'; headers['RequestVerificationToken']=token; }
+                const response = await fetch(url, { method, credentials:'same-origin', headers, body:body ? JSON.stringify(body) : undefined });
+                const raw = await response.text();
+                let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message:raw }; }
+                if (!response.ok || data.success === false) throw new Error(data.message || `Request failed (${response.status}).`);
+                return data;
+            }
+            function esc(value) {
+                return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            }
+            function showResult(message, success=true) {
+                resultElement.hidden = false;
+                byId('advanceResultIcon').textContent = success ? '✓' : '!';
+                byId('advanceResultIcon').classList.toggle('is-error', !success);
+                byId('advanceResultTitle').textContent = success ? 'Success' : 'Unable to complete';
+                byId('advanceResultMessage').textContent = message || '';
+                resultModal.show();
+            }
+            function render() {
+                byId('totalAdvanceCount').textContent = items.length;
+                byId('activeAdvanceCount').textContent = items.filter(x => x.IsActive !== false).length;
+                byId('inactiveAdvanceCount').textContent = items.filter(x => x.IsActive === false).length;
+                byId('advanceResultCount').textContent = `${items.length} advance configuration(s)`;
+                if (!items.length) {
+                    byId('advanceCards').innerHTML = '<div class="advance-empty">No advance configurations found.</div>';
+                    return;
+                }
+                byId('advanceCards').innerHTML = items.map(x => {
+                    const active = x.IsActive !== false;
+                    const method = x.MaxPerOfNetOrGross || 'Percentage';
+                    const value = method === 'Percentage' ? `${esc(x.MaxPercentage ?? 0)}%` : `₹ ${esc(x.MaxFixed ?? 0)}`;
+                    return `<article class="advance-card" data-id="${Number(x.AdvanceTypeID)}">
+                        <div class="advance-card-top">
+                            <span class="advance-card-code">${esc(x.AdvanceCode || ('ADV-' + String(x.AdvanceTypeID).padStart(4,'0')))}</span>
+                            <div class="dropdown advance-card-menu-wrap">
+                                <button type="button" class="advance-card-menu-button" data-menu-toggle="${Number(x.AdvanceTypeID)}" aria-expanded="false" aria-haspopup="true" aria-label="Advance configuration actions"><i class="fa fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end advance-card-menu" data-menu="${Number(x.AdvanceTypeID)}" role="menu">
+                                    <li><button class="dropdown-item" type="button" data-action="update" data-id="${Number(x.AdvanceTypeID)}"><i class="fa fa-pencil me-2"></i>Update</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="${active?'disable':'enable'}" data-id="${Number(x.AdvanceTypeID)}"><i class="fa ${active?'fa-ban':'fa-check-circle'} me-2"></i>${active?'Disable':'Enable'}</button></li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" data-action="delete" data-id="${Number(x.AdvanceTypeID)}"><i class="fa fa-trash me-2"></i>Delete</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h3 class="advance-card-title">${esc(x.AdvanceTitle || x.AdvanceTypeTitle || 'Advance')}</h3>
+                        <div class="advance-card-description">${esc(x.BasedOnNetOrGross || 'Gross Salary')} · ${esc(method)}</div>
+                        <div class="advance-card-meta">
+                            <span class="advance-chip">${esc(value)}</span>
+                            <span class="advance-chip">Max Tenure: ${esc(x.MaxTenure ?? 0)} months</span>
+                            ${x.ApprovalRequired?'<span class="advance-chip">Approval</span>':''}
+                            ${x.RecoveryRequired?'<span class="advance-chip">Recovery</span>':''}
+                        </div>
+                        <div class="advance-status ${active?'':'inactive'}"><i class="fa fa-circle"></i> ${active?'Active':'Inactive'}</div>
+                    </article>`;
+                }).join('');
+            }
+            async function load() {
+                byId('advanceCards').innerHTML = '<div class="advance-loading"><i class="fa fa-spinner fa-spin me-2"></i>Loading advance configurations...</div>';
+                try {
+                    const data = await request(urls.list);
+                    items = Array.isArray(data.items) ? data.items.slice() : [];
+                    items.sort((a, b) => Number(a.AdvanceTypeID || 0) - Number(b.AdvanceTypeID || 0));
+                    render();
+                } catch (error) {
+                    byId('advanceCards').innerHTML = `<div class="advance-empty text-danger">${esc(error.message)}</div>`;
+                    byId('advanceResultCount').textContent = 'Unable to load advance configurations';
+                }
+            }
+            function syncTypeFields() {
+                const percentage = byId('editAdvanceType').value === 'Percentage';
+                byId('advancePercentageField').classList.toggle('d-none', !percentage);
+                byId('advanceFixedField').classList.toggle('d-none', percentage);
+                byId('editAdvancePercentage').disabled = !percentage;
+                byId('editAdvanceFixed').disabled = percentage;
+            }
+            function setForm(item=null) {
+                byId('advanceForm').reset();
+                byId('editAdvanceTypeID').value = item?.AdvanceTypeID ?? 0;
+                byId('editAdvanceConfigID').value = item?.AdvanceTypeConfigID ?? item?.AdvanceConfigID ?? 0;
+                byId('editAdvanceCode').value = item?.AdvanceCode ?? '';
+                byId('editAdvanceTitle').value = item?.AdvanceTitle ?? item?.AdvanceTypeTitle ?? '';
+                byId('editAdvanceActive').value = String(item?.IsActive ?? true);
+                byId('editBasedOn').value = item?.BasedOnNetOrGross ?? 'Gross Salary';
+                byId('editAdvanceType').value = item?.MaxPerOfNetOrGross ?? 'Percentage';
+                byId('editAdvancePercentage').value = item?.MaxPercentage ?? 40;
+                byId('editAdvanceFixed').value = item?.MaxFixed ?? 0;
+                byId('editMaxTenure').value = item?.MaxTenure ?? 5;
+                byId('editApprovalRequired').checked = item?.ApprovalRequired ?? true;
+                byId('editInterestRequired').checked = item?.InterestRequired ?? false;
+                byId('editAutoDeduct').checked = item?.AutoDeductFromSalary ?? true;
+                byId('editAllowPause').checked = item?.AllowPause ?? true;
+                byId('editRecoveryRequired').checked = item?.RecoveryRequired ?? true;
+                byId('editIncludeInSalary').checked = item?.IncludeInSalary ?? true;
+                byId('editAutoNextSalary').checked = item?.AutoRecoveryFromNextSalary ?? true;
+                byId('editWaiverAllowed').checked = item?.WaiverAllowed ?? true;
+                byId('editAdvanceCode').placeholder = item ? '' : 'Generated automatically';
+                byId('advanceCodeSection').style.display = item ? '' : 'none';
+                byId('advanceModalTitle').textContent = item ? 'Advance Configuration Details' : 'Advance Configuration Details';
+                byId('advanceModalSubtitle').textContent = item ? 'Update advance eligibility and recovery settings.' : 'Create an advance type and configure its eligibility and recovery settings.';
+                byId('saveAdvanceButton').disabled = true;
+                byId('advanceValidation').classList.add('d-none');
+                const advanceAuditLink = byId('advanceAuditLink');
+                if (advanceAuditLink) advanceAuditLink.classList.toggle('d-none', !item);
+                byId('editAdvanceCode').value = item?.AdvanceCode ?? '';
+                changed = false;
+                syncTypeFields();
+                selectedType = item || null;
+            }
+            function openEdit(item=null) { setForm(item); editModal.show(); }
+            function openConfirm(item, action) {
+                pending = { id:item.AdvanceTypeID, action };
+                byId('advanceConfirmTitle').textContent = action==='delete'?'Confirm Advance Configuration Delete':(action==='disable'?'Confirm Advance Configuration Disable':'Confirm Advance Configuration Enable');
+                byId('advanceConfirmMessage').textContent = action==='delete'
+                    ? 'Are you sure you want to permanently delete the following advance configuration?'
+                    : `Are you sure you want to ${action} the following advance configuration?`;
+                byId('confirmAdvanceCode').textContent = item.AdvanceCode || '—';
+                byId('confirmAdvanceTitle').textContent = item.AdvanceTitle || item.AdvanceTypeTitle || '—';
+                byId('confirmAdvanceType').textContent = item.MaxPerOfNetOrGross || '—';
+                byId('advanceConfirmNote').textContent = action==='delete'
+                    ? 'This operation permanently deletes the advance configuration.'
+                    : action==='enable' ? 'The advance configuration will be marked as active.' : 'The advance configuration will be marked as inactive.';
+                const button = byId('confirmAdvanceAction');
+                button.textContent = action==='delete'?'Yes, Delete':(action==='disable'?'Yes, Disable':'Yes, Enable');
+                button.className = action==='delete' ? 'btn btn-danger' : 'btn btn-primary';
+                confirmModal.show();
+            }
+            async function loadAudit() {
+                const id = Number(byId('editAdvanceTypeID').value);
+                if (!id || !urls.audit) {
+                    byId('advanceAuditRows').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Audit log is not available.</td></tr>';
+                    auditModal.show(); return;
+                }
+                try {
+                    const data = await request(`${urls.audit}?advanceTypeId=${id}`);
+                    const rows = Array.isArray(data.items) ? data.items : [];
+                    byId('advanceAuditRows').innerHTML = rows.length ? rows.map(x => `<tr><td>${esc(x.ActionDate || x.Date || '')}</td><td>${esc(x.Action || '')}</td><td>${esc(x.ChangedBy || '')}</td><td>${esc(x.Details || '')}</td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted">No audit records found.</td></tr>';
+                } catch (error) {
+                    byId('advanceAuditRows').innerHTML = `<tr><td colspan="4" class="text-danger">${esc(error.message)}</td></tr>`;
+                }
+                auditModal.show();
+            }
+
+            byId('advanceActionToggle').addEventListener('click', () => {
+                const menu=byId('advanceActionMenu'); menu.hidden=!menu.hidden;
+                byId('advanceActionToggle').setAttribute('aria-expanded',String(!menu.hidden));
+            });
+            document.addEventListener('click', event => {
+                if (!event.target.closest('.advance-action-dropdown')) {
+                    byId('advanceActionMenu').hidden = true;
+                    byId('advanceActionToggle').setAttribute('aria-expanded', 'false');
+                }
+                const toggle = event.target.closest('.advance-card-menu-button');
+                if (toggle) {
+                    const menu = toggle.parentElement.querySelector('.advance-card-menu');
+                    const willOpen = !menu.classList.contains('show');
+                    document.querySelectorAll('.advance-card-menu.show').forEach(x => x.classList.remove('show'));
+                    document.querySelectorAll('.advance-card-menu-button[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded','false'));
+                    if (willOpen) { menu.classList.add('show'); toggle.setAttribute('aria-expanded','true'); }
+                    event.stopPropagation(); return;
+                }
+                const actionButton = event.target.closest('.advance-card-menu [data-action][data-id]');
+                if (actionButton) {
+                    const item = items.find(x => Number(x.AdvanceTypeID) === Number(actionButton.dataset.id));
+                    if (!item) return;
+                    actionButton.closest('.advance-card-menu')?.classList.remove('show');
+                    actionButton.closest('.advance-card-menu-wrap')?.querySelector('.advance-card-menu-button')?.setAttribute('aria-expanded','false');
+                    if (actionButton.dataset.action === 'update') openEdit(item); else openConfirm(item, actionButton.dataset.action);
+                    return;
+                }
+                if (!event.target.closest('.advance-card-menu-wrap')) {
+                    document.querySelectorAll('.advance-card-menu.show').forEach(x => x.classList.remove('show'));
+                    document.querySelectorAll('.advance-card-menu-button[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded','false'));
+                }
+            });
+            byId('newAdvanceAction').addEventListener('click', () => {
+                setForm();
+                editModal.show();
+            });
+            // Advance Code lookup is intentionally not displayed in this popup.
+            byId('confirmAdvanceType').addEventListener('click', () => {
+                const id = Number(byId('advanceTypeSelect').value);
+                const item = items.find(x => Number(x.AdvanceTypeID) === id);
+                if (!item) return;
+                typeSelectModal.hide(); openEdit(item);
+            });
+            // Audit Log link is intentionally not displayed in this popup.
+            byId('refreshAdvanceButton').addEventListener('click', load);
+            byId('advanceForm').addEventListener('input', () => { changed=true; byId('saveAdvanceButton').disabled=false; });
+            byId('advanceForm').addEventListener('change', event => {
+                changed=true; byId('saveAdvanceButton').disabled=false;
+                if (event.target.id === 'editAdvanceType') syncTypeFields();
+            });
+            byId('advanceForm').addEventListener('submit', async event => {
+                event.preventDefault();
+                const input = {
+                    AdvanceTypeID:Number(byId('editAdvanceTypeID').value),
+                    AdvanceTypeConfigID:Number(byId('editAdvanceConfigID').value),
+                    AdvanceTitle:byId('editAdvanceTitle').value.trim(),
+                    IsActive:byId('editAdvanceActive').value==='true',
+                    BasedOnNetOrGross:byId('editBasedOn').value,
+                    MaxPerOfNetOrGross:byId('editAdvanceType').value,
+                    MaxPercentage:Number(byId('editAdvancePercentage').value||0),
+                    MaxFixed:Number(byId('editAdvanceFixed').value||0),
+                    MaxTenure:Number(byId('editMaxTenure').value||0),
+                    ApprovalRequired:byId('editApprovalRequired').checked,
+                    InterestRequired:byId('editInterestRequired').checked,
+                    AutoDeductFromSalary:byId('editAutoDeduct').checked,
+                    AllowPause:byId('editAllowPause').checked,
+                    RecoveryRequired:byId('editRecoveryRequired').checked,
+                    IncludeInSalary:byId('editIncludeInSalary').checked,
+                    AutoRecoveryFromNextSalary:byId('editAutoNextSalary').checked,
+                    WaiverAllowed:byId('editWaiverAllowed').checked
+                };
+                const invalid = !input.AdvanceTitle || input.MaxTenure <= 0 ||
+                    (input.MaxPerOfNetOrGross==='Percentage' && (input.MaxPercentage < 0 || input.MaxPercentage > 100)) ||
+                    (input.MaxPerOfNetOrGross==='Fixed' && input.MaxFixed < 0);
+                if (invalid) {
+                    byId('advanceValidation').textContent='Enter a valid Advance Title, Max. Tenure and a valid Percentage or Fixed amount.';
+                    byId('advanceValidation').classList.remove('d-none'); return;
+                }
+                try {
+                    const isUpdate=input.AdvanceTypeID>0;
+                    const data=await request(isUpdate?urls.update:urls.create,'POST',input);
+                    editModal.hide(); await load(); showResult(data.message||'Advance configuration saved successfully.');
+                } catch(error) {
+                    byId('advanceValidation').textContent=error.message;
+                    byId('advanceValidation').classList.remove('d-none');
+                }
+            });
+            byId('confirmAdvanceAction').addEventListener('click', async () => {
+                if (!pending) return;
+                const action=pending.action;
+                const body={AdvanceTypeID:Number(pending.id),IsActive:action==='enable'};
+                try {
+                    let data;
+                    if(action==='delete') data=await request(urls.remove,'POST',body);
+                    else data=await request(urls.status,'POST',body);
+                    confirmModal.hide(); pending=null; await load(); showResult(data.message||'Action completed successfully.');
+                } catch(error) { confirmModal.hide(); pending=null; showResult(error.message,false); }
+            });
+            load();
+        })();
+    </script>
+}
