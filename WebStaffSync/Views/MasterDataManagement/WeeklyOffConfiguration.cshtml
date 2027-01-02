@@ -267,7 +267,7 @@
             }
 
             /* Native checkbox: do not use Kendo 2017's .k-checkbox class,
-                   which visually hides the input and expects a matching Kendo label. */
+                           which visually hides the input and expects a matching Kendo label. */
             #weeklyOffDaysGrid input.weeklyOff-grid-checkbox {
                 -webkit-appearance: checkbox !important;
                 appearance: auto !important;
@@ -339,12 +339,9 @@
         }
 
         @@media (max-width: 575.98px) {
-            #weeklyOffDaysGrid .k-grid-header th.k-header, #weeklyOffDaysGrid .k-grid-content td
-
-        {
-            padding: 8px;
-        }
-
+            #weeklyOffDaysGrid .k-grid-header th.k-header, #weeklyOffDaysGrid .k-grid-content td {
+                padding: 8px;
+            }
         }
 
         #weeklyOffResultModal {
@@ -914,18 +911,44 @@
             margin: 14px 0 12px;
         }
 
-        .weeklyOff-employee-count {
+        .weeklyOff-employee-summary {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            color: #8290a3;
+            width: 100%;
+            min-height: 22px;
+            color: #7b8795;
             font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 7px;
         }
 
-            .weeklyOff-employee-count strong {
-                color: #34465e;
-                font-size: 15px;
+        .weeklyOff-employee-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #7b8795;
+        }
+
+            .weeklyOff-employee-label i {
+                color: #8b95a3;
+                font-size: 13px;
             }
+
+        .weeklyOff-employee-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 29px;
+            height: 22px;
+            padding: 2px 8px;
+            border-radius: 3px;
+            background: #0d6efd;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+        }
 
         .weeklyOff-status {
             display: inline-flex;
@@ -1592,6 +1615,11 @@
                         const title = escapeHtml(get(d, 'WklyOffTitle', 'weeklyOffTitle'));
                         const active = get(d, 'IsActive', 'isActive') === true;
                         const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const employeeCountValue = get(d, 'EmployeeCount', 'employeeCount')
+                            ?? get(d, 'EmployeesCount', 'employeesCount')
+                            ?? get(d, 'TotalEmployees', 'totalEmployees');
+                        const employeeCount = Number.isFinite(Number(employeeCountValue))
+                            ? Math.max(0, Number(employeeCountValue)) : 0;
                         const status = active && !deleted
                             ? '<span class="weeklyOff-status">Active</span>'
                             : '<span class="weeklyOff-status inactive">Inactive</span>';
@@ -1617,7 +1645,11 @@
                                 </div>
                                 <h5 class="weeklyOff-card-title">${title}</h5>
                                 <div class="weeklyOff-card-divider"></div>
-                                <div class="mt-2">${status}</div>
+                                <div class="weeklyOff-employee-summary">
+                                    <span class="weeklyOff-employee-label"><i class="fa fa-users" aria-hidden="true"></i> Employees</span>
+                                    <span class="weeklyOff-employee-badge">${employeeCount}</span>
+                                </div>
+                                <div class="mt-1">${status}</div>
                         </article>`;
                     }).join('');
 
@@ -1830,7 +1862,7 @@
                     document.getElementById('editWklyOffCode').disabled = false;
                     document.getElementById('editWklyOffCode').required = true;
                     document.getElementById('editWklyOffCode').readOnly = true;
-                    document.getElementById('editWklyOffTitle').readOnly = true;
+                    document.getElementById('editWklyOffTitle').readOnly = false;
                     // Effective date is hidden in this popup; keep its API value in the hidden field.
                     document.getElementById('editWeeklyOffEffectiveDate').required = false;
                     document.getElementById('updateWklyOffTitle').textContent = 'Weekly Off Profile Details';

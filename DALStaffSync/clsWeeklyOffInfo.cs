@@ -153,5 +153,9 @@ namespace DALStaffSync
         public int SetWeeklyOffProfileStatus(int id, bool isActive) => objWeeklyOffInfo.SetWeeklyOffProfileStatus(id, isActive);
         public int SoftDeleteWeeklyOffProfile(int id) => objWeeklyOffInfo.SoftDeleteWeeklyOffProfile(id);
 
+        public Dictionary<int, int> GetCurrentWeeklyOffEmployeeCounts()
+        {
+            return objWeeklyOffInfo.GetCurrentWeeklyOffEmployeeCounts();
+        }
     }
 }

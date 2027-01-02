@@ -1,8 +1,13 @@
-@{
-    ViewData["Title"] = "Weekly Off List";
-    var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
-    var weeklyOffProfilesJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.WeeklyOffProfiles ?? new List<object>());
+﻿﻿@{
+ViewData["Title"] = "Weekly Off List";
+var clientSlug = Convert.ToString(ViewBag.ClientSlug ?? Context.Request.RouteValues["client"] ?? "");
+var weeklyOffProfilesJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.WeeklyOffProfiles ?? new List<object>());
 }
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.min.css" />
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.default.mobile.min.css" />
+<link rel="stylesheet" href="https://kendo.cdn.telerik.com/2017.1.223/styles/kendo.common.min.css" />
+
+
 
 <div class="container-fluid weeklyOff-page"
      id="weeklyOffPage"
@@ -116,14 +121,8 @@
                             <div class="row g-3">
                                 <div class="col-md-4" id="weeklyOffCodeFieldGroup">
                                     <label for="editWklyOffCode" class="form-label">Weekly Off Code</label>
-                                    <div class="input-group">
-                                        <input type="text" class="form-control" id="editWklyOffCode"
-                                               name="WklyOffCode" maxlength="30" readonly>
-                                        <button type="button" class="btn btn-outline-secondary" id="weeklyOffAuditButton"
-                                                title="View Audit Log" aria-label="View Audit Log">
-                                            <i class="fa fa-book"></i>
-                                        </button>
-                                    </div>
+                                    <input type="text" class="form-control" id="editWklyOffCode"
+                                           name="WklyOffCode" maxlength="30" readonly>
                                 </div>
                                 <div class="col-md-8">
                                     <label for="editWklyOffTitle" class="form-label">Weekly Off Title <span class="text-danger">*</span></label>
@@ -132,10 +131,15 @@
                                            placeholder="Enter Weekly Off Title">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="editWeeklyOffEffectiveDate" class="form-label">Effective From <span class="text-danger">*</span></label>
-                                    <input type="date" class="form-control" id="editWeeklyOffEffectiveDate"
-                                           name="WklyOffEffectiveDate" required>
+                                    <label for="editWeeklyOffIsActive" class="form-label">Is Active <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="editWeeklyOffIsActive" name="IsActive" required>
+                                        <option value="true" selected>Active</option>
+                                        <option value="false">Inactive</option>
+                                    </select>
                                 </div>
+                                @* Retained as a hidden compatibility value because the existing API contract
+                                   still requires WklyOffEffectiveDate. No date field is displayed to users. *@
+                                <input type="hidden" id="editWeeklyOffEffectiveDate" name="WklyOffEffectiveDate">
                             </div>
                         </section>
 
@@ -144,25 +148,8 @@
                                 <h6 class="weeklyOff-modal-section-title mb-0">Weekly Off Details</h6>
                                 <span class="badge rounded-pill text-bg-primary" id="weeklyOffModalSelectedCount">0 days selected</span>
                             </div>
-                            <div class="table-responsive weeklyOff-modal-days-wrap">
-                                <table class="table table-bordered table-hover align-middle weeklyOff-modal-days-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th class="text-center">Select</th>
-                                            <th>Day Name</th>
-                                            <th>Selection</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="1" aria-label="Select Monday"></td><td>Monday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="2" aria-label="Select Tuesday"></td><td>Tuesday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="3" aria-label="Select Wednesday"></td><td>Wednesday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="4" aria-label="Select Thursday"></td><td>Thursday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="5" aria-label="Select Friday"></td><td>Friday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="6" aria-label="Select Saturday"></td><td>Saturday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                        <tr><td class="text-center"><input class="form-check-input weeklyOff-day-check" type="checkbox" value="7" aria-label="Select Sunday"></td><td>Sunday</td><td class="weeklyOff-day-state">Working Day</td></tr>
-                                    </tbody>
-                                </table>
+                            <div class="weeklyOff-kendo-grid-wrap">
+                                <div id="weeklyOffDaysGrid" aria-label="Weekly Off Details"></div>
                             </div>
                         </section>
 
@@ -234,6 +221,129 @@
     </div>
 
     <style>
+        /* Kendo UI Grid styling aligned with the StaffSync Bootstrap popup. */
+        .weeklyOff-kendo-grid-wrap {
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid #dfe6ee;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        #weeklyOffDaysGrid {
+            width: 100%;
+            border: 0;
+            color: #465365;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+            #weeklyOffDaysGrid .k-grid-header,
+            #weeklyOffDaysGrid .k-grid-header th.k-header {
+                background: #edf2f7;
+                border-color: #dfe6ee;
+                color: #465365;
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+                #weeklyOffDaysGrid .k-grid-header th.k-header,
+                #weeklyOffDaysGrid .k-grid-content td {
+                    padding: 10px 12px;
+                    vertical-align: middle;
+                }
+
+            #weeklyOffDaysGrid .k-grid-content td {
+                border-color: #edf1f5;
+            }
+
+            #weeklyOffDaysGrid .k-grid-content tr:nth-child(even) {
+                background: #fbfcfe;
+            }
+
+            #weeklyOffDaysGrid .k-grid-content tr.k-selected {
+                background: #f0f7ff;
+                color: #34465e;
+            }
+
+            /* Native checkbox: do not use Kendo 2017's .k-checkbox class,
+                           which visually hides the input and expects a matching Kendo label. */
+            #weeklyOffDaysGrid input.weeklyOff-grid-checkbox {
+                -webkit-appearance: checkbox !important;
+                appearance: auto !important;
+                display: inline-block !important;
+                position: static !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                clip: auto !important;
+                clip-path: none !important;
+                width: 17px !important;
+                height: 17px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 1px solid #6b7280 !important;
+                border-radius: 3px !important;
+                background: #fff !important;
+                accent-color: #0d6efd;
+                cursor: pointer;
+                vertical-align: middle;
+                pointer-events: auto !important;
+            }
+
+        /* Bootstrap-style Is Active dropdown; scoped to this popup field only. */
+        #updateWeeklyOffModal #editWeeklyOffIsActive {
+            display: block !important;
+            width: 100% !important;
+            min-height: 38px !important;
+            padding: 0.375rem 2.25rem 0.375rem 0.75rem !important;
+            font-family: inherit !important;
+            font-size: 1rem !important;
+            font-weight: 400 !important;
+            line-height: 1.5 !important;
+            color: #212529 !important;
+            background-color: #fff !important;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+            background-repeat: no-repeat !important;
+            background-position: right 0.75rem center !important;
+            background-size: 16px 12px !important;
+            border: 1px solid #ced4da !important;
+            border-radius: 0.375rem !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.075) !important;
+            cursor: pointer;
+        }
+
+            #updateWeeklyOffModal #editWeeklyOffIsActive:focus {
+                border-color: #86b7fe !important;
+                outline: 0 !important;
+                box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+            }
+
+        #weeklyOffDaysGrid .weeklyOff-grid-select-cell {
+            text-align: center;
+        }
+
+        #weeklyOffDaysGrid .weeklyOff-grid-state {
+            color: #7b8794;
+            font-size: 12px;
+        }
+
+            #weeklyOffDaysGrid .weeklyOff-grid-state.is-off {
+                color: #32915a;
+                font-weight: 600;
+            }
+
+        #weeklyOffDaysGrid .k-grid-content {
+            overflow-y: auto;
+        }
+
+        @@media (max-width: 575.98px) {
+            #weeklyOffDaysGrid .k-grid-header th.k-header, #weeklyOffDaysGrid .k-grid-content td {
+                padding: 8px;
+            }
+        }
+
         #weeklyOffResultModal {
             position: fixed;
             inset: 0;
@@ -814,6 +924,19 @@
                 font-size: 15px;
             }
 
+        .weeklyOff-employee-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 42px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1;
+            background-color: #0d6efd !important;
+            color: #fff !important;
+        }
+
         .weeklyOff-status {
             display: inline-flex;
             align-items: center;
@@ -1312,10 +1435,10 @@
             font-size: 14px;
         }
 
-        #updateWeeklyOffModal .form-control:focus {
-            border-color: #86b7fe;
-            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .13);
-        }
+            #updateWeeklyOffModal .form-control:focus {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .13);
+            }
 
         #updateWeeklyOffModal #editWklyOffCode {
             background: #f1f4f8;
@@ -1325,38 +1448,6 @@
         #updateWeeklyOffModal .input-group .btn {
             min-width: 43px;
             border-color: #cbd5e1;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-modal-days-wrap {
-            border: 1px solid #d9e2ec;
-            border-radius: 7px;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-modal-days-table {
-            font-size: 13px;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-modal-days-table thead th {
-            padding: 9px 12px;
-            background: #edf2f7;
-            color: #344256;
-            font-weight: 700;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-modal-days-table tbody td {
-            padding: 7px 12px;
-            height: 39px;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-modal-days-table tbody tr:nth-child(even) td {
-            background: #f8fafc;
-        }
-
-        #updateWeeklyOffModal .weeklyOff-day-check {
-            width: 17px;
-            height: 17px;
-            margin: 0;
-            cursor: pointer;
         }
 
         #updateWeeklyOffModal .weeklyOff-day-state {
@@ -1378,25 +1469,25 @@
             background: #fff;
         }
 
-        #updateWeeklyOffModal .weeklyOff-modal-footer .btn {
-            min-width: 105px;
-            min-height: 39px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-        }
+            #updateWeeklyOffModal .weeklyOff-modal-footer .btn {
+                min-width: 105px;
+                min-height: 39px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+            }
 
-        #updateWeeklyOffModal .weeklyOff-modal-footer .btn-secondary {
-            color: #fff;
-            background: #737e88;
-            border-color: #737e88;
-        }
+            #updateWeeklyOffModal .weeklyOff-modal-footer .btn-secondary {
+                color: #fff;
+                background: #737e88;
+                border-color: #737e88;
+            }
 
-        #updateWeeklyOffModal .weeklyOff-modal-footer .btn-primary {
-            color: #fff;
-            background: #1674e8;
-            border-color: #1674e8;
-        }
+            #updateWeeklyOffModal .weeklyOff-modal-footer .btn-primary {
+                color: #fff;
+                background: #1674e8;
+                border-color: #1674e8;
+            }
 
         @@media (max-width: 575.98px) {
             #updateWeeklyOffModal .weeklyOff-profile-modal-body {
@@ -1411,10 +1502,19 @@
                 padding: 12px 15px;
             }
         }
-
     </style>
 
 @section Scripts {
+    @* Same Kendo UI CDN version and dependency sequence as EmployeeManagement/Index.cshtml. *@
+
+
+
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+        <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.all.min.js"></script>
+        <script src="https://kendo.cdn.telerik.com/2017.1.223/js/kendo.aspnetmvc.min.js"></script>
+        <script src="~/js/staffsync-kendo-grid.js" asp-append-version="true"></script>
         <!-- Bootstrap 5 JavaScript bundle is required for Modal, Toast and Dropdown APIs used below.
              The application layout currently provides the Bootstrap styling, but Bootstrap's
              JavaScript bundle is not available on this page (bootstrap is undefined). -->
@@ -1486,8 +1586,99 @@
                     }[ch]));
                 }
 
+                // Resolve the current employee count from assignment data already
+                // supplied with the Weekly Off profile payload. Only the latest
+                // effective assignment for each employee is counted.
+                function getCurrentEmployeeCountsByProfile() {
+                    const assignments = [];
+
+                    weeklyOffProfiles.forEach(profile => {
+                        const nestedAssignments =
+                            get(profile, 'EmployeeAssignments', 'employeeAssignments') ||
+                            get(profile, 'EmpWeeklyOff', 'empWeeklyOff') ||
+                            get(profile, 'WeeklyOffAssignments', 'weeklyOffAssignments') ||
+                            get(profile, 'Employees', 'employees');
+
+                        if (Array.isArray(nestedAssignments)) {
+                            nestedAssignments.forEach(item => assignments.push(item));
+                        }
+                    });
+
+                    // Also support assignment arrays exposed by the existing page payload.
+                    const pageAssignments =
+                        window.weeklyOffEmployeeAssignments ||
+                        window.empWeeklyOffAssignments ||
+                        [];
+                    if (Array.isArray(pageAssignments)) {
+                        pageAssignments.forEach(item => assignments.push(item));
+                    }
+
+                    const today = new Date();
+                    today.setHours(23, 59, 59, 999);
+
+                    const latestByEmployee = new Map();
+
+                    assignments.forEach(item => {
+                        const employeeId = get(item, 'EmpID', 'empID') ??
+                            get(item, 'EmployeeID', 'employeeID') ??
+                            get(item, 'EmployeeId', 'employeeId');
+
+                        const profileId = Number(
+                            get(item, 'WklyOffMasID', 'wklyOffMasID') ??
+                            get(item, 'WeeklyOffID', 'weeklyOffID') ??
+                            get(item, 'WklyOffID', 'wklyOffID')
+                        );
+
+                        const effectiveValue =
+                            get(item, 'EffectDateFrom', 'effectDateFrom') ??
+                            get(item, 'EffectiveDateFrom', 'effectiveDateFrom') ??
+                            get(item, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate');
+
+                        if (employeeId == null || !profileId || !effectiveValue) return;
+
+                        const effectiveDate = new Date(effectiveValue);
+                        if (Number.isNaN(effectiveDate.getTime()) || effectiveDate > today) return;
+
+                        const key = String(employeeId);
+                        const current = latestByEmployee.get(key);
+
+                        if (!current ||
+                            effectiveDate > current.effectiveDate ||
+                            (effectiveDate.getTime() === current.effectiveDate.getTime() &&
+                             profileId > current.profileId)) {
+                            latestByEmployee.set(key, {
+                                profileId: profileId,
+                                effectiveDate: effectiveDate
+                            });
+                        }
+                    });
+
+                    const counts = new Map();
+                    latestByEmployee.forEach(item => {
+                        counts.set(item.profileId, (counts.get(item.profileId) || 0) + 1);
+                    });
+
+                    return counts;
+                }
+
+                function getWeeklyOffEmployeeCount(profile, counts) {
+                    const profileId = Number(get(profile, 'WklyOffMasID', 'weeklyOffID'));
+
+                    // Prefer the calculated latest-effective assignment count.
+                    if (counts.has(profileId)) return counts.get(profileId);
+
+                    // Backward-compatible support when the existing list payload
+                    // already supplies a pre-calculated employee count.
+                    const suppliedCount =
+                        get(profile, 'EmployeeCount', 'employeeCount') ??
+                        get(profile, 'AssignedEmployeeCount', 'assignedEmployeeCount');
+
+                    return Number.isFinite(Number(suppliedCount)) ? Number(suppliedCount) : 0;
+                }
+
                 function render() {
                     const filtered = weeklyOffProfiles;
+                    const employeeCounts = getCurrentEmployeeCountsByProfile();
                     document.getElementById('totalWeeklyOffCount').textContent = weeklyOffProfiles.length;
                     document.getElementById('activeWeeklyOffCount').textContent =
                         weeklyOffProfiles.filter(d => get(d, 'IsActive', 'isActive') === true && get(d, 'IsDeleted', 'isDeleted') !== true).length;
@@ -1502,6 +1693,7 @@
                         const title = escapeHtml(get(d, 'WklyOffTitle', 'weeklyOffTitle'));
                         const active = get(d, 'IsActive', 'isActive') === true;
                         const deleted = get(d, 'IsDeleted', 'isDeleted') === true;
+                        const employeeCount = getWeeklyOffEmployeeCount(d, employeeCounts);
                         const status = active && !deleted
                             ? '<span class="weeklyOff-status">Active</span>'
                             : '<span class="weeklyOff-status inactive">Inactive</span>';
@@ -1527,7 +1719,13 @@
                                 </div>
                                 <h5 class="weeklyOff-card-title">${title}</h5>
                                 <div class="weeklyOff-card-divider"></div>
-                                <div class="mt-2">${status}</div>
+                                <div class="d-flex align-items-center justify-content-between mt-2">
+                                    ${status}
+                                    <span class="badge bg-primary text-white rounded-pill weeklyOff-employee-badge"
+                                          title="${employeeCount} currently assigned employee${employeeCount === 1 ? '' : 's'}">
+                                        <i class="fa fa-users me-1" aria-hidden="true"></i>${employeeCount}
+                                    </span>
+                                </div>
                         </article>`;
                     }).join('');
 
@@ -1561,31 +1759,104 @@
                     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
                 }
 
+                const weeklyOffDayRows = [
+                    { WklyOffDay: 1, DayName: 'Monday', IsWeeklyOff: false },
+                    { WklyOffDay: 2, DayName: 'Tuesday', IsWeeklyOff: false },
+                    { WklyOffDay: 3, DayName: 'Wednesday', IsWeeklyOff: false },
+                    { WklyOffDay: 4, DayName: 'Thursday', IsWeeklyOff: false },
+                    { WklyOffDay: 5, DayName: 'Friday', IsWeeklyOff: false },
+                    { WklyOffDay: 6, DayName: 'Saturday', IsWeeklyOff: false },
+                    { WklyOffDay: 7, DayName: 'Sunday', IsWeeklyOff: false }
+                ];
+
+                const weeklyOffDaysGrid = $("#weeklyOffDaysGrid").kendoGrid({
+                    dataSource: {
+                        data: weeklyOffDayRows.map(day => ({ ...day })),
+                        schema: {
+                            model: {
+                                id: "WklyOffDay",
+                                fields: {
+                                    WklyOffDay: { type: "number" },
+                                    DayName: { type: "string" },
+                                    IsWeeklyOff: { type: "boolean", defaultValue: false }
+                                }
+                            }
+                        }
+                    },
+                    height: 300,
+                    sortable: false,
+                    pageable: false,
+                    filterable: false,
+                    scrollable: true,
+                    columns: [
+                        {
+                            title: "Select",
+                            width: 88,
+                            template: "<input type='checkbox' class='weeklyOff-grid-checkbox' # if (IsWeeklyOff) { # checked='checked' # } # aria-label='Select #= DayName #' />",
+                            attributes: { class: "text-center weeklyOff-grid-select-cell" },
+                            headerAttributes: { class: "text-center" }
+                        },
+                        { field: "DayName", title: "Day Name", width: 180 },
+                        {
+                            field: "IsWeeklyOff",
+                            title: "Selection",
+                            template: "# if (IsWeeklyOff) { #<span class='weeklyOff-grid-state is-off'>Weekly Off Day</span># } else { #<span class='weeklyOff-grid-state'>Working Day</span># } #",
+                            width: 190
+                        }
+                    ],
+                    dataBound: function () {
+                        const grid = this;
+
+                        // Delegate to the tbody so each visible checkbox remains interactive
+                        // after Kendo refreshes or rebinds the grid.
+                        grid.tbody
+                            .off("click.weeklyOff", "input.weeklyOff-grid-checkbox")
+                            .on("click.weeklyOff", "input.weeklyOff-grid-checkbox", function (event) {
+                                event.stopPropagation();
+                            });
+
+                        grid.tbody
+                            .off("change.weeklyOff", "input.weeklyOff-grid-checkbox")
+                            .on("change.weeklyOff", "input.weeklyOff-grid-checkbox", function () {
+                                const item = grid.dataItem($(this).closest("tr"));
+                                if (!item) return;
+
+                                item.set("IsWeeklyOff", this.checked);
+                                updateWeeklyOffDaySummary();
+                                refreshSaveButtonState();
+                            });
+                    }
+                }).data("kendoGrid");
+
                 function getSelectedWeeklyOffDays() {
-                    return Array.from(document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check:checked'))
-                        .map(check => Number(check.value))
+                    return weeklyOffDaysGrid.dataSource.data()
+                        .filter(item => item.IsWeeklyOff === true)
+                        .map(item => Number(item.WklyOffDay))
                         .sort((a, b) => a - b);
                 }
 
                 function updateWeeklyOffDaySummary() {
-                    const checks = Array.from(document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check'));
-                    let count = 0;
-
-                    checks.forEach(check => {
-                        const selected = check.checked;
-                        if (selected) count++;
-                        const row = check.closest('tr');
-                        row?.classList.toggle('is-weekly-off-day', selected);
-                        const state = row?.querySelector('.weeklyOff-day-state');
-                        if (state) state.textContent = selected ? 'Weekly Off Day' : 'Working Day';
-                    });
-
+                    const count = getSelectedWeeklyOffDays().length;
                     const badge = document.getElementById('weeklyOffModalSelectedCount');
                     if (badge) badge.textContent = `${count} day${count === 1 ? '' : 's'} selected`;
                 }
 
+                function setWeeklyOffDays(days) {
+                    const selected = new Set((days || []).map(Number));
+                    weeklyOffDaysGrid.dataSource.data().forEach(item => {
+                        item.set("IsWeeklyOff", selected.has(Number(item.WklyOffDay)));
+                    });
+                    weeklyOffDaysGrid.refresh();
+                    updateWeeklyOffDaySummary();
+                }
+
                 function parseWeeklyOffDays(profile) {
-                    const raw = get(profile, 'SelectedDays', 'selectedDays')
+                    // The profile list may return the child rows from WklyOffProfileDetails.
+                    // WklyOffDay is the persisted day number: 1=Monday ... 7=Sunday.
+                    const raw = get(profile, 'WklyOffProfileDetails', 'wklyOffProfileDetails')
+                        ?? get(profile, 'WklyOffDetails', 'wklyOffDetails')
+                        ?? get(profile, 'WeeklyOffProfileDetails', 'weeklyOffProfileDetails')
+                        ?? get(profile, 'SelectedDays', 'selectedDays')
                         ?? get(profile, 'WklyOffDays', 'wklyOffDays')
                         ?? get(profile, 'WeeklyOffDays', 'weeklyOffDays')
                         ?? get(profile, 'Days', 'days');
@@ -1633,19 +1904,11 @@
                     return [];
                 }
 
-                function setWeeklyOffDays(days) {
-                    const selected = new Set(days || []);
-                    document.querySelectorAll('#updateWeeklyOffForm .weeklyOff-day-check').forEach(check => {
-                        check.checked = selected.has(Number(check.value));
-                    });
-                    updateWeeklyOffDaySummary();
-                }
-
                 function getUpdateFormSnapshot() {
                     return JSON.stringify({
                         code: document.getElementById('editWklyOffCode').value.trim(),
                         title: document.getElementById('editWklyOffTitle').value.trim(),
-                        effectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value,
+                        isActive: document.getElementById('editWeeklyOffIsActive').value,
                         days: getSelectedWeeklyOffDays()
                     });
                 }
@@ -1656,7 +1919,9 @@
                     const effectiveDate = document.getElementById('editWeeklyOffEffectiveDate').value;
                     const days = getSelectedWeeklyOffDays();
                     const complete = (weeklyOffFormMode === 'create' || !!code) &&
-                        !!title && !!effectiveDate && days.length > 0;
+                        !!title &&
+                        (weeklyOffFormMode !== 'create' || !!effectiveDate) &&
+                        days.length > 0;
                     const changed = weeklyOffFormMode === 'create' || getUpdateFormSnapshot() !== originalFormValues;
                     document.getElementById('saveWeeklyOffButton').disabled = !(complete && changed);
                 }
@@ -1673,11 +1938,18 @@
                     document.getElementById('editWklyOffCode').disabled = false;
                     document.getElementById('editWklyOffCode').required = true;
                     document.getElementById('editWklyOffCode').readOnly = true;
+                    document.getElementById('editWklyOffTitle').readOnly = true;
+                    // Effective date is hidden in this popup; keep its API value in the hidden field.
+                    document.getElementById('editWeeklyOffEffectiveDate').required = false;
                     document.getElementById('updateWklyOffTitle').textContent = 'Weekly Off Profile Details';
                     document.getElementById('saveWeeklyOffButton').innerHTML = '<i class="fa fa-save me-1"></i> Save Changes';
                     document.getElementById('editWklyOffTitle').value = get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? '';
+                    // Keep the API-required effective date internally; it is not displayed in the popup.
                     document.getElementById('editWeeklyOffEffectiveDate').value =
-                        toDateInput(get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate'));
+                        toDateInput(get(d, 'WklyOffEffectiveDate', 'wklyOffEffectiveDate')) ||
+                        new Date().toISOString().slice(0, 10);
+                    document.getElementById('editWeeklyOffIsActive').value =
+                        get(d, 'IsActive', 'isActive') === true ? 'true' : 'false';
                     document.getElementById('weeklyOffModalSubtitle').textContent =
                         `${get(d, 'WklyOffCode', 'weeklyOffCode') ?? ''} · ${get(d, 'WklyOffTitle', 'weeklyOffTitle') ?? ''}`;
 
@@ -1695,11 +1967,16 @@
                     document.getElementById('editWeeklyOffId').value = '';
                     const today = new Date();
                     const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                    // Preserve the existing API contract without showing an Effective From field.
                     document.getElementById('editWeeklyOffEffectiveDate').value = localToday;
+                    document.getElementById('editWeeklyOffIsActive').value = 'true';
                     document.getElementById('weeklyOffCodeFieldGroup').style.display = 'none';
                     document.getElementById('editWklyOffCode').required = false;
                     document.getElementById('editWklyOffCode').disabled = true;
                     document.getElementById('editWklyOffCode').readOnly = true;
+                    document.getElementById('editWklyOffTitle').readOnly = false;
+                    // Effective date remains hidden; the hidden field is populated below.
+                    document.getElementById('editWeeklyOffEffectiveDate').required = true;
                     document.getElementById('updateWklyOffTitle').textContent = 'New Weekly Off';
                     document.getElementById('weeklyOffModalSubtitle').textContent = 'Enter the new weekly off information';
                     document.getElementById('weeklyOffFormError').classList.add('d-none');
@@ -1770,10 +2047,7 @@
 
                 const weeklyOffEditForm = document.getElementById('updateWeeklyOffForm');
                 weeklyOffEditForm.addEventListener('input', refreshSaveButtonState);
-                weeklyOffEditForm.addEventListener('change', event => {
-                    if (event.target.matches('.weeklyOff-day-check')) updateWeeklyOffDaySummary();
-                    refreshSaveButtonState();
-                });
+                weeklyOffEditForm.addEventListener('change', refreshSaveButtonState);
 
                 document.getElementById('updateWeeklyOffForm').addEventListener('submit', async event => {
                     event.preventDefault();
@@ -1786,7 +2060,7 @@
                         document.getElementById('weeklyOffFormError').classList.remove('d-none');
                         return;
                     }
-                    if (!document.getElementById('editWeeklyOffEffectiveDate').value) {
+                    if (weeklyOffFormMode === 'create' && !document.getElementById('editWeeklyOffEffectiveDate').value) {
                         document.getElementById('weeklyOffFormError').textContent = 'Effective From date is required.';
                         document.getElementById('weeklyOffFormError').classList.remove('d-none');
                         return;
@@ -1803,8 +2077,11 @@
                             WklyOffMasID: Number(document.getElementById('editWeeklyOffId').value) || 0,
                             WklyOffCode: weeklyOffFormMode === 'create' ? null : document.getElementById('editWklyOffCode').value.trim(),
                             WklyOffTitle: document.getElementById('editWklyOffTitle').value.trim(),
+                            // Keep the current API contract; the effective date is maintained internally.
                             WklyOffEffectiveDate: document.getElementById('editWeeklyOffEffectiveDate').value,
-                            SelectedDays: selectedDays
+                            IsActive: document.getElementById('editWeeklyOffIsActive').value === 'true',
+                            // Numeric day values are persisted as WklyOffDay (1=Monday ... 7=Sunday).
+                            SelectedDays: [...new Set(selectedDays.map(Number).filter(day => Number.isInteger(day) && day >= 1 && day <= 7))]
                         };
 
                         const savedAsNew = weeklyOffFormMode === 'create';
@@ -1819,10 +2096,6 @@
                         document.getElementById('weeklyOffFormError').classList.remove('d-none');
                         button.disabled = false;
                     }
-                });
-
-                document.getElementById('weeklyOffAuditButton')?.addEventListener('click', () => {
-                    showResultMessage('Audit Log is not connected to this page yet.', true);
                 });
 
                 document.getElementById('confirmWeeklyOffAction').addEventListener('click', async () => {

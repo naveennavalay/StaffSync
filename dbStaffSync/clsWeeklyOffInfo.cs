@@ -492,7 +492,7 @@ namespace dbStaffSync
                 dtDataset = new DataSet();
 
                 string strQuery = "INSERT INTO WklyOffProfileDetails (WklyOffDetID, WklyOffMasID, WklyOffDay, WklyOffOrderID) VALUES " +
-                 "(" + maxRowCount.Data + "," + txtWklyOffMasID + "," + txtWklyOffDay + "," + txtWklyOffOrderID + ")";
+                 "(" + maxRowCount.Data + "," + txtWklyOffMasID + "," + txtWklyOffDay + "," + maxRowCount.Data + ")";
 
                 OleDbCommand cmd = conn.CreateCommand();
                 cmd.CommandType = CommandType.Text;
@@ -571,6 +571,59 @@ namespace dbStaffSync
             }
             return affectedRows;
         }
+        // Returns one current Weekly Off assignment per employee.
+        // The latest effective date wins; WeeklyOffID breaks ties when more than
+        // one assignment has the same effective date. Future-dated rows are ignored.
+        public Dictionary<int, int> GetCurrentWeeklyOffEmployeeCounts()
+        {
+            var employeeCounts = new Dictionary<int, int>();
+            var latestAssignmentByEmployee = new Dictionary<int, int>();
+
+            try
+            {
+                conn = dbStaffSync.openDBConnection();
+                using (OleDbCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = @"SELECT EmpID, WklyOffMasID, EffectDateFrom, WeeklyOffID
+                                       FROM EmpWeeklyOff
+                                       WHERE EffectDateFrom <= Date()
+                                       ORDER BY EmpID ASC, EffectDateFrom DESC, WeeklyOffID DESC";
+
+                    using (OleDbDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader["EmpID"] == DBNull.Value ||
+                                reader["WklyOffMasID"] == DBNull.Value)
+                                continue;
+
+                            int employeeId = Convert.ToInt32(reader["EmpID"]);
+                            int weeklyOffMasId = Convert.ToInt32(reader["WklyOffMasID"]);
+
+                            // Rows are sorted newest-first for each employee.
+                            // The first row is therefore their single current assignment.
+                            if (!latestAssignmentByEmployee.ContainsKey(employeeId))
+                                latestAssignmentByEmployee.Add(employeeId, weeklyOffMasId);
+                        }
+                    }
+                }
+
+                foreach (int weeklyOffMasId in latestAssignmentByEmployee.Values)
+                {
+                    if (employeeCounts.ContainsKey(weeklyOffMasId))
+                        employeeCounts[weeklyOffMasId]++;
+                    else
+                        employeeCounts.Add(weeklyOffMasId, 1);
+                }
+            }
+            finally
+            {
+                conn = dbStaffSync.closeDBConnection();
+            }
+
+            return employeeCounts;
+        }
+
         // WebStaffSync master-list methods. Legacy desktop methods above remain unchanged.
         public DataTable GetAllWeeklyOffProfiles()
         {

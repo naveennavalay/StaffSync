@@ -27,6 +27,7 @@ namespace IntegrationService.Controllers
 
                 var dal = new clsWeeklyOffInfo();
                 DataTable table = dal.GetAllWeeklyOffProfiles() ?? new DataTable();
+                var employeeCounts = dal.GetCurrentWeeklyOffEmployeeCounts();
 
                 var items = table.Rows.Cast<DataRow>()
                  .Select(row =>
@@ -51,6 +52,7 @@ namespace IntegrationService.Controllers
               ? DateTime.MinValue : Convert.ToDateTime(row["WklyOffEffectiveDate"]),
                          IsActive = row["IsActive"] != DBNull.Value && Convert.ToBoolean(row["IsActive"]),
                          IsDelete = row["IsDelete"] != DBNull.Value && Convert.ToBoolean(row["IsDelete"]),
+                         EmployeeCount = employeeCounts.ContainsKey(profileId) ? employeeCounts[profileId] : 0,
                          SelectedDays = selectedDays
                      };
                  })
